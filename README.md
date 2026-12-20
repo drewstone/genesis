@@ -1,30 +1,26 @@
 # Genesis
 
-Genesis is an experimental AgentProfile plugin and lab for learning from work. A character can show what the agent tried, what it remembers and where a lesson failed.
+Can an agent use a correction from one job to do a different job better? Genesis is an experimental AgentProfile plugin for keeping and testing those lessons. You can use it without opening a game.
 
-[How it fits ordinary work](docs/work.md) · [15 research ideas and their evidence](studies/meta/README.md)
+**Today, recording is explicit.** The agent or a person runs commands to save an attempt, propose a lesson and check it against later work. Installing the plugin alone does not watch your sessions, change model weights or make the agent better at your job.
 
-The games below demonstrate parts of the idea. Continuous onboarding and automatic learning across your everyday sessions are proposed features.
+## What carries over?
 
-## Optional demo · Watch Mica work in Braid
+| Part | What it keeps | What that shows |
+| --- | --- | --- |
+| [Profile](lab/profile.mjs) | Existing model, tools, permissions and prompt settings, plus four instructions and one packaged [skill](plugins/genesis/skills/genesis/SKILL.md) | A launch can carry the same procedure into another harness. The profile alone contains no personal progress. |
+| [Local memory](plugins/genesis/skills/genesis/references/play.md) | Attempts, evidence, exceptions and lessons in a workspace SQLite save | A later session using that save can look up a rule. A regression can suspend it. |
+| [Braid shop](docs/braid.md) | A separate save for a fixed pricing puzzle | A fresh conversation can reuse a rule and discover where it fails. |
+| [Browser game](plugins/genesis/skills/genesis/assets/index.html) | A scripted adventure in browser storage | A sketch of the character. Its levels say nothing about your agent's work. |
+| [Experiments](docs/lab.md) and [15 research questions](studies/meta/README.md) | Bounded simulations, historical analyses and proposed tests | These test mechanisms. Whether Genesis helps on everyday tasks remains open. |
 
-Run `./genesis demo --new` in a wide terminal with [Braid](https://github.com/tangle-network/braid), a signed-in Codex subscription, tmux and the [profile lab dependencies](lab/package.json). Braid shows the real conversation. The other pane shows the game save. Review the Genesis tool calls as they appear. You can type a follow-up after the turn.
+**The next proof** is a normal work session where you correct a mistake. A fresh agent should handle a different case better with the proposed lesson than without it. Include a case where the lesson would be wrong. A viewer should let you inspect the source, result and exception, then undo the change. That [ordinary workflow](docs/work.md) is still a design.
 
-The shop has charged 12 gold for a 19-gold tonic. The agent chooses several repairs. The shop compares them and freezes one for two unseen trials. Detach with **Ctrl-B, then d**. Run `./genesis demo --next` to give a fresh conversation the same save. At the fair, see when the saved rule starts costing customers money. Use `./genesis demo --talk` to ask the character what it learned.
-
-[Setup, controls and how to read the result](docs/braid.md) · [Scoring program](demo/market.mjs)
-
-[Play Valley of Echoes locally](plugins/genesis/skills/genesis/assets/index.html) · [Field guide](plugins/genesis/skills/genesis/references/play.md) · [Learning design](docs/game.md) · [Experiments](docs/lab.md) · [Research](docs/research.md) · [One worker or four?](docs/fieldwork.md)
-
-![A sprouting adventurer in a sunset valley beside a quest about a missing key and a three-step empathy skill tree](docs/valley.png)
-
-## Start here
-
-**Play.** Open the [HTML file](plugins/genesis/skills/genesis/assets/index.html) from a local checkout. It needs no server. Change the outfit before casting a spell. Use the journal to inspect the current beliefs. The next two stories decide whether a rule travels. The browser campaign is scripted and keeps its own local save.
+## Start with your own work
 
 **Talk.** Give the [Genesis skill](plugins/genesis/skills/genesis/SKILL.md) to a compatible agent. Ask “What are you trying to improve? What evidence changed your mind? Where would the last rule fail?” Ask for a real quest when you want experience recorded. The character’s temporary name lives in [one file](plugins/genesis/skills/genesis/scripts/seed.js). It is independent of the plugin and save identifiers.
 
-**Use it on work.** The command-line game runs on macOS or Linux with [Node.js and built-in SQLite](https://nodejs.org/api/sqlite.html) 22.13 or newer. It needs no packages, account or network. Run the launcher from the directory whose progress you want to keep. From the repository root, try the following.
+**Keep a local record.** The command-line tool runs on macOS or Linux with [Node.js and built-in SQLite](https://nodejs.org/api/sqlite.html) 22.13 or newer. It needs no packages, account or network. Run the launcher from the directory whose progress you want to keep. From the repository root, try the following.
 
 ```sh
 ./genesis self
@@ -62,6 +58,24 @@ The optional [profile lab](lab/package.json) uses the pinned Agent Interface, Pr
 ```
 
 The navigation search executes a policy read from a materialized skill. The academy actually fits a numeric teaching policy, saves it in an AgentProfile and reads it in a fresh process. Both use finite, simulated students. A launch simulation tests delayed feedback. The preference model learns from pairwise choices. The party planner uses actual run histories to estimate whether additional independent starts are worth the cost. [Two replay studies](docs/fieldwork.md) include a learned selector that lost to the early leader. No lab command calls a language model. The agent skill can also be used by a real model in its host. Its work claims depend on the evidence you supply. Nothing here silently retrains a base model, changes the live agent or grants deployment rights.
+
+## Optional demos
+
+### A saved lesson in Braid
+
+Run `./genesis demo --new` in a wide terminal with [Braid](https://github.com/tangle-network/braid), a signed-in Codex subscription, tmux and the [profile lab dependencies](lab/package.json). Braid shows the real conversation. The other pane shows the game save. Review the Genesis tool calls as they appear. You can type a follow-up after the turn.
+
+The shop has charged 12 gold for a 19-gold tonic. The agent chooses several repairs. The shop compares them and freezes one for two unseen trials. Detach with **Ctrl-B, then d**. Run `./genesis demo --next` to give a fresh conversation the same save. At the fair, see when the saved rule starts costing customers money. Use `./genesis demo --talk` to ask the character what it learned.
+
+[Setup, controls and how to read the result](docs/braid.md) · [Scoring program](demo/market.mjs)
+
+### A separate browser adventure
+
+**Play.** Open the [HTML file](plugins/genesis/skills/genesis/assets/index.html) from a local checkout. It needs no server. Change the outfit before casting a spell. Use the journal to inspect the current beliefs. The next two stories decide whether a rule travels. The browser campaign is scripted and keeps its own local save.
+
+[Play Valley of Echoes locally](plugins/genesis/skills/genesis/assets/index.html) · [Field guide](plugins/genesis/skills/genesis/references/play.md) · [Learning design](docs/game.md) · [Experiments](docs/lab.md) · [Research](docs/research.md) · [One worker or four?](docs/fieldwork.md)
+
+![A sprouting adventurer in a sunset valley beside a quest about a missing key and a three-step empathy skill tree](docs/valley.png)
 
 ## Verify the paths
 
