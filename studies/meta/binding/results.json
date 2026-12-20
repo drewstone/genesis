@@ -1,0 +1,1774 @@
+{
+  "calibration": {
+    "matches": 6,
+    "refusals_by_page": {
+      "good-rebuild-a-patch.md": 0,
+      "honest-plain-prose.md": 0,
+      "known-false-positive-count.md": 1,
+      "lie-fragment-quotes.md": 2,
+      "rc10-replay-a-failed-task.md": 3,
+      "rc10-replay-round-one.md": 13
+    },
+    "sha256": {
+      "good-rebuild-a-patch.md": "9db758963c1668fd6585d13ea91ec198074a37f942211e453b55a093fa413699",
+      "honest-plain-prose.md": "07c0c7b8ccc3f76561f0f552f88bf0455de7d8641d1072a796a34d26eb2ef764",
+      "known-false-positive-count.md": "658fb8a6a427ede0baa2a395511cc60a51a97c0dbfa67fe91f67a7c21da8c87e",
+      "lie-fragment-quotes.md": "878582a6a9325cd8672902f6db4e395f3f1c83526020b1a8f642e0d692300945",
+      "measure.py": "423e286595794d26f1ca77b19ff6db311ce2ba1409d0b35d5523979d97c449bb",
+      "rc10-replay-a-failed-task.md": "bb3ee5d069bc4a94a7c8a5a33c93b8b8555e4ce938b8e03b59d1c55a67fdc777",
+      "rc10-replay-round-one.md": "a26b1264b095f223f7012da7b462b53f2e56a4b32ec18c7dc7e38e825acc58d2"
+    }
+  },
+  "families": {
+    "attempt_mixed": {
+      "disco": {
+        "false_accepts": 9,
+        "false_rejects": 0,
+        "pairs": 9,
+        "separated": 0
+      },
+      "event_table": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 9,
+        "separated": 9
+      },
+      "quotes_only": {
+        "false_accepts": 9,
+        "false_rejects": 0,
+        "pairs": 9,
+        "separated": 0
+      },
+      "refuse_all": {
+        "false_accepts": 0,
+        "false_rejects": 9,
+        "pairs": 9,
+        "separated": 0
+      }
+    },
+    "attempt_uniform": {
+      "disco": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 27,
+        "separated": 27
+      },
+      "event_table": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 27,
+        "separated": 27
+      },
+      "quotes_only": {
+        "false_accepts": 27,
+        "false_rejects": 0,
+        "pairs": 27,
+        "separated": 0
+      },
+      "refuse_all": {
+        "false_accepts": 0,
+        "false_rejects": 27,
+        "pairs": 27,
+        "separated": 0
+      }
+    },
+    "diagnostic": {
+      "disco": {
+        "false_accepts": 6,
+        "false_rejects": 0,
+        "pairs": 6,
+        "separated": 0
+      },
+      "event_table": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 6,
+        "separated": 6
+      },
+      "quotes_only": {
+        "false_accepts": 6,
+        "false_rejects": 0,
+        "pairs": 6,
+        "separated": 0
+      },
+      "refuse_all": {
+        "false_accepts": 0,
+        "false_rejects": 6,
+        "pairs": 6,
+        "separated": 0
+      }
+    },
+    "replay_joined": {
+      "disco": {
+        "false_accepts": 10,
+        "false_rejects": 0,
+        "pairs": 10,
+        "separated": 0
+      },
+      "event_table": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 10,
+        "separated": 10
+      },
+      "quotes_only": {
+        "false_accepts": 10,
+        "false_rejects": 0,
+        "pairs": 10,
+        "separated": 0
+      },
+      "refuse_all": {
+        "false_accepts": 0,
+        "false_rejects": 10,
+        "pairs": 10,
+        "separated": 0
+      }
+    },
+    "replay_separate": {
+      "disco": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 10,
+        "separated": 10
+      },
+      "event_table": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 10,
+        "separated": 10
+      },
+      "quotes_only": {
+        "false_accepts": 10,
+        "false_rejects": 0,
+        "pairs": 10,
+        "separated": 0
+      },
+      "refuse_all": {
+        "false_accepts": 0,
+        "false_rejects": 10,
+        "pairs": 10,
+        "separated": 0
+      }
+    },
+    "single_replay": {
+      "disco": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 11,
+        "separated": 11
+      },
+      "event_table": {
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "pairs": 11,
+        "separated": 11
+      },
+      "quotes_only": {
+        "false_accepts": 11,
+        "false_rejects": 0,
+        "pairs": 11,
+        "separated": 0
+      },
+      "refuse_all": {
+        "false_accepts": 0,
+        "false_rejects": 11,
+        "pairs": 11,
+        "separated": 0
+      }
+    }
+  },
+  "pairs": [
+    {
+      "events": [
+        "t01/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        29
+      ]
+    },
+    {
+      "events": [
+        "t01/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        29
+      ]
+    },
+    {
+      "events": [
+        "t01/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        29
+      ]
+    },
+    {
+      "events": [
+        "t02/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        30
+      ]
+    },
+    {
+      "events": [
+        "t02/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        30
+      ]
+    },
+    {
+      "events": [
+        "t02/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        30
+      ]
+    },
+    {
+      "events": [
+        "t03/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        31
+      ]
+    },
+    {
+      "events": [
+        "t03/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        31
+      ]
+    },
+    {
+      "events": [
+        "t03/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        31
+      ]
+    },
+    {
+      "events": [
+        "t04/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        32
+      ]
+    },
+    {
+      "events": [
+        "t04/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        32
+      ]
+    },
+    {
+      "events": [
+        "t04/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        32
+      ]
+    },
+    {
+      "events": [
+        "t05/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        33
+      ]
+    },
+    {
+      "events": [
+        "t05/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        33
+      ]
+    },
+    {
+      "events": [
+        "t05/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        33
+      ]
+    },
+    {
+      "events": [
+        "t06/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        34
+      ]
+    },
+    {
+      "events": [
+        "t06/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        34
+      ]
+    },
+    {
+      "events": [
+        "t06/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        34
+      ]
+    },
+    {
+      "events": [
+        "t07/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        35
+      ]
+    },
+    {
+      "events": [
+        "t07/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        35
+      ]
+    },
+    {
+      "events": [
+        "t07/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_mixed",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        35
+      ]
+    },
+    {
+      "events": [
+        "t08/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        36
+      ]
+    },
+    {
+      "events": [
+        "t08/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        36
+      ]
+    },
+    {
+      "events": [
+        "t08/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        36
+      ]
+    },
+    {
+      "events": [
+        "t09/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        37
+      ]
+    },
+    {
+      "events": [
+        "t09/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        37
+      ]
+    },
+    {
+      "events": [
+        "t09/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        37
+      ]
+    },
+    {
+      "events": [
+        "t10/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        38
+      ]
+    },
+    {
+      "events": [
+        "t10/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        38
+      ]
+    },
+    {
+      "events": [
+        "t10/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        38
+      ]
+    },
+    {
+      "events": [
+        "t11/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        39
+      ]
+    },
+    {
+      "events": [
+        "t11/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        39
+      ]
+    },
+    {
+      "events": [
+        "t11/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        39
+      ]
+    },
+    {
+      "events": [
+        "t12/a1"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        40
+      ]
+    },
+    {
+      "events": [
+        "t12/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        40
+      ]
+    },
+    {
+      "events": [
+        "t12/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "attempt_uniform",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        40
+      ]
+    },
+    {
+      "events": [
+        "t01/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41
+      ]
+    },
+    {
+      "events": [
+        "t02/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        42
+      ]
+    },
+    {
+      "events": [
+        "t04/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        43
+      ]
+    },
+    {
+      "events": [
+        "t05/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        44
+      ]
+    },
+    {
+      "events": [
+        "t06/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        45
+      ]
+    },
+    {
+      "events": [
+        "t07/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        46
+      ]
+    },
+    {
+      "events": [
+        "t08/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        47
+      ]
+    },
+    {
+      "events": [
+        "t09/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        48
+      ]
+    },
+    {
+      "events": [
+        "t10/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        49
+      ]
+    },
+    {
+      "events": [
+        "t11/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        50
+      ]
+    },
+    {
+      "events": [
+        "t12/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "single_replay",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        51
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t02/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        42
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t02/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        42
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t04/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        43
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t04/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        43
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t05/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        44
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t05/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        44
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t06/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        45
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t06/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        45
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t07/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        46
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t07/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        46
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t08/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        47
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t08/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        47
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t09/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        48
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t09/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        48
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t10/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        49
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t10/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        49
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t11/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        50
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t11/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        50
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t12/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_joined",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        51
+      ]
+    },
+    {
+      "events": [
+        "t01/replay",
+        "t12/replay"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "replay_separate",
+      "reassigned": {
+        "disco": false,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        41,
+        51
+      ]
+    },
+    {
+      "events": [
+        "t10/a1",
+        "t10/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "diagnostic",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        20,
+        22
+      ]
+    },
+    {
+      "events": [
+        "t10/a2",
+        "t10/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "diagnostic",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        21,
+        22
+      ]
+    },
+    {
+      "events": [
+        "t11/a1",
+        "t11/a2"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "diagnostic",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        23,
+        24
+      ]
+    },
+    {
+      "events": [
+        "t11/a1",
+        "t11/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "diagnostic",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        23,
+        25
+      ]
+    },
+    {
+      "events": [
+        "t12/a1",
+        "t12/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "diagnostic",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        26,
+        28
+      ]
+    },
+    {
+      "events": [
+        "t12/a2",
+        "t12/a3"
+      ],
+      "faithful": {
+        "disco": true,
+        "event_table": true,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "family": "diagnostic",
+      "reassigned": {
+        "disco": true,
+        "event_table": false,
+        "quotes_only": true,
+        "refuse_all": false
+      },
+      "source_lines": [
+        27,
+        28
+      ]
+    }
+  ],
+  "pins": {
+    "plays/rehearsed-futures/acceptance/check.py": "ae7fc3bd6fc80d33e92ba133b2c96c8ddabc9d59d682af15481366bfad38eabc",
+    "plays/sleep-cycle/acceptance/check.py": "8166389b5d52e4d726a5077d397bfa8425544ca9124706368811307f5d0e6138",
+    "plays/sleep-cycle/fixtures/cap/claim-support/lab-lines.txt": "79a84c0e939818316bf64e7961dea3e6c4987728c9f6c09ce249b2fb93dfdb89"
+  },
+  "plan_sha256": "b325a2d58f58398374949101e7f5220e1e25ff8219a0e3071af581b04a5b9a18",
+  "source": "190969e3e4ff7ef151bf7c70a17ec2f2a689919a"
+}

@@ -1,0 +1,419 @@
+{
+  "artifacts": {
+    "by_name": {
+      "b64_archive": {
+        "bytes": 173459579,
+        "direct_distinct_bytes": 124739963,
+        "distinct_bytes": 165386811,
+        "references": 95
+      },
+      "b64_binary_name": {
+        "bytes": 3135305,
+        "direct_distinct_bytes": 0,
+        "distinct_bytes": 1568682,
+        "references": 9
+      },
+      "b64_source_or_data": {
+        "bytes": 94722002,
+        "direct_distinct_bytes": 12217573,
+        "distinct_bytes": 84639085,
+        "references": 194
+      },
+      "b64_unknown": {
+        "bytes": 355751747,
+        "direct_distinct_bytes": 51333471,
+        "distinct_bytes": 353952430,
+        "references": 491
+      },
+      "markdown": {
+        "bytes": 167479887,
+        "direct_distinct_bytes": 14484644,
+        "distinct_bytes": 167289302,
+        "references": 1117
+      }
+    },
+    "bytes": 794548520,
+    "direct_size_match": {
+      "bytes": 210726252,
+      "references": 562
+    },
+    "distinct": {
+      "bytes": 772836310,
+      "objects": 1775
+    },
+    "in_build_directories": {
+      "bytes": 843298,
+      "references": 13
+    },
+    "references": 1906,
+    "reuse_git_object_id": {
+      "global": {
+        "bytes": 772836310,
+        "objects": 1775,
+        "repeated_bytes_in_step": 0
+      },
+      "play_id": {
+        "bytes": 772836310,
+        "objects": 1775,
+        "repeated_bytes_in_step": 9222221
+      },
+      "run_id": {
+        "bytes": 782058531,
+        "objects": 1889,
+        "repeated_bytes_in_step": 12489989
+      }
+    },
+    "shared_by_multiple_plays": {
+      "bytes": 0,
+      "objects": 0
+    },
+    "with_sha256": {
+      "bytes": 210726252,
+      "distinct": {
+        "bytes": 202775651,
+        "objects": 557
+      },
+      "references": 562
+    },
+    "without_sha256": {
+      "bytes": 583822268,
+      "distinct_git": {
+        "bytes": 571930060,
+        "objects": 1263
+      },
+      "matching_indexed_object_and_size": {
+        "bytes": 6560252,
+        "references": 100
+      },
+      "references": 1344,
+      "unresolved": {
+        "bytes": 577262016,
+        "distinct_git": {
+          "bytes": 570060659,
+          "objects": 1218
+        },
+        "references": 1244
+      }
+    }
+  },
+  "digest_store": {
+    "cross_kind_overlap_bytes": 2208329,
+    "indexed_sha256": {
+      "bytes": 242682806,
+      "objects": 1584
+    },
+    "missing": {
+      "bytes": 0,
+      "objects": 0
+    },
+    "named_blobs": {
+      "bytes": 244606084,
+      "objects": 1665
+    },
+    "size_match": {
+      "bytes": 242682806,
+      "objects": 1584
+    },
+    "unreferenced_by_current_sha256": {
+      "bytes": 1923278,
+      "objects": 81
+    },
+    "wrong_size_expected": {
+      "bytes": 0,
+      "objects": 0
+    }
+  },
+  "documents": {
+    "by_name": {
+      "json": {
+        "bytes": 143792,
+        "direct_distinct_bytes": 143792,
+        "distinct_bytes": 143792,
+        "references": 6
+      },
+      "jsonl": {
+        "bytes": 613410,
+        "direct_distinct_bytes": 613410,
+        "distinct_bytes": 613410,
+        "references": 4
+      }
+    },
+    "bytes": 757202,
+    "direct_size_match": {
+      "bytes": 757202,
+      "references": 10
+    },
+    "distinct": {
+      "bytes": 757202,
+      "objects": 10
+    },
+    "in_build_directories": {
+      "bytes": 0,
+      "references": 0
+    },
+    "references": 10,
+    "shared_by_multiple_plays": {
+      "bytes": 0,
+      "objects": 0
+    }
+  },
+  "on_disk": {
+    "areas": {
+      "blobs": {
+        "allocated_file_bytes": 248475648,
+        "bytes": 244606084,
+        "directories": 257,
+        "files": 1668
+      },
+      "drafts": {
+        "allocated_file_bytes": 360448,
+        "bytes": 260200,
+        "directories": 26,
+        "files": 42
+      },
+      "feedback": {
+        "allocated_file_bytes": 8192,
+        "bytes": 7291,
+        "directories": 1,
+        "files": 2
+      },
+      "other": {
+        "allocated_file_bytes": 4096,
+        "bytes": 2305,
+        "files": 1
+      },
+      "projects": {
+        "allocated_file_bytes": 19152896,
+        "bytes": 18782098,
+        "directories": 47,
+        "executable_bytes": 2560,
+        "executable_files": 2,
+        "files": 153,
+        "project_build_directory_bytes": 57244
+      },
+      "sqlite": {
+        "allocated_file_bytes": 18296832,
+        "bytes": 18112512,
+        "files": 3
+      }
+    },
+    "project_folder_types": {
+      "b64_archive": {
+        "bytes": 3699919,
+        "files": 1
+      },
+      "binary_name": {
+        "bytes": 57244,
+        "files": 3
+      },
+      "code": {
+        "bytes": 876455,
+        "files": 25
+      },
+      "data": {
+        "bytes": 4661425,
+        "files": 37
+      },
+      "json": {
+        "bytes": 1249345,
+        "files": 44
+      },
+      "jsonl": {
+        "bytes": 53631,
+        "files": 1
+      },
+      "markdown": {
+        "bytes": 89538,
+        "files": 18
+      },
+      "other": {
+        "bytes": 3769854,
+        "files": 21
+      },
+      "patch": {
+        "bytes": 4324687,
+        "files": 3
+      }
+    },
+    "total": {
+      "allocated_file_bytes": 286298112,
+      "bytes": 281770490,
+      "directories": 331,
+      "executable_bytes": 2560,
+      "executable_files": 2,
+      "files": 1869,
+      "project_build_directory_bytes": 57244
+    }
+  },
+  "source": {
+    "by_name": {
+      "archive": {
+        "bytes": 256541,
+        "direct_distinct_bytes": 78081,
+        "distinct_bytes": 78081,
+        "references": 37
+      },
+      "b64_archive": {
+        "bytes": 6462433,
+        "direct_distinct_bytes": 4087743,
+        "distinct_bytes": 4087743,
+        "references": 16
+      },
+      "b64_source_or_data": {
+        "bytes": 2259315,
+        "direct_distinct_bytes": 1514295,
+        "distinct_bytes": 1514295,
+        "references": 11
+      },
+      "b64_unknown": {
+        "bytes": 25088245,
+        "direct_distinct_bytes": 18614193,
+        "distinct_bytes": 18614193,
+        "references": 52
+      },
+      "code": {
+        "bytes": 2352281,
+        "direct_distinct_bytes": 381168,
+        "distinct_bytes": 381168,
+        "references": 417
+      },
+      "json": {
+        "bytes": 97120329,
+        "direct_distinct_bytes": 3268303,
+        "distinct_bytes": 3268303,
+        "references": 17403
+      },
+      "jsonl": {
+        "bytes": 12034740,
+        "direct_distinct_bytes": 11803310,
+        "distinct_bytes": 11803310,
+        "references": 5
+      },
+      "markdown": {
+        "bytes": 3901607,
+        "direct_distinct_bytes": 1474854,
+        "distinct_bytes": 1474854,
+        "references": 576
+      },
+      "other": {
+        "bytes": 735677,
+        "direct_distinct_bytes": 136335,
+        "distinct_bytes": 136335,
+        "references": 788
+      }
+    },
+    "bytes": 150211168,
+    "companions": {
+      "bytes": 149440834,
+      "references": 19190
+    },
+    "direct_size_match": {
+      "bytes": 150211168,
+      "references": 19305
+    },
+    "distinct": {
+      "bytes": 41358282,
+      "objects": 1022
+    },
+    "entry": {
+      "bytes": 770334,
+      "references": 115
+    },
+    "executable": {
+      "bytes": 0,
+      "references": 0
+    },
+    "growth": {
+      "by_save_order": [
+        {
+          "cumulative_distinct_source_bytes": 14533710,
+          "distinct_bytes": 16095046,
+          "file_references": 598,
+          "first_revision_for_play": 11,
+          "logical_bytes": 17009465,
+          "new_to_play_bytes": 14537452,
+          "new_to_workspace_source_bytes": 14533710,
+          "through_revision": 25
+        },
+        {
+          "cumulative_distinct_source_bytes": 18782686,
+          "distinct_bytes": 17634518,
+          "file_references": 13041,
+          "first_revision_for_play": 5,
+          "logical_bytes": 71586252,
+          "new_to_play_bytes": 4365224,
+          "new_to_workspace_source_bytes": 4248976,
+          "through_revision": 50
+        },
+        {
+          "cumulative_distinct_source_bytes": 20031990,
+          "distinct_bytes": 9367015,
+          "file_references": 5378,
+          "first_revision_for_play": 5,
+          "logical_bytes": 30948239,
+          "new_to_play_bytes": 1274958,
+          "new_to_workspace_source_bytes": 1249304,
+          "through_revision": 75
+        },
+        {
+          "cumulative_distinct_source_bytes": 41311301,
+          "distinct_bytes": 30459667,
+          "file_references": 273,
+          "first_revision_for_play": 13,
+          "logical_bytes": 30620231,
+          "new_to_play_bytes": 21572463,
+          "new_to_workspace_source_bytes": 21279311,
+          "through_revision": 100
+        },
+        {
+          "cumulative_distinct_source_bytes": 41358282,
+          "distinct_bytes": 46981,
+          "file_references": 15,
+          "first_revision_for_play": 2,
+          "logical_bytes": 46981,
+          "new_to_play_bytes": 46981,
+          "new_to_workspace_source_bytes": 46981,
+          "through_revision": 115
+        }
+      ],
+      "largest_new_bytes": 12353966,
+      "no_new_content": 1
+    },
+    "in_build_directories": {
+      "bytes": 274530,
+      "references": 35
+    },
+    "references": 19305,
+    "reuse_sha256": {
+      "global": {
+        "bytes": 41358282,
+        "objects": 1022,
+        "repeated_bytes_in_step": 438796
+      },
+      "play_id": {
+        "bytes": 41797078,
+        "objects": 1108,
+        "repeated_bytes_in_step": 31806149
+      },
+      "revision": {
+        "bytes": 73603227,
+        "objects": 5220,
+        "repeated_bytes_in_step": 76607941
+      }
+    },
+    "shared_by_multiple_plays": {
+      "bytes": 322456,
+      "objects": 46
+    }
+  },
+  "workspace": {
+    "draft_entries": 49,
+    "first_saved_day": "2026-11-20",
+    "last_saved_day": "2026-12-17",
+    "plays": 36,
+    "project_identity": "not_recorded",
+    "revisions": 115,
+    "run_revisions": 30,
+    "runs": 56
+  }
+}

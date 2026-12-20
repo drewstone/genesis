@@ -1,8 +1,12 @@
 # Genesis
 
-A small role-playing game about an agent learning to teach. Take a quest, try a rule, find the story where it breaks, then teach a fresh character. Every student starts at zero.
+Genesis is an experimental AgentProfile plugin and lab for learning from work. A character can show what the agent tried, what it remembers and where a lesson failed.
 
-## Watch Mica work in Braid
+[How it fits ordinary work](docs/work.md) · [15 research ideas and their evidence](studies/meta/README.md)
+
+The games below demonstrate parts of the idea. Continuous onboarding and automatic learning across your everyday sessions are proposed features.
+
+## Optional demo · Watch Mica work in Braid
 
 Run `./genesis demo --new` in a wide terminal with [Braid](https://github.com/tangle-network/braid), a signed-in Codex subscription, tmux and the [profile lab dependencies](lab/package.json). Braid shows the real conversation. The other pane shows the game save. Review the Genesis tool calls as they appear. You can type a follow-up after the turn.
 

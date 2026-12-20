@@ -1,0 +1,102 @@
+{
+  "all": {
+    "active_utc_days": 24,
+    "cells": [
+      11,
+      21,
+      261,
+      575
+    ],
+    "sessions": 67,
+    "sessions_with_hit": 9,
+    "sessions_with_interrupt": 13
+  },
+  "earlier": {
+    "active_utc_days": 19,
+    "cells": [
+      7,
+      13,
+      160,
+      402
+    ],
+    "sessions": 42
+  },
+  "excluded_lexical": {
+    "earlier": 61,
+    "interrupts": 8,
+    "later": 160,
+    "n": 221
+  },
+  "include_long": {
+    "active_utc_days": 24,
+    "cells": [
+      10,
+      17,
+      238,
+      491
+    ],
+    "sessions": 41
+  },
+  "later": {
+    "active_utc_days": 5,
+    "cells": [
+      4,
+      8,
+      101,
+      173
+    ],
+    "sessions": 25
+  },
+  "matched": 861,
+  "private_checks_rounded": {
+    "day_se_pp": {
+      "contrast": 11.6,
+      "precision": 12.0,
+      "recall": 1.2
+    },
+    "flag_delta_se": 0.0003,
+    "lag_delta_se": 0.0035,
+    "omission_signs_stable": true,
+    "session_se_pp": {
+      "contrast": 5.3,
+      "precision": 4.8,
+      "recall": 0.8
+    },
+    "timed_flag_change_below_0_001": true
+  },
+  "strict": {
+    "active_utc_days": 24,
+    "cells": [
+      10,
+      17,
+      232,
+      487
+    ],
+    "sessions": 40
+  },
+  "timed_earlier": {
+    "active_utc_days": 19,
+    "cells": [
+      44,
+      90,
+      59,
+      114,
+      50,
+      147
+    ],
+    "sessions": 13
+  },
+  "timed_later": {
+    "active_utc_days": 5,
+    "cells": [
+      27,
+      22,
+      35,
+      35,
+      25,
+      63
+    ],
+    "sessions": 12
+  },
+  "unmatched_known_session": 7
+}
