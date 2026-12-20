@@ -15,9 +15,9 @@ The scripts write profile JSON and replay data to new private directories. The f
 
 ## What the director should do with 80 units
 
-Study `04-v4-scaling-law-opus55` contains a clean comparison for a retrospective replay. Use 20 SS pools for practice, 12 SL pools for testing and eight W04 pools for a separate comparison with four collaborating workers. The selected pools use the same nominal model, effort and starter. A single relay has one active slot and may restart with the best code from earlier attempts. No independent pair or quartet exchanges code. The shared teams already did so in the archive.
+Study `04-v4-scaling-law-opus55` has comparable starting artifacts for a retrospective replay. Use 20 SS pools for practice, 12 SL pools for testing and eight W04 pools for a separate comparison with four collaborating workers. The selected pools use the same nominal model, effort and starter. A single relay has one active slot and may restart with the best code from earlier attempts. No independent pair or quartet exchanges code. The shared teams already did so in the archive.
 
-Assign 80 units of the release’s historical model cost to the whole team. Compared with those units, actual spending here was zero. Each independent run gets the full time allowance and an equal share of cost. Keep the best verified result within both constraints. Under the two-hour condition, time starts at the beginning of each pool. The replay assumes simultaneous dispatch, no contention and no delay for choosing an artifact.
+Assign 80 units of the release’s historical model cost to the whole team. The replay runs locally without new model calls. Each independent run gets the full time allowance and an equal share of cost. Keep the best verified result within both constraints. Under the two-hour condition, time starts at the beginning of each pool. The replay assumes simultaneous dispatch, no contention and no delay for choosing an artifact.
 
 | Strategy | Two-hour mean cycles ↓ | ≤950 at two hours | No deadline, mean cycles ↓ | ≤950 with no deadline |
 | --- | ---: | ---: | ---: | ---: |
@@ -25,7 +25,7 @@ Assign 80 units of the release’s historical model cost to the whole team. Comp
 | Two independent relays | **937.3** | 57.6% | 925.5 | 95.5% |
 | Four independent relays | 937.5 | **74.5%** | 937.5 | 74.5% |
 | Four sharing code | 947.5 | 37.5% | 947.5 | 37.5% |
-| Four pilots, keep a random one | 950.1 | 25.0% | 928.6 | 83.3% |
+| Four pilots, keep a random one | 950.0 | 25.0% | 928.6 | 83.3% |
 | Four pilots, keep the early leader | 942.7 | 42.5% | 920.1 | **99.5%** |
 | Four pilots, use the learned selector | 951.4 | 24.4% | 931.8 | 83.0% |
 | Four pilots, use hindsight | 933.8 | 74.5% | 910.3 | 100.0% |
@@ -38,7 +38,7 @@ The 66 pairs and 495 quartets reuse **12** histories. In the two-hour replay onl
 
 [The selector](../studies/relay.py) had eight numeric measurements. It saw quality now and halfway through the pilot, their scaled difference, capped counts of total and valid checks, proportions valid and improving, and the share of the pilot since the last best. It learned to rank the outcome at 50 cost units from 186 directional comparisons on the 20 practice runs. Four ties were omitted.
 
-The selector beat the early leader in 90 quartets, tied 74 and lost 331 by mean cycles in the no-deadline replay. It cost 11.67 extra cycles on average. Leaving any one test history out still favored the leader. The apparent 99.5% success rate for the leader is also fragile. One history ended at exactly 950 in 120 groups. A target of 949 reduces the rate to 75.3%. That sensitivity was discovered after the registered comparison.
+The selector beat the early leader in 90 quartets, tied 74 and lost 331 by mean cycles in the no-deadline replay. It cost 11.67 extra cycles on average. Leaving any one test history out still favored the leader. The apparent 99.5% success rate for the leader is also fragile. One history ended at exactly 950 in 120 groups. A target of 949 reduces the rate to 75.3%. That sensitivity was discovered after the planned comparison.
 
 The score and time columns also answer different questions. On the 12 test histories, finite sampling without replacement makes two independent runs look safer than one long run for the 950 target. A lower expected cycle count points the other way. On a new task the best rule may differ.
 

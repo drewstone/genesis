@@ -59,6 +59,8 @@ I would use a small portfolio with distinct jobs.
 
 The objective for the portfolio is the value of what the team can actually select under a budget. Report both oracle performance, as if someone knew the best member for each case, and realized performance using only signals available in advance. A large gap points to an opportunity in routing or judging. A weak oracle points to insufficient generation or a bad task representation.
 
+When the job is long, a fresh worker can continue from a good artifact. [NanoClimb](https://github.com/paradigmxyz/nanoclimb) combines context resets, a qualitative assessment of stalled progress and sharing code across workers. [A separate swarm study](https://www.paradigm3.org/research/swarms/) makes restarting a single worker an important control. The [Genesis replay](fieldwork.md) found that a deadline can reverse the useful allocation even on the same problem. Credit the time it takes to coordinate, evaluate and select a usable answer.
+
 ## 5. Spend human attention where it changes the action
 
 The [resource-rational view](https://onlinelibrary.wiley.com/doi/10.1111/tops.12142) gives the slow and fast systems a common question. Is another thought worth its cost? A practical quantity is the expected utility of the best action after an observation, minus the utility of the best action now, minus the cost of acquiring and interpreting the observation. A surprising observation can have zero value if every outcome leads to the same action. [Targeted active learning](https://arxiv.org/abs/2106.04193) develops this distinction.
