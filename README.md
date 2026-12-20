@@ -2,6 +2,14 @@
 
 A small role-playing game about an agent learning to teach. Take a quest, try a rule, find the story where it breaks, then teach a fresh character. Every student starts at zero.
 
+## Watch Mica work in Braid
+
+Run `./genesis demo --new` in a wide terminal with [Braid](https://github.com/tangle-network/braid), a signed-in Codex subscription, tmux and the [profile lab dependencies](lab/package.json). Braid shows the real conversation. The other pane shows the game save. Review the Genesis tool calls as they appear. You can type a follow-up after the turn.
+
+The shop has charged 12 gold for a 19-gold tonic. The agent chooses several repairs. The shop compares them and freezes one for two unseen trials. Detach with **Ctrl-B, then d**. Run `./genesis demo --next` to give a fresh conversation the same save. At the fair, see when the saved rule starts costing customers money. Use `./genesis demo --talk` to ask the character what it learned.
+
+[Setup, controls and how to read the result](docs/braid.md) · [Scoring program](demo/market.mjs)
+
 [Play Valley of Echoes locally](plugins/genesis/skills/genesis/assets/index.html) · [Field guide](plugins/genesis/skills/genesis/references/play.md) · [Learning design](docs/game.md) · [Experiments](docs/lab.md) · [Research](docs/research.md) · [One worker or four?](docs/fieldwork.md)
 
 ![A sprouting adventurer in a sunset valley beside a quest about a missing key and a three-step empathy skill tree](docs/valley.png)
