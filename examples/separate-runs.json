@@ -1,0 +1,9 @@
+{
+  "family":"parcel-sorting", "metric":"moves", "direction":"min", "unit":"tickets", "starter":150,
+  "runs":[
+    {"id":"gale", "until":8, "curve":[[1,29,130],[2,80,94],[6,170,82],[8,278,75]]},
+    {"id":"hazel", "until":8, "curve":[[2,65,124],[4,102,105],[8,197,89]]},
+    {"id":"indigo", "until":8, "curve":[[1,47,125],[3,112,112],[8,236,78]]},
+    {"id":"juniper", "until":8, "curve":[[2,83,113],[4,94,100],[7,197,92]]}
+  ]
+}

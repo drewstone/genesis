@@ -1,0 +1,19 @@
+.DS_Store
+node_modules/
+*.sqlite*
+*.db
+*.profile.json
+*.sheet.html
+.genesis/
+
+*.private.json
+.env*
+*.db-*
+*.webm
+*.mp4
+
+__pycache__/
+*.pyc
+
+# Private experiment ledger
+.agent/

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:">
+<title>Genesis · Character sheet</title>
+<style>
+/* STYLE */
+main{max-width:850px}
+.sheet-hero{display:grid;grid-template-columns:24% 1fr;gap:28px;align-items:center}
+.sheet-hero canvas{width:100%;max-width:175px;justify-self:center}
+.sheet-hero h2{margin:5px 0 12px}
+.sheet-hero p{font-size:16px}
+.sheet-hero p+p{margin-top:6px}
+#world{color:var(--soft);font-size:15px}
+.snapshot{display:grid;grid-template-columns:1fr;gap:10px}
+.snapshot article{border-top:1px solid var(--rim);padding-top:12px;margin-top:4px}
+.snapshot .highlight{color:var(--gold)}
+.snapshot p{overflow-wrap:anywhere}
+.snapshot h2{margin-bottom:3px}
+@media(max-width:520px){.sheet-hero{grid-template-columns:1fr;gap:14px}.sheet-hero canvas{width:110px}.snapshot{padding:19px}header{flex-wrap:wrap;gap:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><canvas id="mark" aria-hidden="true"></canvas>Genesis</h1><span id="world"></span></header>
+<div class="paper sheet-hero"><canvas id="figure" aria-hidden="true"></canvas>
+<div><div class="eyebrow" id="title"></div><h2 id="name"></h2><p id="stats"></p><p id="vitals"></p><p id="inventory"></p></div></div>
+<section class="snapshot"><h2>Skill tree</h2><div id="cards"></div></section>
+<section class="snapshot"><h2>Camp</h2><div id="quests"></div></section>
+<footer>Private snapshot · Historical ranks persist after a move is suspended.</footer>
+</main>
+<script>
+/* ART */
+const p=/* PROFILE */
+const get=id=>document.getElementById(id)
+function add(where,title,detail) {
+  const node=document.createElement('article')
+  const b=document.createElement('b')
+  b.textContent=title
+  b.className='highlight'
+  const body=document.createElement('p')
+  body.textContent=detail
+  node.append(b,body)
+  get(where).append(node)
+}
+Paint.icon(get('mark'),'sprout')
+Paint.hero(get('figure'),p.open.at(-1)?.gear||'hood',p.wounds.length?'sad':p.xp?'happy':'ready')
+get('world').textContent=p.world
+get('name').textContent=p.name
+get('title').textContent='Level '+p.level+'  ·  '+p.title
+get('stats').textContent=p.xp+' XP  ·  '+p.quests+' quests  ·  '+p.cards.filter(c=>c.state==='equipped').length+' equipped skills'
+get('vitals').textContent=p.hp+'/3 HP'+(p.wounds.length?'  ·  Repair '+p.wounds.join(', '):'  ·  No open wounds')
+get('inventory').textContent='Pack  '+p.pack.load+'/'+p.pack.capacity+' weight  ·  '+p.pack.items.length+'/'+p.pack.slots+' slots'
+for(const c of p.cards){
+  add('cards',[c.stat,c.skill,c.id,c.kind==='mentor'?'mentor':null].filter(Boolean).join('  ›  '),
+    [c.rank,c.state,c.families.length+' winning families',c.needs.length?'requires '+c.needs.join(', '):'',c.due?'delayed trial due':''].filter(Boolean).join('  ·  '))
+}
+if(!p.cards.length) get('cards').textContent='No lessons yet. Start a quest to discover a skill.'
+for(const q of p.open) add('quests',q.id+'  ·  '+q.skill,q.gear+'  ·  '+q.mana+'/3 MP  ·  '+(q.card||'no equipped move'))
+if(!p.open.length) get('quests').textContent='No open quests.'
+if(p.pack.items.length) add('quests','Carried items',p.pack.items.map(i=>i.id+' ('+i.weight+')').join('  ·  '))
+if(p.forecasts.n) add('quests','Forecasts',p.forecasts.n+' observations  ·  Brier score '+p.forecasts.brier+' (lower is better)')
+</script>
+</body>
+</html>

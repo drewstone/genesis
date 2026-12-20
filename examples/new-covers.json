@@ -1,0 +1,36 @@
+{
+  "domain": "bookshop",
+  "features": [
+    "type-size",
+    "image-area",
+    "price-clarity"
+  ],
+  "items": [
+    {
+      "id": "sage",
+      "values": [
+        0.27,
+        0.75,
+        0.25
+      ]
+    },
+    {
+      "id": "lemon",
+      "values": [
+        0.68,
+        0.37,
+        0.9
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "a": "lemon",
+      "b": "sage"
+    },
+    {
+      "a": "sage",
+      "b": "lemon"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "genesis",
+  "version": "0.1.0",
+  "description": "Genesis Agent. Play quests, save lessons and check whether a move transfers to new work.",
+  "author": {
+    "name": "Genesis Agent"
+  }
+}

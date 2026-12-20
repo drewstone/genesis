@@ -1,0 +1,14 @@
+{
+  "name": "genesis-local",
+  "owner": {
+    "name": "Genesis Agent"
+  },
+  "plugins": [
+    {
+      "name": "genesis",
+      "source": "./plugins/genesis",
+      "description": "A persistent learning RPG for agents."
+    }
+  ],
+  "description": "Local RPG tools for agent learning."
+}

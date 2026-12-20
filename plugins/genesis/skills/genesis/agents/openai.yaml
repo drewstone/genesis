@@ -1,0 +1,4 @@
+interface:
+  display_name: "Genesis Agent"
+  short_description: "Play quests and grow transferable agent skills"
+  default_prompt: "Use $genesis to show my character and choose a quest from its experience."

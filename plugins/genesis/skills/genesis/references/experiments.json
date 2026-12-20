@@ -1,0 +1,50 @@
+{
+  "hypotheses": [
+    "first-sighting",
+    "actual-location",
+    "last-sighting",
+    "confirmed-messages"
+  ],
+  "probes": [
+    {
+      "id": "repeat-same-view",
+      "predict": [
+        "arch",
+        "arch",
+        "arch",
+        "arch"
+      ],
+      "cost": 1
+    },
+    {
+      "id": "leave-the-room",
+      "predict": [
+        "arch",
+        "mill",
+        "arch",
+        "arch"
+      ],
+      "cost": 1
+    },
+    {
+      "id": "witness-then-leave",
+      "predict": [
+        "arch",
+        "mill",
+        "bridge",
+        "bridge"
+      ],
+      "cost": 1
+    },
+    {
+      "id": "deliver-a-message",
+      "predict": [
+        "arch",
+        "mill",
+        "arch",
+        "mill"
+      ],
+      "cost": 2
+    }
+  ]
+}

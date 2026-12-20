@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "genesis",
+  "description": "Genesis Agent. Play quests, save lessons and check whether a move transfers to new work.",
+  "version": "0.1.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Genesis Agent",
+        "shortDescription": "Grow a character across agent sessions",
+        "category": "Productivity"
+      }
+    }
+  }
+}

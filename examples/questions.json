@@ -1,0 +1,6 @@
+[
+  {"family":"parcel-sorting","metric":"moves","direction":"min","unit":"tickets",
+   "budget":8,"deadline":120,"widths":[1,2,4],"priority":"hit","target":95},
+  {"family":"parcel-sorting","metric":"moves","direction":"min","unit":"tickets",
+   "budget":8,"widths":[1,2,4],"priority":"mean","target":95}
+]

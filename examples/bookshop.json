@@ -1,0 +1,85 @@
+{
+  "domain": "bookshop",
+  "features": [
+    "type-size",
+    "image-area",
+    "price-clarity"
+  ],
+  "items": [
+    {
+      "id": "amber",
+      "values": [
+        0.8,
+        0.2,
+        0.9
+      ]
+    },
+    {
+      "id": "jade",
+      "values": [
+        0.25,
+        0.65,
+        0.2
+      ]
+    },
+    {
+      "id": "sea",
+      "values": [
+        0.44,
+        0.31,
+        0.7
+      ]
+    },
+    {
+      "id": "rust",
+      "values": [
+        0.28,
+        0.51,
+        0.35
+      ]
+    },
+    {
+      "id": "ash",
+      "values": [
+        0.72,
+        0.6,
+        0.91
+      ]
+    },
+    {
+      "id": "arctic",
+      "values": [
+        0.5,
+        0.24,
+        0.63
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "a": "amber",
+      "b": "jade",
+      "choice": "a"
+    },
+    {
+      "a": "rust",
+      "b": "sea",
+      "choice": "b"
+    },
+    {
+      "a": "jade",
+      "b": "ash",
+      "choice": "b"
+    },
+    {
+      "a": "arctic",
+      "b": "sea",
+      "choice": "tie"
+    },
+    {
+      "a": "arctic",
+      "b": "rust",
+      "choice": "a"
+    }
+  ]
+}

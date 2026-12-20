@@ -1,0 +1,12 @@
+{
+  "name": "genesis-local",
+  "interface": { "displayName": "Genesis Agent" },
+  "plugins": [
+    {
+      "name": "genesis",
+      "source": { "source": "local", "path": "./plugins/genesis" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
