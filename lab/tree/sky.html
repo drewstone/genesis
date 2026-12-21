@@ -1,0 +1,41 @@
+<section id="night" aria-label="Genesis skill tree" hidden>
+  <div class="landscape"></div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="crown">
+    <button class="logotype" data-sky="home" aria-label="Genesis home">
+      <svg viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4">
+      <path d="M6 30L30 6L54 30L30 54Z M11 23L30 4L49 23 M11 37L30 56L49 37 M22 30L30 11L38 30L30 49Z"/>
+      <circle cx="30" cy="30" r="20"/><circle cx="30" cy="30" r="14" stroke-dasharray="2 4"/></g>
+      <path fill="currentColor" d="M30 0L33 26L58 30L33 34L30 60L27 34L2 30L27 26Z"/></svg>
+      Genesis
+    </button>
+    <div class="locations" aria-label="Map and records">
+      <button data-sky="home" aria-pressed="true">Skills</button>
+      <button data-sky="journal">Journal</button>
+      <button data-sky="trials">Trials</button>
+      <button data-sky="pack">Backpack</button>
+    </div>
+    <button id="identity" data-sky="pack" aria-label="Inspect the current profile"></button>
+  </div>
+  <div id="space">
+    <div id="trail"></div>
+    <div id="mapFrame" role="region" aria-label="Interactive skill constellations">
+      <div id="firmament"></div>
+    </div>
+    <section id="readout" aria-label="Selected skill"></section>
+  </div>
+  <div id="news" role="status"></div>
+  <div id="liveState" role="status" hidden></div>
+  <div class="ground">
+    <div class="skykey"><span><i></i>Recorded work</span><span><i></i>To explore</span></div>
+    <div id="navhelp"><span><kbd>←</kbd><kbd>→</kbd> Select</span><span><kbd>Enter</kbd> Explore</span><span id="recordShortcut"><kbd>R</kbd> Records</span><span><kbd>Esc</kbd> Back</span></div>
+    <div class="instruments">
+      <button data-sky="find" title="Search the sky (/)" aria-label="Search skills and records"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="M15 15L22 22"/></svg></button>
+      <button data-sky="audio" title="Enable sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8H7L13 3V21L7 16H4Z"/><path id="speaker" d="M16 9L22 15M16 15L22 9"/></svg></button>
+      <button data-sky="screen" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button>
+    </div>
+  </div>
+  <dialog id="tome"><button class="cross" data-sky="close" aria-label="Close">×</button><div class="scroll" id="story"></div></dialog>
+  <div class="sr" id="skyStatus" role="status"></div>
+</section>

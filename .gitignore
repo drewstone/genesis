@@ -7,6 +7,9 @@ node_modules/
 .genesis/
 
 *.private.json
+*.private.html
+*.private.jsonl
+.ruff_cache/
 .env*
 *.db-*
 *.webm

@@ -2,6 +2,7 @@
 set -eu
 base=$(CDPATH='' cd -- "$(dirname -- "$(realpath "$0")")" && pwd -P)
 case "${1-}" in
+  tree) shift; exec python3 -B "$base/lab/tree/cli.py" "$@" ;;
   ingest) shift; exec node "$base/lab/offline/cli.mjs" "$@" ;;
   demo) shift; exec node "$base/demo/demo.mjs" "$@" ;;
   proof|profile) exec node "$base/lab/profile.mjs" "$@" ;;
@@ -11,9 +12,10 @@ case "${1-}" in
   party) shift; exec node "$base/lab/party-cli.mjs" "$@" ;;
   season) shift; exec node "$base/lab/season.mjs" "$@" ;;
   --help|-h|help)
-    printf 'Watch a real AgentProfile\n  demo [--new|--next|--watch]     Play in Braid with a live character sheet\n\n'
+    printf 'Your work\n  tree --help                    Map performance history and watch a local save\n\n'
     node "$base/plugins/genesis/skills/genesis/scripts/genesis.mjs" --help
     printf '\nProfile lab (requires the packages pinned in lab/package.json)\n'
+    printf '  demo [--new|--next|--watch]     Play a separate shop exercise in Braid\n'
     printf '  ingest --help                  Learn from historical sandbox checks offline\n'
     printf '  party --help                   Choose effort count from earlier outcomes\n'
     printf '  season --help                  Evolve marketing policies in a simulated quarter\n'

@@ -4,6 +4,12 @@ Can an agent use a correction from one job to do a different job better? Genesis
 
 **Today, recording is explicit.** The agent or a person runs commands to save an attempt, propose a lesson and check it against later work. Installing the plugin alone does not watch your sessions, change model weights or make the agent better at your job.
 
+## See what the agent learned
+
+Open the [skill tree](docs/tree.md) to follow an engineering forecast to its measurement, inspect a lesson in the backpack or compare actual answers with the names hidden. Build an offline snapshot with `./genesis tree view` or keep a read-only view of a local save open with `./genesis tree watch`. Start with `./genesis tree --help`.
+
+Past work can suggest a technique. A character earns credit when a new comparison supports it. [The skill atlas](docs/skill-atlas.md) suggests other directions to explore, including writing, drawing, research and working with a human.
+
 ## What carries over?
 
 | Part | What it keeps | What that shows |
@@ -11,11 +17,12 @@ Can an agent use a correction from one job to do a different job better? Genesis
 | [Profile](lab/profile.mjs) | Existing model, tools, permissions and prompt settings, plus four instructions and one packaged [skill](plugins/genesis/skills/genesis/SKILL.md) | A launch can carry the same procedure into another harness. The profile alone contains no personal progress. |
 | [Local memory](plugins/genesis/skills/genesis/references/play.md) | Attempts, evidence, exceptions and lessons in a workspace SQLite save | A later session using that save can look up a rule. A regression can suspend it. |
 | [Offline learning](docs/offline.md) | Forecasts and a missing-script warning learned from earlier sandbox checks | The equipped profile can advise on new proposals. Evidence is specific to these checks. |
+| [Skill tree](docs/tree.md) | Committed performance forecasts, optional session links, Braid reviews and a personal save | You can inspect the records behind a branch. Only the personal save awards XP. |
 | [Braid shop](docs/braid.md) | A separate save for a fixed pricing puzzle | A fresh conversation can reuse a rule and discover where it fails. |
 | [Browser game](plugins/genesis/skills/genesis/assets/index.html) | A scripted adventure in browser storage | A sketch of the character. Its levels say nothing about your agent's work. |
 | [Experiments](docs/lab.md) and [15 research questions](studies/meta/README.md) | Bounded simulations, historical analyses and proposed tests | These test mechanisms. Whether Genesis helps on everyday tasks remains open. |
 
-**The next proof** is a normal work session where you correct a mistake. A fresh agent should handle a different case better with the proposed lesson than without it. Include a case where the lesson would be wrong. A viewer should let you inspect the source, result and exception, then undo the change. That [ordinary workflow](docs/work.md) is still a design.
+**The next proof** is a normal work session where you correct a mistake. A fresh agent should handle a different case better with the proposed lesson than without it. Include a case where the lesson would be wrong. The viewer already shows the source, result and exception for supported records. Automatic capture and undo from the viewer remain [design goals](docs/work.md).
 
 ## Start with your own work
 
@@ -27,6 +34,7 @@ Can an agent use a correction from one job to do a different job better? Genesis
 ./genesis self
 ./genesis status
 ./genesis scout plugins/genesis/skills/genesis/references/experiments.json
+./genesis tree --help
 ./genesis --help
 ```
 
