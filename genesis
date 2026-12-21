@@ -2,6 +2,7 @@
 set -eu
 base=$(CDPATH='' cd -- "$(dirname -- "$(realpath "$0")")" && pwd -P)
 case "${1-}" in
+  ingest) shift; exec node "$base/lab/offline/cli.mjs" "$@" ;;
   demo) shift; exec node "$base/demo/demo.mjs" "$@" ;;
   proof|profile) exec node "$base/lab/profile.mjs" "$@" ;;
   climb) shift; exec node "$base/lab/climb.mjs" "$@" ;;
@@ -13,6 +14,7 @@ case "${1-}" in
     printf 'Watch a real AgentProfile\n  demo [--new|--next|--watch]     Play in Braid with a live character sheet\n\n'
     node "$base/plugins/genesis/skills/genesis/scripts/genesis.mjs" --help
     printf '\nProfile lab (requires the packages pinned in lab/package.json)\n'
+    printf '  ingest --help                  Learn from historical sandbox checks offline\n'
     printf '  party --help                   Choose effort count from earlier outcomes\n'
     printf '  season --help                  Evolve marketing policies in a simulated quarter\n'
     printf '  profile NEW.json [BASE.json]   Attach Genesis to an AgentProfile\n  proof                          Check three native materialization plans\n  climb --help                   Run a bounded navigation experiment\n  academy --help                 Learn how to teach simulated students\n  taste --help                   Learn from two-way choices or check item overlap\n'

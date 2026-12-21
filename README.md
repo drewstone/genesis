@@ -10,6 +10,7 @@ Can an agent use a correction from one job to do a different job better? Genesis
 | --- | --- | --- |
 | [Profile](lab/profile.mjs) | Existing model, tools, permissions and prompt settings, plus four instructions and one packaged [skill](plugins/genesis/skills/genesis/SKILL.md) | A launch can carry the same procedure into another harness. The profile alone contains no personal progress. |
 | [Local memory](plugins/genesis/skills/genesis/references/play.md) | Attempts, evidence, exceptions and lessons in a workspace SQLite save | A later session using that save can look up a rule. A regression can suspend it. |
+| [Offline learning](docs/offline.md) | Forecasts and a missing-script warning learned from earlier sandbox checks | The equipped profile can advise on new proposals. Evidence is specific to these checks. |
 | [Braid shop](docs/braid.md) | A separate save for a fixed pricing puzzle | A fresh conversation can reuse a rule and discover where it fails. |
 | [Browser game](plugins/genesis/skills/genesis/assets/index.html) | A scripted adventure in browser storage | A sketch of the character. Its levels say nothing about your agent's work. |
 | [Experiments](docs/lab.md) and [15 research questions](studies/meta/README.md) | Bounded simulations, historical analyses and proposed tests | These test mechanisms. Whether Genesis helps on everyday tasks remains open. |
