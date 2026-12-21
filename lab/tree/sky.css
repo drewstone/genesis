@@ -408,6 +408,14 @@ body.inSky>header, body.inSky>.wrap{display:none}
 #night #tome textarea[readonly]{width:100%;font:inherit;color:var(--pearl);border:1px solid #7f9ea5;background:#07131d;padding:12px;min-height:12em;resize:vertical;margin-top:8px}
 #night #tome [data-sky=copy]{color:var(--shine);border-color:var(--brass)}
 #night #tome .highlight{color:var(--shine)}
+#tome .followup{padding:15px 0;margin:18px 0;border-block:1px solid #65969c66}
+#tome .followup .eyeline{color:#91decf}
+#tome .followup h3{margin:8px 0 0;font-size:1.12em}
+#tome .followup p{margin:8px 0}
+#tome .followup .sources{display:flex;gap:8px 24px;flex-wrap:wrap}
+#tome .followup a{color:#91decf;text-decoration:underline;text-underline-offset:4px;padding:4px 0}
+#tome .followup a:hover{color:var(--shine)}
+
 @media(max-width:360px) and (max-height:670px){
  #night .star.minor .caption{font-size:10px;line-height:1.05;top:calc(100% + 6px)}
  #night .star.minor{--d:22px}

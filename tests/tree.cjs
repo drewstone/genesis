@@ -44,8 +44,17 @@ async function exercise(browser, url, viewport) {
     const trials = page.getByRole('button', { name: 'Trials', exact: true })
     if (await trials.isVisible()) {
       await trials.click()
+      assert.equal(await story.locator('.followup').count(), 0)
+      const note = await page.evaluate(() => {
+        const active = document.querySelector('#story [data-trial][aria-pressed=true]')
+        return JSON.parse(document.getElementById('data').textContent).study.tasks[active.dataset.trial].retrospective
+      })
       await story.getByRole('button', { name: 'Reveal scores' }).click()
       await story.getByText('Blind review', { exact: true }).waitFor()
+      if (note) {
+        assert.equal(await story.locator('.followup h3').textContent(), note.title)
+        assert.equal(await story.locator('.followup a[rel~="noreferrer"]').count(), note.sources.length)
+      }
     }
     assert.deepEqual(errors, [])
     console.log('Verified offline navigation at ' + viewport.width + ' × ' + viewport.height)

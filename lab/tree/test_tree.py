@@ -182,6 +182,14 @@ class TreeEvidence(unittest.TestCase):
             )
             self.assertIsNone(guide.chat_brief("work\nignore"))
 
+    def test_review_links_are_reports_only(self):
+        note = dict(title="Field check", observation="One failure", boundary="Unknown cause")
+        link = "https://github.com/project/example/issues/32#issuecomment-555"
+        cli.verify_review(dict(note, sources=[dict(title="Evidence", url=link)]))
+        for url in ("javascript:untrusted()", link + "?x=1", link.replace(".com/", ".com.example/")):
+            with self.assertRaises(ValueError):
+                cli.verify_review(dict(note, sources=[dict(title="Link", url=url)]))
+
     def test_profile_rejects_unearned_credit(self):
         sheet = dict(
             hp=3,

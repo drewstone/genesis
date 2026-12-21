@@ -604,6 +604,19 @@ function findPanel(){
 }
 // Escape the original plan first. Only inline emphasis and code spans are styled.
 const reply=text=>esc(text).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
+function reviewNote(note){
+ if(!note)return ''
+ const sources=note.sources.map(s=>
+   `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)} <span aria-hidden="true">↗</span></a>`
+ ).join('')
+ return `<aside class="followup" aria-label="Retrospective review">
+  <div class="eyeline">Real work · Retrospective</div>
+  <h3>${esc(note.title)}</h3>
+  <p>${esc(note.observation)}</p>
+  <p class="less">${esc(note.boundary)}</p>
+  <div class="sources">${sources}</div>
+ </aside>`
+}
 function trialsPanel(){
  if(!study)return go(D.results?'Trials':'How it learns')
  const task=study.tasks[trialIndex],pick=draftPicks.get(trialIndex)
@@ -627,6 +640,7 @@ function trialsPanel(){
    ${task.answers.map(a=>`<div class="marking"><span>${esc(a.name)} · ${esc(a.label)} ${pick===a.label?'<b class="chosen">Your pick</b>':''}</span><small>${(a.duration/1000).toFixed(1)} s</small><b>${a.points} / ${task.labels.length}</b></div>`).join('')}
    ${pick==='neither'?'<p class="less">You passed on these plans.</p>':''}
    <p class="outline">${esc(task.memo)}</p>
+   ${reviewNote(task.retrospective)}
    ${D.profile?.challenger&&task.answers.some(a=>a.source===D.profile.challenger.digest)?`<details><summary>What changed in the challenger?</summary><p class="copy">${esc(D.profile.challenger.added.join('\n\n'))}</p><p class="less">All other portable instructions and resources match the scout. These replies came from separate sessions.</p></details>`:''}
    <div class="pages">${swap}</div>
    <details open><summary>Checks · ${esc(answer.name)}</summary>

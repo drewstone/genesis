@@ -120,6 +120,8 @@ The second profile adds a check for equivalent work and competing causes. The [p
 
 `--study` attaches a reviewed `genesis-braid-study-v1` packet with profile digests and per-task briefs, anonymized labels, complete replies, per-check bits, reviewer notes and receipt fingerprints. The [loader](../lab/tree/cli.py) checks links, score arithmetic and receipt uniqueness. Authenticating the raw runs and deciding whether a rubric is fair remain independent responsibilities. For a corrected archive the historical fingerprint can be preserved only when the full portable role still reproduces with that fingerprint. Both fingerprints are shown.
 
+A review can have an optional `retrospective` on a task, shown only after the reveal. Use `title`, `observation`, `boundary` and `sources` with a title and GitHub issue or pull request URL per source. State whether the observed result predated the trial. These reviewer annotations are separate from the original blind grading. A link opens only when selected.
+
 For an existing world, `--world` includes selected personal notes, moves, task outcomes and their counters. `--life` instead accepts a static `genesis status --json` snapshot with fewer fields. Use the same `GENESIS_HOME` and world as the writing agent.
 
 ```sh

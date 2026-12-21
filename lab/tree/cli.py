@@ -218,6 +218,36 @@ def lookup(data, prompt, before=None, exact_only=False, limit=3, vectors=None):
     )
 
 
+def verify_review(note):
+    """A later annotation may add links to a human review, never change a grade."""
+    valid = (
+        isinstance(note, dict)
+        and set(note) == {"title", "observation", "boundary", "sources"}
+        and all(
+            isinstance(note[k], str) and 0 < len(note[k]) <= 800
+            for k in ("title", "observation", "boundary")
+        )
+        and isinstance(note["sources"], list)
+        and 1 <= len(note["sources"]) <= 6
+    )
+    if valid:
+        valid = all(
+            isinstance(s, dict)
+            and set(s) == {"title", "url"}
+            and isinstance(s["title"], str)
+            and 0 < len(s["title"]) <= 96
+            and isinstance(s["url"], str)
+            and re.fullmatch(
+                r"https://github\.com/[\w-]+/[\w.-]+/(?:pull|issues)/[1-9][0-9]*(?:#issuecomment-\d+)?",
+                s["url"],
+                flags=re.ASCII,
+            )
+            for s in note["sources"]
+        )
+    if not valid:
+        raise ValueError("Expected an observation with GitHub issue or pull request sources.")
+
+
 def verify_study(study, profile):
     # A reviewer's judgment is supplied data. Verify linkage and arithmetic,
     # not the truth of the judgment or the contents of the original receipt.
@@ -248,6 +278,8 @@ def verify_study(study, profile):
         )
         check(task["id"] not in briefs and identifier(task.get("rubric")))
         briefs.add(task["id"])
+        if "retrospective" in task:
+            verify_review(task["retrospective"])
         check(isinstance(task.get("labels"), list) and len(task["labels"]) > 0)
         check(all(isinstance(s, str) and s for s in task["labels"]))
         check(isinstance(task.get("answers"), list) and len(task["answers"]) >= 2)
