@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Four ways to hold a wall</title>
+<style>html,body{margin:0;height:100%;background:#0b0c12;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}
+nav{position:fixed;left:8px;top:8px;font:14px system-ui;color:#ccb}nav a{color:#fc9;margin-right:10px}</style>
+<canvas></canvas><nav><a href="#comb">comb</a><a href="#bank">bank</a><a href="#fling">fling</a><a href="#shove">shove</a></nav>
+<script>
+// Four throwaway sketches. Each asks the hand for a different thing. Add &step to the hash to drive it by hand with tick().
+const cv = document.querySelector('canvas'), c = cv.getContext('2d');
+let W, H; const fit = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; fit(); addEventListener('resize', fit);
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.0;
+const P = { x: 0, y: 0, down: false, sx: 0, sy: 0, held: 0, up: false };
+const at = (e) => { P.x = e.clientX / innerWidth; P.y = e.clientY / innerHeight; };
+addEventListener('pointerdown', (e) => { at(e); P.down = true; P.sx = P.x; P.sy = P.y; P.held = 0; });
+addEventListener('pointermove', at); addEventListener('pointerup', (e) => { at(e); P.down = false; P.up = true; });
+const glow = (x, y, r, a, col = '255,150,60') => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
+const say = (t) => { c.fillStyle = '#e8dcc0'; c.font = '600 20px system-ui'; c.fillText(t, 16, H - 18); };
+
+const games = {
+  // 1. Drag along the wall. Everyone with a torch runs to your finger. Dark is where nobody stands.
+  comb() {
+    const men = Array.from({ length: 260 }, (_, i) => ({ s: (i + .5) / 260, t: (i + .5) / 260, o: gauss() * .035, a: 1 })), foe = []; let t = 0, through = 0, next = 2, lost = 0;
+    const near = (s, r) => men.reduce((n, m) => n + (m.a && Math.abs(m.s - s) < r), 0);
+    return { state: () => ({ t, through, men: men.filter((m) => m.a).length, foe: foe.length, over: through >= 40 }),
+      step(dt) { if (through >= 40) return; t += dt; P.held += dt;
+        if (P.down) { const r = .08 + P.held * .22; for (const m of men) if (Math.abs(m.s - P.x) < r) m.t = Math.min(.995, Math.max(.005, P.x + m.o)); }
+        for (const m of men) { const d = m.t - m.s; m.s += Math.sign(d) * Math.min(Math.abs(d), .16 * dt); }
+        if ((next -= dt) < 0) { next = Math.max(1.6, 5 - t * .03); let best = 0, bv = 1e9; for (let k = 0; k < 14; k++) { const s = .03 + rnd() * .94, v = near(s, .03) + rnd() * 4; if (v < bv) { bv = v; best = s; } } const n = 14 + t * .35; for (let k = 0; k < n; k++) foe.push({ s: best + gauss() * .04, d: 1 + rnd() * .25, hp: 1, up: 0 }); }
+        for (const f of foe) { if (f.d > 0) f.d -= dt * .16; else { f.up += dt; const k = near(f.s, .015); f.hp -= dt * k * .16; if (f.up > 2 && rnd() < dt * .22) { const v = men.find((m) => m.a && Math.abs(m.s - f.s) < .015); if (v) v.a = 0; } if (f.up > 4 && k === 0) { f.hp = 0; through++; } } }
+        for (let i = foe.length; i--;) if (foe[i].hp <= 0) foe.splice(i, 1); },
+      draw() { c.fillStyle = '#0b0c14'; c.fillRect(0, 0, W, H); const y0 = H * .46; c.fillStyle = '#1b1a20'; c.fillRect(0, y0, W, H * .13);
+        c.globalCompositeOperation = 'lighter'; for (const m of men) if (m.a) glow(m.s * W, y0 + 4, H * .16, .045); c.globalCompositeOperation = 'source-over';
+        for (const f of foe) { const lit = Math.min(1, near(f.s, .05) / 14) * (1 - Math.min(1, Math.max(0, f.d) * 2.2)); const y = f.d > 0 ? y0 + H * .13 + f.d * H * .4 : y0 + H * .13 - Math.min(1, f.up / 3) * H * .13; c.fillStyle = `rgb(${20 + 160 * lit},${18 + 70 * lit},${24 + 40 * lit})`; c.fillRect(f.s * W - 2, y - 11, 5, 12); }
+        for (const m of men) if (m.a) { c.fillStyle = '#ffd9a0'; c.fillRect(m.s * W - 2, y0 - 12, 4, 12); c.fillStyle = '#ff9'; c.fillRect(m.s * W + 2, y0 - 17, 3, 4); }
+        say(through >= 40 ? `They are in. ${t | 0} s` : `${through} over`); } };
+  },
+  // 2. Pile earth into the gap with your hand while they climb it and guns bite it.
+  bank() {
+    const N = 80, h = new Float32Array(N).fill(.12), foe = []; let t = 0, through = 0, shot = 4, earth = 1, next = 0;
+    return { state: () => ({ t, through, low: Math.min(...h), over: through >= 40 }),
+      step(dt) { if (through >= 40) return; t += dt; earth = Math.min(1, earth + dt * .22);
+        if (P.down && earth > 0) { const i = Math.floor((P.x - .2) / .6 * N); for (let k = -4; k <= 4; k++) if (h[i + k] !== undefined) h[i + k] += dt * .3 * Math.exp(-k * k / 6) * (earth > .02 ? 1 : .3); earth = Math.max(0, earth - dt * .45); }
+        for (let q = 0; q < 3; q++) for (let i = 0; i < N - 1; i++) { const d = h[i] - h[i + 1]; if (Math.abs(d) > .02) { const m = (Math.abs(d) - .02) * .3 * Math.sign(d); h[i] -= m; h[i + 1] += m; } }
+        if ((shot -= dt) < 0) { shot = Math.max(2.5, 6 - t * .03); const b = 6 + rnd() * (N - 12); for (let i = 0; i < N; i++) h[i] = Math.max(.04, h[i] - .2 * Math.exp(-((i - b) ** 2) / 22)); }
+        if ((next -= dt) < 0) { next = Math.max(.08, .4 - t * .004); let b = 0; for (let k = 0; k < 5; k++) { const i = rnd() * N | 0; if (!k || h[i] < h[b]) b = i; } foe.push({ i: b, y: -.1, v: .07 + rnd() * .05 }); }
+        for (const f of foe) { f.y += dt * f.v; if (h[f.i] > .42 && f.y > .2 && rnd() < dt * .8) f.dead = 1; if (f.y > h[f.i] + .02 && f.y > 0) { through++; f.dead = 1; } }
+        for (let i = foe.length; i--;) if (foe[i].dead) foe.splice(i, 1); },
+      draw() { c.fillStyle = '#10111a'; c.fillRect(0, 0, W, H); const b = H * .85, X = (i) => (.2 + .6 * i / N) * W; glow(W * .5, b - H * .3, H * .6, .35);
+        c.fillStyle = '#57483a'; c.beginPath(); c.moveTo(X(0), b); for (let i = 0; i < N; i++) c.lineTo(X(i), b - h[i] * H); c.lineTo(X(N), b); c.fill(); c.fillStyle = '#6f665c'; c.fillRect(0, b - H * .6, W * .2, H * .6); c.fillRect(W * .8, b - H * .6, W * .2, H * .6);
+        c.fillStyle = '#1a1014'; for (const f of foe) c.fillRect(X(f.i) - 4, b - Math.max(0, f.y) * H - 16, 9, 18); c.fillStyle = '#c98'; c.fillRect(W * .2, H * .93, W * .6 * earth, 8); say(through >= 40 ? `They are in. ${t | 0} s` : `${through} over`); } };
+  },
+  // 3. Pull back and let go. A pot of fire goes out over the wall and shows you what is there.
+  fling() {
+    const foe = [], fire = [], pots = []; let t = 0, through = 0, next = 0, kills = 0, load = 0;
+    return { state: () => ({ t, through, kills, over: through >= 40 }),
+      step(dt) { if (through >= 40) return; t += dt; load -= dt;
+        if (P.up) { P.up = false; if (load <= 0) { load = .5; const dx = P.sx - P.x, dy = P.sy - P.y; pots.push({ x: P.sx, y: .12, tx: P.sx + dx * 2.2, ty: .12 + Math.max(.05, -dy * 2.2), a: 0 }); } }
+        for (const p of pots) if ((p.a += dt * 1.3) >= 1) { p.dead = 1; fire.push({ x: p.tx, y: p.ty, l: 3.2 }); }
+        for (const f of fire) f.l -= dt; for (const l of [pots, fire]) for (let i = l.length; i--;) if (l[i].dead || l[i].l <= 0) l.splice(i, 1);
+        if ((next -= dt) < 0) { next = Math.max(.7, 2.6 - t * .02); const s = .08 + rnd() * .84; for (let k = 0; k < 12 + t * .15; k++) foe.push({ x: s + gauss() * .05, y: 1.05 + rnd() * .15, v: .05 + rnd() * .02 }); }
+        for (const f of foe) { f.y -= dt * f.v; for (const q of fire) if (Math.hypot((f.x - q.x) * W / H, f.y - q.y) < .075) { f.dead = 1; kills++; break; } if (f.y < .15) { f.dead = 1; through++; } } for (let i = foe.length; i--;) if (foe[i].dead) foe.splice(i, 1); },
+      draw() { c.fillStyle = '#0a0b12'; c.fillRect(0, 0, W, H); for (const f of foe) { let l = .02; for (const q of fire) l += Math.max(0, .9 - Math.hypot((f.x - q.x) * W / H, f.y - q.y) * 2.6) * Math.min(1, q.l); l = Math.min(1, l); c.fillStyle = `rgb(${14 + 200 * l},${14 + 90 * l},${20 + 40 * l})`; c.fillRect(f.x * W - 3, f.y * H - 10, 6, 12); }
+        c.globalCompositeOperation = 'lighter'; for (const q of fire) glow(q.x * W, q.y * H, H * .22, .5 * Math.min(1, q.l)); for (const p of pots) glow((p.x + (p.tx - p.x) * p.a) * W, (.12 + (p.ty - .12) * p.a) * H - Math.sin(p.a * 3.14) * H * .12, 22, .9); c.globalCompositeOperation = 'source-over';
+        c.fillStyle = '#6f665c'; c.fillRect(0, 0, W, H * .12); if (P.down) { c.strokeStyle = '#fc9'; c.lineWidth = 3; c.beginPath(); c.moveTo(P.sx * W, H * .12); c.lineTo(P.x * W, P.y * H); c.stroke(); } say(through >= 40 ? `They are in. ${t | 0} s` : `${through} over, ${kills} burned`); } };
+  },
+  // 4. A line of shields across the gap, and a crowd leaning on it. Lean back with your hand.
+  shove() {
+    const N = 34, line = Array.from({ length: N }, (_, i) => ({ x: .2 + .6 * i / (N - 1), y: .6, v: 0 })), foe = []; let t = 0, through = 0, next = 0;
+    return { state: () => ({ t, through, worst: Math.max(...line.map((n) => n.y)), over: through >= 40 }),
+      step(dt) { if (through >= 40) return; t += dt; if ((next -= dt) < 0 && foe.length < 420) { next = Math.max(.02, .12 - t * .001); foe.push({ x: .22 + rnd() * .56, y: -.02, vx: 0, vy: 0 }); }
+        const lean = .5 + .25 * Math.sin(t * .4), press = new Float32Array(N);
+        for (const f of foe) { f.vy += dt * (.22 + t * .0012); f.vx += dt * (lean - f.x) * .25; f.vx *= .94; f.vy *= .94; }
+        for (let i = 0; i < foe.length; i++) for (let j = i + 1; j < foe.length; j++) { const a = foe[i], b = foe[j], dx = (b.x - a.x) * W / H, dy = b.y - a.y, d = dx * dx + dy * dy; if (d < .0006 && d > 0) { const q = Math.sqrt(d), m = (.0245 - q) * .4 / q; a.x -= dx * m * H / W; b.x += dx * m * H / W; a.y -= dy * m; b.y += dy * m; } }
+        for (const f of foe) { f.x += f.vx * dt; f.y += f.vy * dt; f.x = Math.min(.8, Math.max(.2, f.x)); const u = (f.x - .2) / .6 * (N - 1), i = Math.min(N - 2, u | 0), y = line[i].y + (line[i + 1].y - line[i].y) * (u - i) - .02; if (f.y > y) { press[i] += .5; press[i + 1] += .5; f.y = y; f.vy *= .3; } }
+        for (let i = 0; i < N; i++) { const n = line[i]; let a = press[i] * .10 - (n.y - .6) * .9; if (i && i < N - 1) a += (line[i - 1].y + line[i + 1].y - 2 * n.y) * 60; if (P.down) { const d = (P.x - n.x) / .07; a -= Math.exp(-d * d) * 1.5 * (n.y > P.y - .02 ? 1 : 0); } n.v = (n.v + a * dt) * .93; n.y += n.v * dt; if (i === 0 || i === N - 1) n.y = .6; if (n.y > .9) { for (const f of foe) if (Math.abs(f.x - n.x) < .03 && f.y > .8 && !f.dead) { f.dead = 1; through++; } n.y = .86; n.v = -.1; } }
+        for (let i = foe.length; i--;) if (foe[i].dead) foe.splice(i, 1); },
+      draw() { c.fillStyle = '#14131a'; c.fillRect(0, 0, W, H); glow(W * .5, H * .75, H * .6, .4); for (const f of foe) { c.fillStyle = '#7b3b34'; c.beginPath(); c.arc(f.x * W, f.y * H, H * .011, 0, 7); c.fill(); c.fillStyle = '#d8cfc0'; c.beginPath(); c.arc(f.x * W, f.y * H, H * .006, 0, 7); c.fill(); }
+        c.fillStyle = '#6f665c'; c.fillRect(0, H * .54, W * .19, H * .12); c.fillRect(W * .81, H * .54, W * .19, H * .12); for (const n of line) { c.fillStyle = '#e2b25a'; c.beginPath(); c.arc(n.x * W, n.y * H, H * .014, 0, 7); c.fill(); } say(through >= 40 ? `They are in. ${t | 0} s` : `${through} through`); } };
+  },
+};
+let g, name; const start = () => { name = (location.hash.slice(1).split('&')[0]) || 'comb'; seed = 7; P.down = P.up = false; g = (games[name] || games.comb)(); }; start(); addEventListener('hashchange', start);
+window.tick = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) g.step(dt); g.draw(); return g.state(); }; window.P = P;
+if (!location.hash.includes('step')) { let last = performance.now(); const f = (now) => { const dt = Math.min(.05, (now - last) / 1000); last = now; g.step(dt); g.draw(); if (g.state().over && P.down) start(); requestAnimationFrame(f); }; requestAnimationFrame(f); }
+</script></html>
