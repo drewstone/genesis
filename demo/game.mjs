@@ -56,7 +56,7 @@ export function game(root, workspace) {
   // Verify the real Codex materialization, then execute our trusted copy.
   // Never execute code from the model's workspace.
   function checkMount() {
-    for (const f of ['SKILL.md','scripts/rules.js','scripts/genesis.mjs','scripts/seed.js','scripts/package.json','scripts/scout.js']) {
+    for (const f of ['SKILL.md','scripts/rules.js','scripts/genesis.mjs','scripts/store.mjs','scripts/seed.js','scripts/package.json','scripts/scout.js']) {
       const dest = join(workspace,'.codex/skills/genesis',f)
       ensure(existsSync(dest) && lstatSync(dest).isFile() && readFileSync(dest).equals(readFileSync(join(skill,f))),
         'The Genesis skill in the Braid workspace differs from the game. Reopen with a fresh profile.')

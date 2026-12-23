@@ -8,7 +8,8 @@ import seed from '../plugins/genesis/skills/genesis/scripts/seed.js'
 
 const skillDir = new URL('../plugins/genesis/skills/genesis/',import.meta.url)
 const read = path => readFileSync(new URL(path, skillDir), 'utf8')
-const siblings = ['references/experiments.json','scripts/scout.js','scripts/package.json','scripts/seed.js','scripts/rules.js','scripts/genesis.mjs','references/play.md']
+const siblings = ['references/experiments.json','scripts/scout.js','scripts/package.json','scripts/seed.js','scripts/rules.js','scripts/store.mjs','scripts/sessions.mjs','scripts/past.mjs','scripts/genesis.mjs',
+  'references/play.md','references/learn.md','references/reading.md']
 const game = ['agents/openai.yaml','assets/fonts/fraunces-OFL.txt','assets/fonts/nunito-OFL.txt','assets/style.css','assets/course.js','assets/sheet.html']
 
 export function embedFonts(css) {

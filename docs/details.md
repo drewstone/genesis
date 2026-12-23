@@ -27,6 +27,19 @@ The scout asks which affordable observation separates the current explanations. 
 
 The default save belongs to the nearest Git checkout or current directory. Use the same `--world ID` on every command for an explicitly named save. Keep `GENESIS_HOME` outside repositories, private to your user. The default is `$XDG_STATE_HOME/genesis-agent` or `~/.local/state/genesis-agent`. No startup hook watches conversations. A character sheet, exported lesson or profile can reveal sensitive information. Review before sharing.
 
+## Learn from your past sessions
+
+Ask your agent: “Use Genesis. Learn from my sessions.” It reads what you and your agents said in the Claude Code and Codex sessions on this machine, and proposes lessons from the places where you corrected it, turned something down or asked twice.
+
+- **Each thing is read once.** Ask again tomorrow and it reads only what is new. If you stop it halfway, it carries on from there.
+- **It asks before going back.** With a newer model or a changed reading guide, it tells you what a second look would cover and cost. You can also ask for one: “look at these again, I was talking about taste”.
+- **A lesson starts at zero.** It has to win on new work, judged by you or someone who didn't make it, before the agent carries it.
+- **It stays with you.** Your words are kept in a private save on your machine. The lines that can be taught to another agent are refused if they repeat six words in a row from the conversation, or hold a path, link, address or handle. That can't catch every private detail, so read a lesson before you share it.
+
+Then say “let's work on taste”, or any other branch, and it shows what it knows there and what is weakest, and offers something to make together. Try `./genesis past` to see what is unread. Reading uses your agent's own model and allowance. [How it works](../plugins/genesis/skills/genesis/references/learn.md).
+
+The Codex reader was written from [its published format](https://github.com/openai/codex/tree/main/codex-rs/rollout) and hasn't met a real session yet. If you use `traces`, keep it for questions about what a run did or cost. It has no record of what has already been learned from.
+
 ## See what the agent learned
 
 Open the [skill tree](tree.md) to follow an engineering forecast to its measurement, inspect a lesson in the backpack or compare actual answers with the names hidden. Build an offline snapshot with `./genesis tree view` or keep a read-only view of a local save open with `./genesis tree watch`. Start with `./genesis tree --help`.
@@ -79,4 +92,4 @@ The shop has charged 12 gold for a 19-gold tonic. The agent chooses several repa
 
 ## Check that it works
 
-Run `node tests/guards.mjs` to try every move the rules should refuse. Run `node tests/journey.mjs` to exercise a new save, a rejected comparison, transfer between characters, regression and the offline sheet. It also accepts an installed skill directory as its first argument. Run `./genesis proof` to check three harness plans and recover a quest across processes.
+Run `node tests/guards.mjs` to try every move the rules should refuse. Run `node tests/journey.mjs` to exercise a new save, a rejected comparison, transfer between characters, regression and the offline sheet. It also accepts an installed skill directory as its first argument. Run `node tests/past.mjs` to check that reading past sessions repeats, loses and leaks nothing. Run `./genesis proof` to check three harness plans and recover a quest across processes.
