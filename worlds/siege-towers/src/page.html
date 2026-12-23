@@ -6,32 +6,40 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Seven shots before sunrise</title>
 <style>
-  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
-  html, body { height: 100%; background: #0d0f14; color: #efe6d4; font: 16px/1.35 Georgia, 'Times New Roman', serif; overflow: hidden }
-  body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none }
-  #top { padding: 10px 14px 4px; min-height: 74px }
-  #say { font-size: clamp(16px, 2.5vw, 21px); max-width: 46em }
-  #count { font-size: 14px; color: #b9ae9a; margin-top: 2px }
-  #count b { color: #ff9d6b; font-weight: normal }
-  canvas { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; cursor: pointer }
-  #work { padding: 6px 10px max(10px, env(safe-area-inset-bottom)); background: #161922 }
-  #tip { font-size: 14px; color: #cfc4ae; min-height: 2.7em; padding: 0 4px 4px; max-width: 60em }
-  #jobs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px }
-  button { font: inherit; font-size: 14px; line-height: 1.15; color: #efe6d4; background: #262b38; border: 1px solid #3a4152; border-radius: 6px; padding: 7px 2px; min-height: 48px; cursor: pointer }
-  button small { display: block; color: #a99f8c; font-size: 12px }
-  button.on { background: #6a4a1f; border-color: #e0a44a } button.on small { color: #f1d9ae }
-  button:disabled { opacity: .38; cursor: default }
-  button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 1px }
-  #row { display: flex; gap: 6px; margin-top: 6px } #row button { flex: 1 } #row #go { flex: 2.4; background: #8c2f1c; border-color: #d2583a; font-size: 17px }
-  #end { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(9, 10, 14, .82); padding: 20px }
-  #end div { max-width: 34em } #end h1 { font-size: clamp(24px, 5vw, 36px); font-weight: normal; margin-bottom: 10px } #end p { margin-bottom: 12px; font-size: 17px } #end button { padding: 10px 22px; background: #8c2f1c; border-color: #d2583a; font-size: 17px }
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#07080d;overflow:hidden;color:#f3e6cc;font:16px/1.35 "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column}
+#field{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#over{cursor:pointer}
+.top{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 16px 26px;display:flex;gap:14px;align-items:flex-start;pointer-events:none;background:linear-gradient(#05060ac9,#05060a00);text-shadow:0 1px 8px #000,0 0 2px #000}
+.top>div{flex:1}#say{font-size:clamp(17px,2.5vw,25px);line-height:1.25;text-wrap:balance;max-width:34em}
+#count{margin-top:4px;font-size:14.5px;color:#d3c4a4;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}#count b{font-weight:500;color:#ffb08a}
+#marks{display:inline-flex;gap:3px;align-items:flex-end;height:20px}#marks i{display:flex;gap:1.5px;align-items:flex-end;padding:0 2px 2px;border-bottom:2px solid transparent}#marks u{width:4px;border-radius:1px 1px 0 0;opacity:.62}#marks i.done u{opacity:.2}#marks i.now{border-color:#ffb24d}#marks i.now u{opacity:1}
+#sound{pointer-events:auto;background:none;border:0;padding:8px;margin:-6px -8px 0 0;color:inherit;cursor:pointer;line-height:0}
+#tray{padding:8px 10px max(10px,env(safe-area-inset-bottom));background:linear-gradient(#1b1712,#100e0c);border-top:1px solid #4b3a22;display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,230px);gap:6px 10px}
+#tip{grid-column:1/-1;font-size:14.5px;line-height:1.3;color:#d9caab;min-height:1.3em;padding:0 2px}
+#jobs{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,170px));gap:5px}#jobs button[hidden]{display:none}#jobs em{font-style:normal;margin-left:2px;color:#ffc978}#jobs button.new{border-color:#ffc56b;box-shadow:0 0 14px #ff9a2e66}
+button{font:inherit;color:#f3e6cc}
+#jobs button{background:linear-gradient(#352a1c,#241c13);border:1px solid #57432a;border-radius:4px;padding:5px 1px 4px;min-height:58px;cursor:pointer;font-size:13.5px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+#jobs svg{width:26px;height:22px;fill:none;stroke:#e8c98f;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#jobs .cost{display:flex;gap:3px;height:7px;align-items:center;font-size:11.5px;color:#b7a783}#jobs .cost i{width:6px;height:6px;border-radius:50%;background:#ffae4a}
+#jobs button.on{background:linear-gradient(#7c5322,#55371a);border-color:#ffc56b}#jobs button:disabled{opacity:.36;cursor:default}
+#act{display:flex;gap:6px}#act button{border-radius:4px;cursor:pointer;border:1px solid #57432a;background:#241c13;padding:4px 8px;line-height:1.1}#act #go{flex:1;font-size:18px;background:linear-gradient(#a83a1d,#7a2511);border-color:#e0704a}#act button:disabled{opacity:.34;cursor:default}
+button:focus-visible{outline:2px solid #ffe0a3;outline-offset:2px}
+#tray{position:relative}body.fight #jobs,body.fight #act{visibility:hidden}body.fight #tip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,2.2vw,22px);text-align:center;padding:0 20px;text-wrap:balance}body.fight #tray::before{content:"";grid-column:1/-1;min-height:1.3em}
+#end{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 22px max(5vh,20px);opacity:0;pointer-events:none;transition:opacity 1.2s;background:linear-gradient(#05060b00 20%,#05060be0 70%)}
+#end.on{opacity:1;pointer-events:auto}#end h1{font-weight:500;font-size:clamp(28px,5.4vw,56px);line-height:1.05;margin-bottom:.35em;text-wrap:balance}#end p{margin-bottom:.7em;font-size:clamp(16px,2.1vw,21px);line-height:1.38;max-width:36em;text-wrap:pretty;color:#ecdfc4}#end small{display:block;font-size:14px;color:#b9aa8a;margin-bottom:1em;max-width:40em}
+#again{font-size:19px;color:#1b0f06;background:#f2b35c;border:0;border-radius:4px;padding:.55em 1.5em;cursor:pointer}
+@media (max-width:620px){#jobs{grid-template-columns:repeat(var(--n,6),minmax(0,1fr))}#tray{grid-template-columns:1fr;padding:6px 8px max(8px,env(safe-area-inset-bottom))}#act #go{min-height:44px}#tip,body.fight #tray::before{min-height:2.6em}#jobs button{font-size:12.5px}}
 </style>
 </head>
 <body>
-<div id="top"><div id="say" aria-live="polite"></div><div id="count"></div></div>
-<canvas id="c" aria-label="Seven stretches of wall between eight towers"></canvas>
-<div id="work"><div id="tip"></div><div id="jobs"></div><div id="row"><button id="undo">Take back</button><button id="go">Let them come</button></div></div>
-<div id="end"><div><h1></h1><p></p><p></p><button>Another night</button></div></div>
-<script>/*CODE*/</script>
+<div id="field"><canvas id="gl"></canvas><canvas id="over" aria-label="Seven stretches of the land wall of Constantinople at night, between eight towers. Press a stretch to put work there."></canvas>
+<div class="top"><div><div id="say" role="status"></div><div id="count"></div></div><button id="sound" aria-label="Sound"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500V5.500L7.500 9.500z"/><path id="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button></div>
+<div id="end"><h1></h1><p></p><p></p><small></small><button id="again">Another night</button></div></div>
+<div id="tray"><div id="tip"></div><div id="jobs"></div><div id="act"><button id="undo">Take back</button><button id="go">Let them come</button></div></div>
+<script>
+/*SCRIPT*/
+</script>
 </body>
 </html>

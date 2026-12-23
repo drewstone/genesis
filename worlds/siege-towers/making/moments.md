@@ -7,6 +7,10 @@
 - 2026-12-23. The page tells you exactly how many will get in at each place if nobody moves. I feared that would solve the game for you. A scripted player who only pushes that number down loses every night, five to seven assaults in.
 - 2026-12-23. Played one night by hand and found the army following my own work: to the hole, or to the bank of earth, or to the stone my guns had shaken. I had not planned that you could lead them.
 - 2026-12-23. In the same night, one load of earth under the great gun had become a habit, not a choice. Now the gunner finds the range: every hour he stays on one place, stopping him costs one load more, until you let the place go or draw him off.
+- 2026-12-23. The first player other than me, another AI session working with me, held the whole night by hand and found that Greek fire wins the game alone. My scripts had said it never wins. They were lighting it two and a half seconds too early. Now there are three jars for the night, and every plan is tested with a good hand and a clumsy one.
+- 2026-12-23. Every night had the same shape, so one plan suited them all. Now some nights come everywhere at once and some come as one great push, and you can see which before you spend anything.
+- 2026-12-23. The picture went on. The hands you have left are gangs of people with torches, standing in front of the wall until you give them work. The light still shows you where your people are, which was the best thing in the first game.
+- 2026-12-23. Every knot of attackers carries one ladder. You see the forest of ladders before you read the number.
 
 ## What I expect, written before any of it was played
 

@@ -8,9 +8,11 @@ What makes it hard: every answer costs you one of the others.
 - Earth swallows the ball that would shatter stone. It is also a ramp, so men climb it in half the time. Each hour in a row the gun stays on one place, stopping it takes one more load.
 - Your own small guns cut down crowds. On bare stone they also shake your wall to pieces, and they barely scratch armour.
 - Crossbows on a tower cover the stretch on each side and go through armour, one man at a time.
-- Greek fire clears a ditch once.
+- Greek fire clears a ditch, if you light it at the right second. There are three jars for the whole night, so each one is "now, or keep it for the Janissaries?"
 - The armoured company can stop anything, in one place.
-- Carts sent into the city bring more hands every hour after next, and tonight they build nothing.
+- Carts sent into the city bring one more hand for every assault after this one, and for this one they do nothing.
+
+You start with earth and small guns. Crossbows, carts and Greek fire arrive one at a time with the next three assaults. The whole night's order is drawn at the top from the start, and nights come in three shapes: wave after wave, everywhere at once, one great push.
 
 ## Where these come from
 
@@ -20,18 +22,28 @@ Where the great gun points, what a job costs, how long a climb takes, and seven 
 
 ## Does it hold up
 
-Scripted players, 40 nights each, `node making/plans.cjs 40`. This shows that plans matter. It does not show that anyone will enjoy it.
+Scripted players, 45 nights each, `node making/plans.cjs 45`. This shows that plans matter. It does not show that anyone will enjoy it.
 
-| The plan | Reaches sunrise |
-|---|---|
-| Crossbows, with earth wherever the gun points | 15% |
-| Guns wherever they come | 10% |
-| Carts first, then crossbows | 3% |
-| Guns behind earth; one strong place; crossbows only; earth only; Greek fire only; carts then fire; random; nothing | 0% |
-| Only ever pushing down the number of men getting in tonight | 0% |
-| Reading the board each hour: who is coming, where the gun points, what is worth saving | 50% |
+A scripted plan is only as good as the hand that plays it, so each one is played twice. The good hand lights the fire at its best second and moves the company twice a second. The clumsy one is up to a second and a half early or late, and looks up every two and a half seconds.
 
-`node making/without.cjs <piece> 6` takes one piece away from a player who tries every spending an hour ahead. It reaches sunrise 6 nights in 6 with everything, 3 in 6 without earth, 3 in 6 without guns, 5 in 6 without crossbows. Without Greek fire or carts it still gets 6 in 6, so those two are the weakest reasons to choose, and carts may turn out not to matter. Six nights is a small number.
+| The plan | Good hand | Clumsy hand |
+|---|---|---|
+| One idea: Greek fire wherever they come, earth under the gun | 0 | 0 |
+| One idea: guns until the fire arrives, then fire | 4 | 4 |
+| One idea: only ever push down tonight's number | 8 | 4 |
+| One idea: crossbows | 3 | 2 |
+| One idea: one strong place | 2 | 2 |
+| One idea: guns wherever they come | 1 | 2 |
+| Guns behind earth; earth only; random; nothing | 0 | 0 |
+| Guns that move with the attack, saving what the great gun is about to take | 28 | 26 |
+| Drawing them to one strong place, and mending every other hole | 30 | 25 |
+| A net of crossbows, carts when it is quiet | 11 | 13 |
+
+Before the jars were counted, the first of these won 57 nights in 60 with a good hand and 3 in 60 with a clumsy one. My first test had given it 0%, because its hand lit the fire too early.
+
+So there are two good ways to win, and a third that is weak. Which is best depends on the night: out of 15 nights of each shape, moving guns win 12, 9 and 7, and one strong place wins 13, 7 and 10. On 32 of the 45 nights some of the three win and some lose.
+
+`node making/without.cjs <piece> 18` takes one piece away. With everything, at least one of the three plans reaches sunrise on 17 nights in 18. Without earth, 0. Without small guns, 3. Without crossbows, 12. Without carts or without Greek fire it is still 17, so neither is needed to win. That was measured just before the first assault was made smaller and the carts quicker.
 
 ## What the best of the kind do
 

@@ -8,15 +8,18 @@ const RULES = (() => {
     { name: 'Anatolians', hp: 6, armour: 1, cross: 8, blow: .8 },
     { name: 'Janissaries', hp: 10, armour: 3, cross: 9, blow: 1.5 }];
   const T = { // everything that can be tuned
-    lose: 30, hands: 4, clean: 1, earth: 1, gun: 2, bows: 2, fire: 2, carts: 2, cartWait: 2, cartMost: 2,
-    shotAt: 8, gunEvery: 2.6, gunHits: 3, gunHarm: 4, bowEvery: 2.2, bowHarm: 6, fireHarm: 12,
-    guard: 5, guardHarm: .3, men: 60, menHarm: 9, menHeal: 25, step: 1.3, many: 1.5, bank: 4.5 };
-  const NIGHT = [ // [kind, how many] for each place they come at
-    [[0, 14], [0, 10]], [[0, 20], [0, 16]], [[0, 24], [0, 20]], [[1, 16], [0, 18]], [[1, 17], [1, 13], [0, 14]], [[2, 11], [1, 14]], [[2, 14], [2, 10], [1, 14]]];
+    lose: 30, hands: 4, clean: 1, earth: 1, gun: 2, bows: 2, fire: 2, carts: 2, cartWait: 1, cartMost: 2,
+    shotAt: 8, gunEvery: 2.6, gunHits: 3, gunHarm: 4, bowEvery: 1.9, bowHarm: 6, fireHarm: 12,
+    jars: 3, range: 2, size: [1, 1.2, .85], guard: 5, guardHarm: .3, men: 60, menHarm: 9, menHeal: 25, step: 1.3, many: 1.5, bank: 4.5 };
+  const NIGHTS = [ // three shapes of night. For each assault, [kind, how many] at each place they come. You are shown the shape before you start.
+    { name: 'wave after wave', of: [[[0, 11], [0, 8]], [[0, 20], [0, 16]], [[0, 24], [0, 20]], [[1, 16], [0, 18]], [[1, 17], [1, 13], [0, 14]], [[2, 11], [1, 14]], [[2, 14], [2, 10], [1, 14]]] },
+    { name: 'everywhere at once', of: [[[0, 9], [0, 7]], [[0, 14], [0, 12], [0, 9]], [[0, 15], [0, 14], [0, 13]], [[1, 11], [0, 13], [0, 12]], [[1, 11], [1, 10], [0, 12], [0, 10]], [[2, 7], [1, 10], [0, 13], [0, 10]], [[2, 9], [2, 7], [1, 10], [1, 9]]] },
+    { name: 'one great push', of: [[[0, 16], [0, 7]], [[0, 30], [0, 8]], [[0, 38], [0, 9]], [[1, 27], [0, 10]], [[1, 32], [0, 14]], [[2, 19], [1, 9]], [[2, 25], [1, 15]]] }];
+  const FROM = { earth: 0, gun: 0, bows: 1, carts: 2, fire: 3 }; // the assault from which each kind of work can be ordered: one new thing at a time
   const fill = (n, v) => Array(n).fill(v), rnd = (g) => (g.r = g.r * 48271 % 2147483647) / 2147483647;
 
   function make(seed = 1) {
-    const g = { seed, r: seed * 7919 % 2147483647 || 1, hour: 0, phase: 'work', t: 0, hands: T.hands, carts: [], through: 0, over: 0, won: false,
+    const g = { seed, night: NIGHTS[seed % NIGHTS.length], r: seed * 7919 % 2147483647 || 1, hour: 0, phase: 'work', t: 0, hands: T.hands, carts: [], jars: T.jars, through: 0, over: 0, won: false,
       wall: fill(N, 3), earth: fill(N, 0), gun: fill(N, 0), fire: fill(N, 0), bows: fill(N + 1, 0), guard: fill(N, T.guard),
       men: { at: 3, to: 3, hp: T.men }, foes: [], groups: [], aim: 3, shot: false, got: fill(N, 0), jobs: [], events: [], lost: [], hours: [], id: 0 };
     for (let i = 0; i < 5; i++) rnd(g); muster(g); return g;
@@ -27,22 +30,26 @@ const RULES = (() => {
   const worth = (g, i) => g.gun[i] * 2 + (g.bows[i] + g.bows[i + 1]) * 1.1 + g.fire[i] * .6 + g.earth[i] * .3;
 
   function muster(g) { // Once an hour, so what you are shown is what comes. The first body goes for the easiest climb, the rest anywhere.
+    const before = g.ways, ways = Array.from({ length: N }, (_, i) => climb(g, i)), easy = Math.min(...ways); g.ways = ways;
     const free = [...Array(N).keys()];
-    g.groups = NIGHT[g.hour].map(([kind, n], k) => {
+    g.groups = g.night.of[g.hour].map(([kind, n], k) => {
       let at = free[rnd(g) * free.length | 0], best = 1e9;
       if (!k) for (const i of free) { const v = climb(g, i) + rnd(g) * 1.5; if (v < best) { best = v; at = i; } }
-      free.splice(free.indexOf(at), 1); return { kind, n: Math.round(n * T.many * (.9 + rnd(g) * .2)), at };
+      free.splice(free.indexOf(at), 1); return { kind, n: Math.round(n * T.many * T.size[g.seed % 3] * (.9 + rnd(g) * .2)), at };
     });
+    // Why there: so the page can tell you when they have followed something you did.
+    const main = g.groups[0].at; g.drawn = { at: main, by: ways[main] >= 9 || ways[main] > easy + 1.5 ? null : g.wall[main] === 0 && !g.earth[main] ? 'hole' : g.earth[main] ? 'earth' : 'shaken', shut: before ? before.findIndex((v, i) => v <= 1.5 && ways[i] > 1.5 && i !== main) : -1 };
     const was = g.hour ? g.aim : -1; let best = -1; for (let i = 0; i < N; i++) { const v = worth(g, i) + rnd(g) * .35; if (v > best) { best = v; g.aim = i; } }
-    g.need = g.aim === was ? Math.min(3, g.need + 1) : 1; // the gunner is finding the range: each hour in a row on one place takes one more load of earth to stop
+    g.bait = g.gun[g.aim] ? 'gun' : g.bows[g.aim] + g.bows[g.aim + 1] ? 'bows' : g.fire[g.aim] ? 'fire' : g.earth[g.aim] ? 'earth' : null; g.moved = g.aim !== was;
+    g.need = g.aim === was ? Math.min(T.range, g.need + 1) : 1; // the gunner is finding the range: each hour in a row on one place takes one more load of earth to stop
   }
 
   const most = { earth: 3, gun: 2, bows: 1, fire: 1 };
-  const can = (g, job, i) => g.phase === 'work' && g.hands >= T[job] && (job === 'carts' ? g.carts.length < T.cartMost && g.hour + T.cartWait < HOURS && !g.jobs.some((q) => q[0] === 'carts') : g[job][i] < most[job]);
-  function build(g, job, i = 0) { if (!can(g, job, i)) return false; g.hands -= T[job]; if (job === 'carts') g.carts.push(g.hour + T.cartWait); else g[job][i]++; g.jobs.push([job, i]); return true; }
+  const can = (g, job, i) => g.phase === 'work' && g.hour >= FROM[job] && g.hands >= T[job] && (job !== 'fire' || g.jars > 0) && (job === 'carts' ? g.carts.length < T.cartMost && g.hour + T.cartWait < HOURS && !g.jobs.some((q) => q[0] === 'carts') : g[job][i] < most[job]);
+  function build(g, job, i = 0) { if (!can(g, job, i)) return false; g.hands -= T[job]; if (job === 'carts') g.carts.push(g.hour + T.cartWait); else g[job][i]++; if (job === 'fire') g.jars--; g.jobs.push([job, i]); return true; }
   function undo(g, job, i = 0) { // Anything ordered this hour can be taken back until the drums start.
     const k = g.jobs.findLastIndex((q) => q[0] === job && (job === 'carts' || q[1] === i)); if (g.phase !== 'work' || k < 0) return false;
-    g.jobs.splice(k, 1); g.hands += T[job]; if (job === 'carts') g.carts.pop(); else g[job][i]--; return true;
+    g.jobs.splice(k, 1); g.hands += T[job]; if (job === 'carts') g.carts.pop(); else g[job][i]--; if (job === 'fire') g.jars++; return true;
   }
   const send = (g, i) => { g.men.to = Math.max(0, Math.min(N - 1, i)); if (g.phase === 'work') g.men.at = g.men.to; };
   function light(g, i) { // Greek fire: once, on everyone still in the ditch.
@@ -105,6 +112,6 @@ const RULES = (() => {
       worst.why = !w.wall && !w.earth ? 'hole' : worst.shot ? 'shot' : worst.kind === 2 && w.gun && !w.bows ? 'armour' : !w.gun && !w.bows && !w.fire ? (w.earth ? 'ramp' : 'bare') : 'few'; worst.since = hole ? hole.hour : -1; }
     return { worst, dear };
   }
-  return { N, HOURS, KINDS, NIGHT, T, forecast, verdict, make, climb, worth, can, build, undo, send, light, go, step };
+  return { N, HOURS, KINDS, NIGHTS, FROM, T, forecast, verdict, make, climb, worth, can, build, undo, send, light, go, step };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
