@@ -13,6 +13,7 @@
   header { position: absolute; left: 3%; top: 4%; max-width: 62%; pointer-events: none; text-shadow: 0 1px 12px #0a101b }
   h1 { margin: 0; font-size: clamp(19px, 2.7vw, 42px); line-height: 1.15; font-weight: 600; text-wrap: balance }
   header p { margin: .4em 0 0; color: var(--soft); font-size: clamp(13px, 1.25vw, 20px); max-width: 38em }
+  [hidden] { display: none !important }
   .bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 16px 3% }
   button { font: inherit; color: #1b1206; background: var(--ember); border: 0; border-radius: 6px; padding: 9px 20px; min-height: 44px; cursor: pointer }
   button:disabled { opacity: .5; cursor: default }
@@ -28,7 +29,7 @@
 </style>
 <main>
   <div class="stage">
-    <canvas id="view" width="1600" height="900" tabindex="0" role="img" aria-label="A stone wall at night. Each column is one deliberate mistake and each stone is a check that noticed it. Use the arrow keys to walk along it."></canvas>
+    <canvas id="view" width="1600" height="900" tabindex="0" role="img" aria-label="A stone wall at night. Each column is one deliberate mistake. The wall stands where a check noticed it and is missing where none did. Use the arrow keys to walk along it."></canvas>
     <header><h1 id="title"></h1><p id="sub"></p></header>
   </div>
   <div class="bar"><button id="go"></button><p id="say" aria-live="polite"></p></div>
@@ -39,8 +40,8 @@
 'use strict'
 const { attacks, before, after } = JSON.parse(document.getElementById('data').textContent)
 const $ = id => document.getElementById(id), view = $('view'), ctx = view.getContext('2d')
-const W = 1600, H = 900, ground = 668, N = attacks.length, col = (W - 32) / N
-const tallest = Math.max(...attacks.map(a => Math.max(a.before, a.after))), course = Math.min(5.6, 470 / tallest)
+const W = 1600, H = 900, ground = 752, rampart = 118, N = attacks.length, col = (W - 32) / N
+const tallest = Math.max(...attacks.map(a => Math.max(a.before, a.after))), course = Math.min(3.4, 330 / tallest)
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 // Fixed noise, so the same measurements always draw the same picture.
 const noise = seed => { let x = seed | 0; return () => { x = x + 0x6D2B79F5 | 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -54,10 +55,10 @@ const land = layer(g => {
   for (let i = 0; i < 420; i++) { g.globalAlpha = .15 + r() * .7; g.fillStyle = '#dfe8ff'; const s = r() < .06 ? 2.2 : 1.1; g.fillRect(r() * W, r() ** 1.5 * 460, s, s) }
   g.globalAlpha = 1
   const halo = g.createRadialGradient(1390, 130, 20, 1390, 130, 260)
-  halo.addColorStop(0, 'rgba(230,235,255,.42)'); halo.addColorStop(1, 'rgba(230,235,255,0)')
+  for (const [at, a] of [[0, .3], [.2, .13], [.45, .045], [1, 0]]) halo.addColorStop(at, `rgba(225,232,255,${a})`)
   g.fillStyle = halo; g.fillRect(1100, 0, 500, 420)
   g.fillStyle = '#eceff7'; g.beginPath(); g.arc(1390, 130, 34, 0, 7); g.fill()
-  for (const [y, h, c, f] of [[520, 90, '#1d2a40', .004], [575, 60, '#162135', .007]]) {
+  for (const [y, h, c, f] of [[590, 90, '#1b2941', .004], [650, 60, '#141f33', .007]]) {
     g.fillStyle = c; g.beginPath(); g.moveTo(0, H)
     for (let x = 0; x <= W; x += 8) g.lineTo(x, y - h * (.5 + .5 * Math.sin(x * f + y) * Math.cos(x * f * .37 + 2)))
     g.lineTo(W, H); g.fill()
@@ -66,11 +67,11 @@ const land = layer(g => {
 const town = layer(g => {
   const r = noise(21)
   for (let x = 6; x < W - 20;) {
-    const w = 26 + r() * 30, h = 34 + r() * 52, top = ground - h, tall = Math.abs(x - 800) < 24
-    const t = tall ? top - 90 : top
+    const w = 26 + r() * 34, h = 92 + r() * 74, top = ground - h, tall = Math.abs(x - 800) < 24
+    const t = tall ? top - 70 : top
     g.fillStyle = '#0d1524'; g.fillRect(x, t, w, ground - t)
     g.beginPath(); g.moveTo(x - 4, t); g.lineTo(x + w / 2, t - (tall ? 70 : 16 + r() * 12)); g.lineTo(x + w + 4, t); g.fill()
-    for (let k = 0; k < 3; k++) if (r() < .6) { g.fillStyle = 'rgba(255,200,120,.75)'; g.fillRect(x + 5 + r() * (w - 12), t + 9 + r() * (h - 22), 3.4, 5) }
+    for (let k = 0; k < 4; k++) if (r() < .55) { g.fillStyle = 'rgba(255,200,120,.75)'; g.fillRect(x + 5 + r() * (w - 12), t + 9 + r() * 46, 3.6, 5.4) }
     x += w + 2 + r() * 9
   }
 })
@@ -89,51 +90,74 @@ const glow = (() => {
 })()
 const shine = (x, y, s, a) => { ctx.globalAlpha = a; ctx.drawImage(glow, x - s / 2, y - s / 2, s, s); ctx.globalAlpha = 1 }
 
-// One stone for each check that noticed the mistake in that column.
+function flame(x, y, { flick, wait }, T, a) {
+  const h = 40 + wait * 120 + 7 * Math.sin(T * 8 + flick), lean = 4 * Math.sin(T * 5 + flick * 2)
+  ctx.globalCompositeOperation = 'screen'; shine(x, y - h * .4, h * 1.7, .3 * a); ctx.globalCompositeOperation = 'source-over'
+  for (const [w, k, c] of [[6.4, 1, '#c9481c'], [4.2, .68, '#f28a2e'], [2.2, .38, '#ffe1a0']]) {
+    ctx.globalAlpha = .82 * a; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - w, y)
+    ctx.quadraticCurveTo(x - w * 1.1, y - h * k * .45, x + lean * k, y - h * k); ctx.quadraticCurveTo(x + w * 1.1, y - h * k * .45, x + w, y); ctx.fill()
+  }
+  ctx.globalAlpha = 1
+}
+// Masonry for the whole length. Each column then keeps it or loses it.
+const stone = layer(g => {
+  const r = noise(5), top = ground - rampart
+  for (let y = top, row = 0; y < ground + 6; y += 10, row++) for (let x = -(row % 2) * 13; x < W;) {
+    const w = 17 + r() * 17, v = 96 + r() * 46 + 34 * (1 - (y - top) / rampart)
+    g.fillStyle = `rgb(${v * 1.01 | 0},${v * .97 | 0},${v * .9 | 0})`; g.fillRect(x, y, w - 1.3, 8.8)
+    g.fillStyle = 'rgba(225,232,255,.16)'; g.fillRect(x, y, w - 1.3, 1.6)
+    g.fillStyle = 'rgba(8,12,20,.2)'; g.fillRect(x, y + 7, w - 1.3, 1.8)
+    x += w
+  }
+  for (let x = 4; x < W; x += 32) { const v = 146 + r() * 22; g.fillStyle = `rgb(${v | 0},${v * .97 | 0},${v * .91 | 0})`; g.fillRect(x, top - 13, 19, 14); g.fillStyle = 'rgba(225,232,255,.3)'; g.fillRect(x, top - 13, 19, 2) }
+})
+// The wall stands where at least one check noticed. Every further check that
+// noticed the same mistake adds a thin course on top, which stops nothing more.
 const wall = key => layer(g => attacks.forEach((a, i) => {
-  const r = noise(i * 97 + 5), x = 16 + col * i
-  for (let k = 0; k < a[key]; k++) {
-    const y = ground + 4 - course * (k + 1), v = 118 + r() * 62 - 26 * (1 - Math.min(1, k * course / 60)), slip = r() * 1.2 - .6
-    g.fillStyle = `rgb(${v * 1.03 | 0},${v * .97 | 0},${v * .86 | 0})`; g.fillRect(x + slip, y, col + .4, course - .55)
-    g.fillStyle = 'rgba(235,240,255,.2)'; g.fillRect(x + slip, y, col + .4, Math.max(.6, course * .16))
+  if (!a[key]) return
+  const r = noise(i * 97 + 5), x = 16 + col * i, top = ground - rampart
+  g.drawImage(stone, x, top - 14, col + .5, rampart + 22, x, top - 14, col + .5, rampart + 22)
+  for (let k = 1; k < a[key]; k++) {
+    const v = 118 + r() * 40; g.fillStyle = `rgb(${v * 1.06 | 0},${v * .93 | 0},${v * .76 | 0})`
+    g.fillRect(x + r() * .8, top - 12 - course * k, col - .6, course - .5)
   }
 }))
 const walls = { before: wall('before'), after: wall('after') }
-const raiders = attacks.map((_, i) => { const r = noise(i * 31 + 11); return { from: middle(i) + (r() - .5) * 90, deep: 780 + r() * 105, wait: r() * .45, flick: r() * 9 } })
+const raiders = attacks.map((_, i) => { const r = noise(i * 31 + 11); return { from: middle(i) + (r() - .5) * 90, deep: 806 + r() * 88, wait: r() * .45, flick: r() * 9 } })
 
 let state = 'before', raid = 0, build = 0, chosen = -1, busy = false, clock = 0
 function draw() {
   const T = clock / 1000
-  ctx.drawImage(land, 0, 0); ctx.drawImage(town, 0, 0)
   const at = raiders.map(r => Math.max(0, Math.min(1, (raid - r.wait) / .55)))
-  ctx.globalCompositeOperation = 'lighter'
-  attacks.forEach((a, i) => {
-    if (a[state] || at[i] < 1) return
-    const f = 1 + .12 * Math.sin(T * 7 + raiders[i].flick), x = middle(i), k = (1 - build)
-    shine(x, ground - 26, 150 * f, .5 * k); shine(x, ground - 16, 50 * f, .9 * k)
-  })
+  const burning = attacks.map((a, i) => !a[state] && at[i] >= 1 ? i : -1).filter(i => i >= 0), calm = 1 - build
+  ctx.drawImage(land, 0, 0)
+  ctx.globalCompositeOperation = 'screen'
+  for (const i of burning) shine(middle(i), ground - 96, 300 + 14 * Math.sin(T * 3 + raiders[i].flick), .13 * calm)
   ctx.globalCompositeOperation = 'source-over'
+  ctx.drawImage(town, 0, 0)
+  for (const i of burning) flame(middle(i), ground + 2, raiders[i], T, calm)
   ctx.drawImage(walls[state], 0, 0)
-  if (build) { const y = ground + 6 - 480 * build; ctx.drawImage(walls.after, 0, y, W, H - y, 0, y, W, H - y) }
+  if (build) { const y = ground + 8 - 640 * build; ctx.drawImage(walls.after, 0, y, W, H - y, 0, y, W, H - y) }
   ctx.drawImage(field, 0, ground, W, H - ground, 0, ground, W, H - ground)
   attacks.forEach((a, i) => {
     const r = raiders[i], t = at[i]; if (t >= 1 && !a[state]) return
-    const x = r.from + (middle(i) - r.from) * t, y = r.deep + (ground + 9 - r.deep) * t, s = .7 + .5 * (y - ground) / 200, down = t >= 1
-    if (down) { ctx.fillStyle = '#05080c'; ctx.fillRect(x - 4, y + 2, 8, 2.4); return }
+    const x = r.from + (middle(i) - r.from) * t, y = r.deep + (ground + 9 - r.deep) * t, s = .75 + .55 * (y - ground) / 150, down = t >= 1
+    // A dropped torch, going out.
+    if (down) { shine(x, y + 5, 15, .5 * calm); return }
     ctx.fillStyle = '#04070b'; ctx.fillRect(x - 2.2 * s, y - 12 * s, 4.4 * s, 12 * s); ctx.beginPath(); ctx.arc(x, y - 14 * s, 2.6 * s, 0, 7); ctx.fill()
     ctx.globalCompositeOperation = 'lighter'; shine(x + 4 * s, y - 17 * s, 38 * s * (1 + .15 * Math.sin(T * 9 + r.flick)), .9 * (1 - build)); ctx.globalCompositeOperation = 'source-over'
   })
-  if (chosen >= 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; const h = Math.max(24, attacks[chosen][state] * course + 8); ctx.strokeRect(middle(chosen) - col / 2 - 3, ground + 6 - h, col + 6, h) }
+  if (chosen >= 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; const n = attacks[chosen][state], h = n ? rampart + 24 + n * course : 60; ctx.strokeRect(middle(chosen) - col / 2 - 3, ground + 8 - h, col + 6, h) }
 }
 
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many)
 const totals = () => state === 'before' ? before : after
 function words() {
   const { checks, caught, through } = totals()
-  $('title').textContent = raid < 1 ? `${checks} checks. All of them pass.` : `${plural(caught, 'mistake', 'mistakes')} stopped. ${through} got in.`
+  $('title').textContent = raid < 1 ? `${checks} checks. All of them pass.` : `${plural(caught, 'mistake', 'mistakes')} noticed. ${through} got in.`
   $('sub').textContent = raid < 1
-    ? `This wall is built from Genesis’s own tests. We put ${N} deliberate mistakes in the rules, one at a time. Each stone is a check that noticed. Where nothing noticed, there is nothing to draw.`
-    : 'Every fire is a mistake that no check noticed. Some of those changes are harmless. Point at one and judge for yourself.'
+    ? `This wall is built from Genesis’s own tests. We put ${N} deliberate mistakes in the rules, one at a time. The wall stands where some check noticed. Where nothing noticed, there is a gap.`
+    : `Every fire is a mistake that no check noticed, though some would do no harm. The thin towers are extra checks noticing the same mistake, up to ${Math.max(...attacks.map(a => a[state]))} at once. They make the wall taller and no safer.`
   $('go').textContent = raid < 1 ? 'Send the raid' : state === 'before' ? 'Repair the wall' : 'Start again'
 }
 const escape = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
@@ -159,7 +183,7 @@ view.onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if
 $('rows').innerHTML = attacks.map(a => `<tr><td>${a.line}</td><td>${escape(a.what)}<br><code>${escape(a.code)}</code></td><td>${a.before || 'nothing'}</td><td>${a.after || 'nothing'}</td></tr>`).join('')
 // A still for print: ?still=before or ?still=after shows the night after the raid.
 const still2 = new URLSearchParams(location.search).get('still')
-if (still2 === 'before' || still2 === 'after') { state = still2; raid = 1; document.querySelector('.bar').remove(); document.querySelector('details').remove() }
+if (still2 === 'before' || still2 === 'after') { state = still2; raid = 1; document.querySelector('.bar').hidden = document.querySelector('details').hidden = true }
 words(); draw()
 if (!still && !still2) setInterval(() => { if (!busy && raid === 1) { clock = performance.now(); draw() } }, 90)
 </script>

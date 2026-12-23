@@ -10,6 +10,10 @@ You can use all of this from a terminal, or open it as a game with a backpack, a
 
 **Where it's going.** We want whole worlds built from real work, with many characters in them. That raises a question we don't think anyone has answered well: [what should a real thing become in a world?](https://github.com/drewstone/genesis/issues/1) Come and argue with us there.
 
+[![A stone wall at night with long gaps in it. Fires burn in the town behind every gap.](studies/wall/before.png)](studies/wall/README.md)
+
+That's Genesis's own test suite. All 64 checks pass, and 139 of our 215 deliberate mistakes walked straight through. [How we measured it, and how to attack it yourself.](studies/wall/README.md)
+
 ## See what the agent learned
 
 Open the [skill tree](docs/tree.md) to follow an engineering forecast to its measurement, inspect a lesson in the backpack or compare actual answers with the names hidden. Build an offline snapshot with `./genesis tree view` or keep a read-only view of a local save open with `./genesis tree watch`. Start with `./genesis tree --help`.
