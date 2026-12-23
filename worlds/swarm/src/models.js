@@ -30,7 +30,7 @@ function finish(M) { // smooth normals, then shade each point by how much body s
   const fz = i => M.m[i * 4 + 3], K = []; for (let k = 0; k < I.length; k += 3) if ([0, 1, 2].every(q => fz(I[k + q]) > .15 && fz(I[k + q]) < .97)) K.push(I[k], I[k + 1], I[k + 2]);
   return { v: out, i: new Uint16Array([...I, ...K]), n: I.length, fur: K.length }
 }
-const mix3 = (a, b, t) => { t = clamp(t, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] }, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) };
+const mix3 = (a, b, t) => { t = clamp(t, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] };
 
 // ---------------------------------------------------------------- the hornet, four centimetres of her
 function hornetModel() {
@@ -65,11 +65,11 @@ function hornetModel() {
 
 // ---------------------------------------------------------------- the bee, twelve millimetres, seen by the thousand
 function beeModel(lod) {
-  const M = Mesh(), R = rng(9), HI = lod < 1, DK = [.02, .01, .006], AM = [.42, .15, .022], HR = [.34, .19, .07], PALE = [.42, .31, .19]; const sg = [9, 6, 5][lod];
+  const M = Mesh(), R = rng(9), HI = lod < 1, DK = [.02, .01, .006], AM = [.66, .25, .03], HR = [.62, .36, .11], PALE = [.66, .47, .24]; const sg = [9, 6, 5][lod];
   loft(M, [[.3, .05, .05, .0], [.34, .155, .14, 0], [.41, .19, .155, -.02], [.49, .15, .14, -.05], [.54, .07, .08, -.09], [.55, 0, 0, -.1]].map(h => ({ x: h[0], ry: h[1], rz: h[2], z: h[3] })), sg, () => [.05, .025, .013], () => [PART.head, 0, .4, .35]);
   if (HI) for (const s of [1, -1]) { ball(M, [.42, s * .15, .02], [.075, .055, .11], 6, 4, () => [.01, .006, .005], () => [PART.head, 0, 1, 0]); tube(M, [[.52, s * .04, .06], [.58, s * .1, .15], [.74, s * .17, .13], [.86, s * .21, .04]], () => .016, 3, () => [.03, .014, .008], t => [s > 0 ? PART.antL : PART.antR, t, .3, 0]) }
   const th = [[.3, .06, .07, .02], [.26, .17, .17, .03], [.13, .225, .22, .04], [-.02, .215, .215, .04], [-.12, .13, .14, 0], [-.16, .05, .05, -.02]].map(h => ({ x: h[0], ry: h[1], rz: h[2], z: h[3] }));
-  loft(M, th, sg, (q, a) => mix3([.085, .042, .016], [.17, .088, .03], .5 + .5 * Math.sin(a)), () => [PART.body, 1, .12, .6]);
+  loft(M, th, sg, (q, a) => mix3([.16, .075, .022], [.36, .185, .05], .5 + .5 * Math.sin(a)), () => [PART.body, 1, .12, .6]);
   if (HI) fur(M, R, 54, R => { const a = R() * TAU, x = -.08 + R() * .32, r = .215 * Math.sqrt(1 - Math.pow((x - .08) / .26, 2) * .5), c = Math.cos(a), s = Math.sin(a); return { p: [x, c * r, .04 + s * r], d: [.1, c, s] } }, .085, .012, () => HR, PART.body);
   const g = [], rows = [13, 6, 4][lod]; for (let k = 0; k <= rows; k++) { const t = k / rows, r = .21 * Math.pow(Math.sin(Math.PI * Math.pow(t * .95 + .05, .7)), .6); g.push({ x: -.17 - t * .66, ry: k == rows ? 0 : Math.max(.03, r), rz: k == rows ? 0 : Math.max(.03, r * .93), z: .0 + .03 * Math.sin(t * 3) - t * t * .1, t }) }
   loft(M, g, sg, (q, a, r) => { const b = (r.t * 5.2) % 1, up = Math.sin(a); let c = r.t < .42 ? mix3(DK, AM, .85) : mix3(DK, AM, .22); c = mix3(c, b < .34 ? PALE : c, .75 * (r.t > .1 && r.t < .9 ? 1 : 0)); if (b > .72) c = mix3(c, DK, .85); return up < -.3 ? mix3(c, AM, .25) : c }, q => [PART.gaster, q, .55, .15]);

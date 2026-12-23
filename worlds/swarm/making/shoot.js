@@ -15,7 +15,7 @@ const { chromium } = require(tools + '/node_modules/playwright-core'); const P =
     const start = P.shots.length ? Math.max(...P.shots.map(s => s[0])) : 0, total = P.video ? P.video : start, shots = [...P.shots]; if (P.log) await p.evaluate(() => { GAME.log = []; GAME.track = [] });
     if (shots[0] && shots[0][0] == 0 && !P.video) await snap(shots.shift()[1]);
     const act = (draw, n) => p.evaluate(([draw, n, fps]) => { let r; for (let i = 0; i < n; i++) { const S = GAME.S, F = S.fingers; const v = { ...S, hornets: S.hornets, fingers: __ph, W: S.W, H: S.H, hole: S.hole }; r = __hand(v, 1 / fps); if (i < n - 1) { F[0].u = r.u; F[0].v = r.v; F[0].on = r.on; GAME.quick ? GAME.quick() : GAME.step(1) } } const q = GAME.screen(r.u, r.v); return { x: q[0], y: q[1], on: r.on } }, [draw, n, P.fps]);
-    if (P.day) { await p.mouse.move(P.size[0] * .55, P.size[1] * .6); await p.mouse.down(); await p.mouse.up(); await p.evaluate(d => { GAME.jump(d) }, P.day) }
+    if (!P.wait) { await p.mouse.move(P.size[0] * .55, P.size[1] * .6); await p.mouse.down(); await p.mouse.up(); if (P.day) await p.evaluate(d => { GAME.jump(d) }, P.day) }
     const frames = Math.round(total * P.fps), lead = Math.round((P.lead || 0) * P.fps); for (f = 0; f <= frames; f++) {
       if (f >= lead) { const h = await act(true, 1); await p.mouse.move(h.x, h.y); if (h.on && !down) { await p.mouse.down(); down = true } if (!h.on && down) { await p.mouse.up(); down = false } }
       if (P.follow) await p.evaluate(d => { const h = GAME.S.hornets.find(h => h.st != 'inside'), q = h ? [h.u, h.v] : [GAME.S.hole.u, GAME.S.hole.v], t = q[0] / 32, c = [32 * Math.sin(t), q[1], 32 * Math.cos(t) - 31]; GAME.cam = { eye: [c[0] + d * .25, c[1] - d * .45, c[2] + d], look: c } }, P.follow);
