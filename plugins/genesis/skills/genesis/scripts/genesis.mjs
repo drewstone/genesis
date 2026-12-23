@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto'
-import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync,
-  realpathSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readFileSync, realpathSync,
+  writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { DatabaseSync } from 'node:sqlite'
 import r from './rules.js'
 import planner from './scout.js'
 import seed from './seed.js'
+import { character, prepare, record, saveFile } from './store.mjs'
 
 const assets = fileURLToPath(new URL('../assets/', import.meta.url))
 const usage = `Genesis Agent
@@ -36,6 +36,7 @@ const usage = `Genesis Agent
         [--needs CARD,CARD] [--kind move|mentor]
   trial CARD --family ID --input FILE --expected FILE --before FILE --after FILE
   retire CARD                    Withdraw a move, falling back where possible
+  past --help                    Learn from your own Claude Code and Codex sessions
 
 Add --world ID to use the same named save across workspaces. Default is local
 to the nearest Git checkout or working directory. GENESIS_HOME sets the save
@@ -66,28 +67,6 @@ function workspace() {
   let dir = cwd
   while (!existsSync(join(dir, '.git')) && dirname(dir) !== dir) dir = dirname(dir)
   return 'local-' + sha(existsSync(join(dir, '.git')) ? dir : cwd).slice(0, 20)
-}
-function saveFile(world) {
-  const env = process.env
-  const root = env.GENESIS_HOME || join(env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'genesis-agent')
-  if (!isAbsolute(root)) throw new Error('Choose an absolute GENESIS_HOME or XDG_STATE_HOME.')
-  mkdirSync(root, { mode: 0o700, recursive: true })
-  const parent = lstatSync(root)
-  if (!parent.isDirectory() || (parent.mode & 0o077) || parent.uid !== process.getuid())
-    throw new Error('Choose a private GENESIS_HOME directory you own with mode 0700.')
-  const file = join(root, world + '.sqlite')
-  if (existsSync(file)) {
-    const info = lstatSync(file)
-    if (!info.isFile() || info.nlink !== 1 || info.uid !== process.getuid() || (info.mode & 0o077))
-      throw new Error('Expected a private, regular save file.')
-  } else {
-    try { closeSync(openSync(file, 'wx', 0o600)) }
-    catch (err) {
-      if (err.code !== 'EEXIST' || !existsSync(file)) throw err
-      return saveFile(world)
-    }
-  }
-  return file
 }
 function event(type, id, arg, args) {
   const e = { type, id: type==='vow' ? 'mission' : id, at: Date.now(), ...args }
@@ -194,25 +173,19 @@ function main() {
   const e = mutate ? event(cmd, id, arg, args) : null
   const db = new DatabaseSync(saveFile(r.slug(world, 'world')))
   try {
-    db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;')
-    db.exec('CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, version INTEGER NOT NULL, data TEXT NOT NULL)')
+    prepare(db)
     db.exec(mutate ? 'BEGIN IMMEDIATE' : 'BEGIN')
-    const s = r.fresh()
-    for (const row of db.prepare('SELECT version, data FROM events ORDER BY seq').iterate()) {
-      if (row.version !== 1) throw new Error('Unsupported save format. Keep the original save.')
-      r.apply(s, JSON.parse(row.data))
-    }
-    let response
-    if (e) {
-      response = { ...r.apply(s, e), ...r.score(s) }
-      db.prepare('INSERT INTO events (version, data) VALUES (1, ?)').run(JSON.stringify(e))
-    } else response = read(s, world, cmd, id, arg)
+    const s = character(db)
+    const response = e ? { ...record(db, s, e), ...r.score(s) } : read(s, world, cmd, id, arg)
     db.exec('COMMIT')
     if (cmd === 'status' && !json) printSheet(response)
     else console.log(JSON.stringify(response, null, json ? 0 : 2))
   } finally { db.close() }
 }
-try { main() } catch (error) {
+try {
+  if (process.argv[2] === 'past') await (await import('./past.mjs')).default(process.argv.slice(3))
+  else main()
+} catch (error) {
   console.error('Genesis · ' + error.message)
   process.exitCode = 1
 }

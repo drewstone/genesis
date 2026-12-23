@@ -54,7 +54,7 @@ The last word on each line is what matters. A rule in *practice* isn't used yet,
 | | Today | Not yet |
 |---|---|---|
 | **The city** | A picture and [a page you can point at](worlds/city/README.md), built from [a measurement you can repeat](studies/wall/README.md). [This is the city](worlds/city/after.jpg) after we fixed the tests. | You can't walk around in it, and it only knows one file of this project. |
-| **The agents** | Rules are saved, tried, taught and withdrawn, from a terminal or by your agent. | Nothing watches your sessions. Someone has to record each attempt and supply the right answer. |
+| **The agents** | Rules are saved, tried, taught and withdrawn, from a terminal or by your agent. When you ask, it [reads your past Claude Code and Codex sessions](docs/details.md#learn-from-your-past-sessions), each once, and proposes lessons from them. | A proposal isn't a skill. Someone has to try each one on new work and judge it. |
 | **The [skill tree](docs/tree.md)** | A map of past performance work, with the evidence behind each branch. | It reads a few specific formats, so your project would need an adapter. |
 | **Better everyday work** | [Five studies with results](studies/meta/README.md), some of which went against us, and ten more planned. | We haven't shown that it helps. |
 
