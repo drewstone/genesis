@@ -1,8 +1,14 @@
 # Genesis
 
-Can an agent use a correction from one job to do a different job better? Genesis is an experimental AgentProfile plugin for keeping and testing those lessons. You can use it without opening a game.
+Genesis gives your AI agent a character that learns from its work.
 
-**Today, recording is explicit.** The agent or a person runs commands to save an attempt, propose a lesson and check it against later work. Installing the plugin alone does not watch your sessions, change model weights or make the agent better at your job.
+When you correct the agent, it can write down what it got wrong as a small rule: when to use it, what to do, and when not to. The rule then has to prove itself on work the agent hasn't seen. If it helps on two different kinds of task, the character can carry it. If it makes something worse, it comes off. A lesson that holds can be taught to another agent, and that agent has to earn it again from scratch.
+
+You can use all of this from a terminal, or open it as a game with a backpack, a skill tree and a character who can tell you what changed its mind.
+
+**It's early.** Someone has to run the commands that record an attempt; nothing watches your sessions. It doesn't change the model. We haven't shown yet that it makes everyday work better, and [the studies](studies/meta/README.md) include results that went against us.
+
+**Where it's going.** We want whole worlds built from real work, with many characters in them. That raises a question we don't think anyone has answered well: [what should a real thing become in a world?](https://github.com/drewstone/genesis/issues/1) Come and argue with us there.
 
 ## See what the agent learned
 
@@ -42,7 +48,7 @@ The scout asks which affordable observation separates the current explanations. 
 
 ## Bring it to another environment
 
-- **Dotfiles.** Put the entire [skill directory](plugins/genesis/skills/genesis) in a private dotfiles checkout and link it into your harness’s skill directory. Preserve the siblings next to `SKILL.md`. Link the top-level `genesis` launcher into your PATH if you want the shorthand. The standalone equivalent is `node /absolute/path/to/skills/genesis/scripts/genesis.mjs`.
+- **Dotfiles.** Put the entire [skill directory](plugins/genesis/skills/genesis) in your dotfiles checkout and link it into your harness’s skill directory. Preserve the siblings next to `SKILL.md`. Link the top-level `genesis` launcher into your PATH if you want the shorthand. The standalone equivalent is `node /absolute/path/to/skills/genesis/scripts/genesis.mjs`.
 - **Codex.** From this checkout, use `codex plugin marketplace add "$PWD"` followed by `codex plugin add genesis@genesis-local`. See the [plugin guide](https://developers.openai.com/plugins/build/plugins).
 - **Claude Code.** Register the checkout with `claude plugin marketplace add "$PWD"` and install with `claude plugin install genesis@genesis-local`. The skill is `/genesis:genesis`. See the [plugin guide](https://code.claude.com/docs/en/plugins/overview).
 - **AgentProfile.** Use the optional lab below. A packaged profile carries the code, instructions, fonts and game. Progress stays in the workspace’s private store. Moving a profile alone starts a new save on a new host.
@@ -88,6 +94,8 @@ The shop has charged 12 gold for a 19-gold tonic. The agent chooses several repa
 
 ## Verify the paths
 
-Run `node tests/journey.mjs` to exercise a new save, a rejected comparison, transfer between characters, regression and the offline sheet. It also accepts an installed skill directory as its first argument. Run `./genesis proof` to check three harness plans and recover a quest across processes.
+Run `node tests/guards.mjs` to try every move the rules should refuse. Run `node tests/journey.mjs` to exercise a new save, a rejected comparison, transfer between characters, regression and the offline sheet. It also accepts an installed skill directory as its first argument. Run `./genesis proof` to check three harness plans and recover a quest across processes.
 
-The original scene and characters are drawn in code. Font credits and license texts for Fraunces, Jersey 10 and Nunito live [with the fonts](plugins/genesis/skills/genesis/assets/fonts). This checkout is a private prototype.
+The browser adventure's scene and characters are drawn in code. The night sky and the gold engravings in the skill tree were made for Genesis with an image model. License texts for Fraunces, Jersey 10 and Nunito are [with the game's fonts](plugins/genesis/skills/genesis/assets/fonts), and those for Cinzel and Source Sans 3 are [with the skill tree's artwork](lab/tree/art).
+
+Genesis is released under the [MIT license](LICENSE). The fonts keep their own licenses.
