@@ -2,12 +2,6 @@
 
 Imagine a player who loses a delivery, realizes why, recovers in a different town and eventually opens a school. The player can tell you exactly what changed. You can borrow the lesson. You need your own experience to use it automatically.
 
-## The first quest
-
-Mina puts a key by an arch. After she leaves, a bird moves it to a mill. The world knows the mill. Mina knows the arch. A beginner gives the world’s answer. A plausible repair is to remember the first location. It works until the owner sees a second move before leaving. A stronger repair follows the last event that person actually observed.
-
-Then comes mail. A sent letter and a delivered letter have different effects. Finally, one person privately learns something after another person leaves. Predicting what the second expects the first to do requires representing two viewpoints. The last act passes all three rules to a new student, who faces six separate stories. These stories are written by hand and serve as practice questions in the [teaching experiment](lab.md). They make no claim of human-like understanding.
-
 ## A character sheet with consequences
 
 | Mechanic | What it controls today | What it leaves open |

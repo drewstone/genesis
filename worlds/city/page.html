@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>The city our tests defend</title>
+<style>
+  :root { color-scheme: dark; --ink: #f1ede4; --soft: #a9b4c0; --ember: #ffad55 }
+  * { box-sizing: border-box }
+  html, body { margin: 0; background: #070c14; color: var(--ink); font: 17px/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif }
+  main { max-width: 1920px; margin: auto }
+  .pan { overflow-x: auto; scrollbar-width: none }
+  .stage { position: relative; aspect-ratio: 16 / 9; min-width: 660px; overflow: hidden; cursor: crosshair; outline-offset: -3px; touch-action: pan-x pan-y }
+  .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+  #after { opacity: 0; transition: opacity 2.2s ease }
+  .repaired #after { opacity: 1 }
+  canvas, svg { pointer-events: none }
+  #mark { fill: #ffffff14; stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 5px #000) }
+  .bar { display: grid; grid-template-columns: auto 1fr; gap: 6px 26px; align-items: start; padding: 18px 3% 14px }
+  h1 { margin: 0; font-size: clamp(22px, 2.3vw, 34px); line-height: 1.15; font-weight: 600; text-wrap: balance }
+  p { margin: 0; color: var(--soft); max-width: 62em }
+  #say { min-height: 3em }
+  #say b { color: var(--ink); font-weight: 600 }
+  button { grid-row: span 2; font: inherit; color: #1b1206; background: var(--ember); border: 0; border-radius: 4px; padding: 9px 22px; min-height: 46px; min-width: 10.5em; cursor: pointer }
+  button:focus-visible, .stage:focus-visible, summary:focus-visible { outline: 3px solid #fff }
+  code { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere }
+  details { padding: 0 3% 18px; color: var(--soft) }
+  .scroll { overflow-x: auto }
+  table { border-collapse: collapse; margin-top: 10px; font-size: 15px }
+  td, th { text-align: left; vertical-align: top; padding: 5px 18px 5px 0; border-bottom: 1px solid #243040 }
+  @media (max-width: 640px) { .bar { grid-template-columns: 1fr; padding: 16px 4% } button { grid-row: auto; justify-self: start; order: 3 } }
+  @media (prefers-reduced-motion: reduce) { #after { transition: none } }
+</style>
+<main>
+  <div class="pan"><div class="stage" id="stage" tabindex="0" role="group" aria-label="A walled city at night. Each stretch of wall is one deliberate mistake. It stands where a check noticed and has fallen where none did. Use the arrow keys to walk around it.">
+    <img id="before" src="BEFORE.JPG" alt=""><img id="after" src="AFTER.JPG" alt="">
+    <canvas id="air" width="1280" height="720"></canvas>
+    <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><rect id="mark" width="0" height="0"/></svg>
+  </div></div>
+  <div class="bar"><button id="go">Repair the wall</button><h1 id="title"></h1><p id="say" aria-live="polite"></p></div>
+  <details><summary>Read it as a table</summary><div class="scroll"><table><thead><tr><th>Line</th><th>The mistake</th><th>Noticed before</th><th>After repair</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+'use strict'
+const { attacks, before, after } = JSON.parse(document.getElementById('data').textContent)
+const $ = id => document.getElementById(id), stage = $('stage'), air = $('air').getContext('2d')
+let repaired = false, chosen = -1
+
+const intro = () => repaired
+  ? 'We wrote one more test after seeing the holes, so this only shows we can fill holes we know about. Point at or tap the wall to see what is behind each stretch.'
+  : 'We made 215 deliberate mistakes in this code, one at a time. The wall stands where a check noticed, and the city burns where none did. Point at or tap the wall to see each mistake.'.replace('215', attacks.length)
+function show() {
+  const now = repaired ? after : before
+  $('title').textContent = `${now.checks} checks, all passing. ${now.through} mistakes got in.`
+  $('go').textContent = repaired ? 'Undo the repair' : 'Repair the wall'
+  stage.classList.toggle('repaired', repaired); choose(chosen)
+}
+function choose(i) {
+  chosen = i; const say = $('say'), mark = $('mark')
+  if (i < 0) { mark.setAttribute('width', 0); say.textContent = intro(); return }
+  const a = attacks[i], [x0, y0, x1, y1] = a.at, n = repaired ? a.after : a.before
+  for (const [k, v] of Object.entries({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 })) mark.setAttribute(k, v)
+  const b = document.createElement('b'), code = document.createElement('code')
+  b.textContent = `${a.what} ${n ? `${n === 1 ? 'One check' : n + ' checks'} noticed.` : 'Nothing noticed.'} `
+  code.textContent = `line ${a.line}: ${a.code}`; say.replaceChildren(b, document.createElement('br'), code)
+}
+// The nearest stretch under the pointer wins, because the near wall hides the far one.
+function under(e) {
+  const box = stage.getBoundingClientRect(), x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height
+  let best = -1
+  attacks.forEach(({ at: [x0, y0, x1, y1, far] }, i) => { if (x >= x0 && x <= x1 && y >= y0 - .02 && y <= y1 + .01 && (best < 0 || far < attacks[best].at[4])) best = i })
+  return best
+}
+stage.addEventListener('pointermove', e => { const i = under(e); if (i !== chosen) choose(i) })
+stage.addEventListener('pointerdown', e => choose(under(e)))
+stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') choose(-1) })
+stage.addEventListener('keydown', e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+  if (step) { e.preventDefault(); choose((Math.max(chosen, step < 0 ? 0 : -1) + step + attacks.length) % attacks.length) }
+  if (e.key === 'Escape') choose(-1)
+})
+$('go').addEventListener('click', () => { repaired = !repaired; show() })
+for (const a of attacks) {
+  const row = $('rows').insertRow(), code = document.createElement('code')
+  row.insertCell().textContent = a.line; const what = row.insertCell(); code.textContent = a.code; what.append(a.what + ' ', code)
+  row.insertCell().textContent = a.before || 'no'; row.insertCell().textContent = a.after || 'no'
+}
+
+// Embers rise from the gaps, and only from the gaps.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const W = 1280, H = 720, sparks = []
+  let last = 0
+  const frame = t => {
+    const dt = Math.min(.05, (t - last) / 1000); last = t; air.clearRect(0, 0, W, H); air.globalCompositeOperation = 'lighter'
+    const gaps = attacks.filter(a => !(repaired ? a.after : a.before))
+    if (sparks.length < Math.min(170, gaps.length * 2)) {
+      const [x0, , x1, y1, far] = gaps[Math.floor(Math.random() * gaps.length)].at
+      sparks.push({ x: (x0 + Math.random() * (x1 - x0)) * W, y: (y1 - .02) * H, vx: 5 + Math.random() * 12, vy: -(22 + Math.random() * 46), age: 0, life: 1.4 + Math.random() * 2.6, r: 150 / far + Math.random() * .7 })
+    }
+    for (let i = sparks.length; i--;) {
+      const s = sparks[i]; s.age += dt; if (s.age > s.life) { sparks.splice(i, 1); continue }
+      s.x += (s.vx + Math.sin(t / 400 + i) * 9) * dt; s.y += s.vy * dt; const k = 1 - s.age / s.life
+      air.fillStyle = `rgba(255,${110 + 90 * k | 0},${40 * k | 0},${k * .9})`; air.beginPath(); air.arc(s.x, s.y, s.r, 0, 7); air.fill()
+    }
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}
+// Tell a page that frames this one how tall it is.
+if (parent !== window) new ResizeObserver(() => parent.postMessage({ type: 'disco-resize', height: Math.max(200, Math.min(900, Math.ceil(document.querySelector('main').offsetHeight))) }, '*')).observe(document.querySelector('main'))
+show()
+</script>
+</html>

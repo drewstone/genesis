@@ -2,10 +2,11 @@
 
 blender -b --factory-startup -P worlds/city/city.py -- RESULT.json OUT.png --assets DIR
 
-Every wall section is one deliberate mistake, in code order around the ring.
-A check noticed it: the section stands. Nothing noticed: the section is down
-and the city burns behind it. A tall thin tower is more checks noticing the
-same mistake. The river, hills, trees and houses are scenery and measure nothing.
+Every wall section is one deliberate mistake, in code order around the ring,
+starting at the bridge and running to the right. A check failed or the test
+crashed: the section stands. Nothing noticed: the section is down and the city
+burns behind it. A tower means more checks failed on the same mistake, on a log
+scale. The river, hills, trees and houses are scenery and measure nothing.
 """
 import argparse, json, math, random, sys
 import bpy
@@ -26,7 +27,8 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 root = scene.collection
 
-results = json.load(open(a.result))['results']
+# The attack groups its results by kind of mistake. Walk the code instead. page.mjs sorts the same way.
+results = sorted(json.load(open(a.result))['results'], key=lambda r: (r['line'], r['column']))
 def noticed(r):
     # A test that fell over noticed the mistake, but falling over is not a check.
     if not r['noticed']: return 0
@@ -116,7 +118,7 @@ class Nodes:
         n = self.add('ShaderNodeTexNoise', inputs={'Vector': pos, 'Scale': scale, 'Detail': 6.0, 'Roughness': 0.65}).outputs[0]
         lie = self.math('SUBTRACT', self.math('ADD', self.math('MULTIPLY', up, 1.0), self.math('MULTIPLY', n, 1.1)), self.math('SUBTRACT', steep + 1.0, amount))
         lie = self.math('MULTIPLY', lie, 4.5, clamp=True)
-        white = (0.56, 0.63, 0.74, 1)
+        white = (0.50, 0.58, 0.71, 1)
         return self.mix(lie, color, white), self.add('ShaderNodeMix', inputs={0: lie, 2: rough, 3: 0.55}).outputs[0], normal
     def surface(self, base, **extra):
         color, rough, normal = base
@@ -392,7 +394,7 @@ def volume(name, smoke):
         width = n.math('ADD', .13, n.math('MULTIPLY', z, .62))
         f = cloud((3.0, 3.0, 4.2), 1.6, 7.0).outputs[0]
         body = n.math('SUBTRACT', n.math('MULTIPLY', f, 2.3), n.math('ADD', .55, n.math('DIVIDE', r, width)))
-        thin = n.math('DIVIDE', .0042, n.math('MULTIPLY', width, width))
+        thin = n.math('DIVIDE', .0075, n.math('MULTIPLY', width, width))
         fade = n.math('MULTIPLY', n.math('MULTIPLY', n.math('SUBTRACT', 1.0, z, True), 2.2, True), n.math('MULTIPLY', z, 14.0, True))
         dens = n.math('MULTIPLY', n.math('MULTIPLY', body, 3.0, True), n.math('MULTIPLY', fade, thin))
         v = n.add('ShaderNodeVolumePrincipled', inputs={'Color': (.30, .27, .27, 1), 'Density': dens, 'Anisotropy': .35})
@@ -478,7 +480,7 @@ try:
     c.device = 'GPU'
 except TypeError: pass
 scene.render.resolution_x, scene.render.resolution_y = a.width, a.height
-scene.view_settings.view_transform = 'AgX'; scene.view_settings.look = 'AgX - High Contrast'; scene.view_settings.exposure = .60
+scene.view_settings.view_transform = 'AgX'; scene.view_settings.look = 'AgX - High Contrast'; scene.view_settings.exposure = .42
 layer = scene.view_layers[0]; layer.use_pass_mist = True
 world.mist_settings.start = 260; world.mist_settings.depth = 2700; world.mist_settings.falloff = 'LINEAR'
 

@@ -2,7 +2,7 @@
 
 Genesis's main test makes 64 checks and all of them pass. We made 215 deliberate mistakes in [the rules it protects](../../plugins/genesis/skills/genesis/scripts/rules.js), one at a time, and it noticed 76.
 
-![A stone wall at night with long gaps in it. Fires burn in the town behind every gap.](before.png)
+![A walled city at night. Long stretches of its wall have fallen and the city burns behind every gap.](../../worlds/city/before.jpg)
 
 | | Before | After we added [a second test](../../tests/guards.mjs) |
 |---|---:|---:|
@@ -11,15 +11,15 @@ Genesis's main test makes 64 checks and all of them pass. We made 215 deliberate
 | Guards we could remove with nothing noticing, of 33 | 30 | 0 |
 | Checks enough to notice all that the whole set noticed | 13 | 51 |
 
-![The same wall repaired, with 23 narrow gaps left.](after.png)
+![The same city repaired, with 23 gaps left in the wall.](../../worlds/city/after.jpg)
 
-[Open the wall](wall.html) from a local checkout to send the raid yourself and read each mistake.
+Open [the city](../../worlds/city/city.html) from a local checkout to point at any stretch of wall and read the mistake behind it.
 
 ## How to read it
 
-Each column is one mistake, in the order the code is written. The wall stands where at least one check noticed. The thin towers are further checks noticing the same mistake. Most of those are knock-on failures: break the first step and everything after it fails too. A tall tower says nothing about strength.
+Each stretch of wall is one mistake. They follow the code from top to bottom, starting at the bridge and running to the right. A stretch stands where a check failed or the test crashed. The thin towers are further checks failing on the same mistake. Most of those are knock-on failures: break the first step and everything after it fails too. A tall tower says nothing about strength.
 
-There is no moss on the stones and no wear on the ground. We didn't measure age or use, so we didn't draw them.
+The houses, citadel, forest, snow and smoke are scenery and measure nothing. [How the city is built](../../worlds/city/README.md).
 
 ## What it can't tell you
 
@@ -36,7 +36,6 @@ Node.js 22.13 or newer is all you need. It takes a few minutes and changes nothi
 ```sh
 node studies/wall/attack.mjs tests/journey.mjs > before.json
 node studies/wall/attack.mjs > after.json
-node studies/wall/build.mjs before.json after.json > wall.html
 ```
 
 The method is called mutation testing, and it's older than most software you use. [Google runs it during code review](https://homes.cs.washington.edu/~rjust/publ/practical_mutation_testing_tse_2021.pdf), and [a 2014 study](https://cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf) found that how much code a test suite runs says little about how many mistakes it catches once you account for its size.

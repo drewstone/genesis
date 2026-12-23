@@ -73,6 +73,10 @@ The shop has charged 12 gold for a 19-gold tonic. The agent chooses several repa
 
 [Setup, controls and how to read the result](braid.md) · [Scoring program](../demo/market.mjs)
 
+## The design behind the character
+
+[The character who learns to teach](game.md) explains what health, equipment, levels and teaching stand for, and what each one leaves open.
+
 ## Check that it works
 
 Run `node tests/guards.mjs` to try every move the rules should refuse. Run `node tests/journey.mjs` to exercise a new save, a rejected comparison, transfer between characters, regression and the offline sheet. It also accepts an installed skill directory as its first argument. Run `./genesis proof` to check three harness plans and recover a quest across processes.
