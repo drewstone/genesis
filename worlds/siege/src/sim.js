@@ -1,7 +1,7 @@
 // The rules of the night, with no drawing in them. One finger moves people along a wall that is too long for them.
 // s runs along the wall in metres. d is distance out from the wall's face: positive is the plain, negative is inside.
 const SIM = (() => {
-  const L = 560, BIN = 4, NB = L / BIN, MEN = 440, FOES = 2600;
+  const L = 560, BIN = 4, NB = L / BIN, MEN = 440, FOES = 2800, MANY = 2.4; // MANY: attackers drawn for each one the sums count
   const NIGHT = 300, START = 1.5, DAWN = 4.5;            // seconds of play for the hours from 1:30 to sunrise at 4:30, sun time
   const RUN = 26, REACH0 = 22, REACHV = 60;
   const MARCH = 0, CLIMB = 1, TOP = 2, IN = 3, DEAD = 4, BACK = 5;
@@ -18,7 +18,7 @@ const SIM = (() => {
       here: new Float32Array(NB), press: new Float32Array(NB), front: new Float32Array(NB), // defenders, attackers at the foot, how far the line bends in
       ms: new Float32Array(MEN), mt: new Float32Array(MEN), mo: new Float32Array(MEN), md: new Float32Array(MEN), mv: new Float32Array(MEN), mhp: new Float32Array(MEN), mk: new Uint8Array(MEN), mact: new Uint8Array(MEN),
       fs: new Float32Array(FOES), fd: new Float32Array(FOES), ft: new Float32Array(FOES), fh: new Float32Array(FOES), fv: new Float32Array(FOES), fhp: new Float32Array(FOES), fk: new Uint8Array(FOES), fst: new Uint8Array(FOES).fill(DEAD), fage: new Float32Array(FOES),
-      guns: [], events: [], hand: { on: false, s: L / 2, out: 0, held: 0 }, next: 6, shots: 0, aim: -1, left: false,
+      guns: [], events: [], hand: { on: false, s: L / 2, out: 0, held: 0 }, next: 2.2, shots: 0, aim: -1, left: false,
     };
     for (let i = 0; i < MEN; i++) { g.ms[i] = g.mt[i] = (i + .5) / MEN * L; g.mo[i] = nrm(); g.mhp[i] = 1; g.mk[i] = i % 7 === 3 ? 1 : 0; }
     g.guns = [{ s: L * .46, big: 1, wait: 5 }, { s: L * .24, big: 0, wait: 17 }, { s: L * .74, big: 0, wait: 26 }].map((q) => ({ ...q, aim: q.s, lit: 0 }));
@@ -37,11 +37,11 @@ const SIM = (() => {
     return (best + .5) * BIN;
   }
   function wave(g) {
-    const n = g.t / NIGHT, kind = n < .3 ? 0 : n < .62 ? 1 : 2, count = Math.round((60 + 150 * Math.min(n, 1.6)) * (kind === 2 ? .9 : 1));
+    const n = g.t / NIGHT, kind = n < .3 ? 0 : n < .62 ? 1 : 2, count = Math.round((60 + 150 * Math.min(n, 1.6)) * (kind === 2 ? .9 : 1) * MANY);
     const s = weakest(g, 16 - 5 * kind), wide = kind === 2 ? 9 : 17; let made = 0;
     for (let i = 0; i < FOES && made < count; i++) if (g.fst[i] === DEAD && g.fage[i] <= 0) {
       g.fst[i] = MARCH; g.fk[i] = kind; g.fs[i] = clamp(s + nrmOf(g) * wide * 2.4, 2, L - 2); g.ft[i] = clamp(s + nrmOf(g) * wide, 2, L - 2);
-      g.fd[i] = 120 + g.rnd() * 45; g.fv[i] = (9 + g.rnd() * 3) * (kind === 0 ? 1.12 : 1); g.fhp[i] = [.75, 1.1, 1.7][kind]; g.fh[i] = 0; g.fage[i] = 0; made++;
+      g.fd[i] = 88 + g.rnd() * 48; g.fv[i] = (9 + g.rnd() * 3) * (kind === 0 ? 1.12 : 1); g.fhp[i] = [.75, 1.1, 1.7][kind]; g.fh[i] = 0; g.fage[i] = 0; made++;
     }
     g.events.push({ e: 'wave', s, kind, n: made });
     g.next = clamp(13 - 7 * n, 4.2, 13);
@@ -70,7 +70,7 @@ const SIM = (() => {
 
     here.fill(0); press.fill(0);
     for (let i = 0; i < MEN; i++) if (g.mhp[i] > 0 && g.mk[i] < 2) here[bin(g.ms[i])] += g.mk[i] ? 2 : 1;
-    for (let i = 0; i < FOES; i++) if (g.fst[i] === CLIMB || g.fst[i] === TOP) press[bin(g.fs[i])] += g.fk[i] === 2 ? 1.5 : 1;
+    for (let i = 0; i < FOES; i++) if (g.fst[i] === CLIMB || g.fst[i] === TOP) press[bin(g.fs[i])] += (g.fk[i] === 2 ? 1.5 : 1) / MANY;
     const near = (a, b) => (a[b - 2] || 0) * .5 + (a[b - 1] || 0) + a[b] + (a[b + 1] || 0) + (a[b + 2] || 0) * .5;
 
     for (let b = 0; b < NB; b++) {
@@ -104,7 +104,7 @@ const SIM = (() => {
       if (st === CLIMB) { g.fh[i] += dt * (H > .75 ? .13 : .2 + (1 - H) * .55) / (1 + us * .035); g.fhp[i] -= dt * us * (.016 + .03 * H) / (1 + them * .05); if (g.fh[i] >= H) g.fst[i] = TOP; }
       else {
         g.fd[i] += (-front[b] + 1.2 - g.fd[i]) * Math.min(1, dt * 4); g.fhp[i] -= dt * us * .042 / (1 + them * .06);
-        if (us > 0 && g.rnd() < dt * [.05, .075, .13][g.fk[i]] / (1 + us * .06)) { // he cuts somebody down
+        if (us > 0 && g.rnd() < dt * [.05, .075, .13][g.fk[i]] / MANY / (1 + us * .06)) { // he cuts somebody down
           let v = -1, vd = 9; for (let k = (i * 31) % MEN, q = 0; q < MEN; q++, k = (k + 1) % MEN) if (g.mhp[k] > 0 && g.mk[k] < 2) { const e = Math.abs(g.ms[k] - g.fs[i]); if (e < vd) { vd = e; v = k; if (e < 3) break; } }
           if (v >= 0) { g.mhp[v] -= g.mk[v] ? .45 : 1; if (g.mhp[v] <= 0) g.events.push({ e: 'fall', s: g.ms[v] }); } }
         if (us < 1.2 || front[b] > 12) { g.fst[i] = IN; g.events.push({ e: 'break', s: g.fs[i] }); }
@@ -120,7 +120,7 @@ const SIM = (() => {
       if (q.wait <= 0) { shoot(g, q); q.lit = 0; q.wait = (q.big ? 23 : 16) * (1 - .3 * Math.min(1, n)) + g.rnd() * 5; }
     }
     if ((g.next -= dt) <= 0) wave(g);
-    if (g.through >= 60) { g.over = 1; g.events.push({ e: 'lost' }); }
+    if (g.through >= 60 * MANY) { g.over = 1; g.events.push({ e: 'lost' }); }
     return g;
   }
   const touch = (g, on, s, out = 0) => { const h = g.hand; if (!on || !h.on || Math.abs(s - h.s) > 18) h.held = 0; h.on = on; h.s = clamp(s, 0, L); h.out = out; };
