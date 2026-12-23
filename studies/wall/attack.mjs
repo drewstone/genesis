@@ -37,6 +37,9 @@ for (const [kind, pattern, change] of swaps) for (const m of code.matchAll(patte
   const line = rules.slice(0, m.index).split('\n').length
   // The first "check" is the guard's own definition, not a use of it.
   if (kind === 'guard removed' && /const $/.test(rules.slice(0, m.index))) continue
+  // For whole numbers ">= 2" to "> 2" is the same mistake as ">= 2" to ">= 3".
+  // Count it once. A chance is a fraction, so there the two differ.
+  if (kind === 'number nudged' && /(?:>=|<)\s*$/.test(code.slice(0, m.index)) && !/chance\s*(?:>=|<)\s*$/.test(code.slice(0, m.index))) continue
   const next = change(m[0])
   const source = rules.slice(0, m.index) + next + rules.slice(m.index + m[0].length)
   try { new vm.Script(source) } catch { continue }
@@ -85,11 +88,11 @@ async function run(id, source) {
     const file = join(dir, name + '.soft.mjs'), log = join(dir, name + '.log')
     writeFileSync(file, soft)
     writeFileSync(log, '')
-    const finished = await new Promise(done => {
+    const finished = await new Promise((done, fail) => {
       const child = spawn(process.execPath, [file, join(dir, 'skill')],
         { env: { PATH: process.env.PATH, TMPDIR: dir, WALL_LOG: log }, stdio: 'ignore' })
       const timer = setTimeout(() => child.kill('SIGKILL'), 120_000)
-      child.on('close', status => { clearTimeout(timer); done(status === 0) })
+      child.on('close', (status, signal) => { clearTimeout(timer); signal ? fail(new Error(id + ' ran out of time, which proves nothing.')) : done(status === 0) })
     })
     for (const text of readFileSync(log, 'utf8').split('\n').filter(Boolean)) {
       const { line, n, ok } = JSON.parse(text)
@@ -114,11 +117,11 @@ try {
     }
   }))
   // Few enough checks to notice everything the whole set notices, chosen greedily.
-  let left = results.map(r => r.noticed).filter(ids => ids.length)
+  let left = results.map(r => r.noticed).filter(ids => ids.some(id => !id.endsWith(':stopped')))
   const enough = []
   while (left.length) {
     const votes = new Map()
-    for (const id of left.flat()) votes.set(id, (votes.get(id) || 0) + 1)
+    for (const id of left.flat()) if (!id.endsWith(':stopped')) votes.set(id, (votes.get(id) || 0) + 1)
     const [best] = [...votes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
     enough.push(best)
     left = left.filter(ids => !ids.includes(best))

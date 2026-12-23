@@ -22,8 +22,8 @@ const earned = (skill, more = {}) => [quest('q-' + skill, skill, more), done('q-
   trial('c-' + skill, 'one'), trial('c-' + skill, 'two')]
 
 const refuse = (why, before, move) => {
-  let s
-  assert.doesNotThrow(() => { s = play(before) })
+  let s = G.fresh()
+  if (before.length) assert.doesNotThrow(() => { play(before, s) })
   assert.throws(() => typeof move === 'function' ? move(s) : play([move], s), why)
 }
 
@@ -93,6 +93,11 @@ const roots = ['a', 'b', 'c', 'd'].flatMap(k => earned(k))
 play([...roots, quest('q', 'heat'), done('q'), card('c', 'q', { needs: ['c-a', 'c-b', 'c-c', 'c-d'] })])
 const light = play([item('a', 'x'.repeat(64)), item('b', 'x'.repeat(65))])
 assert.deepEqual([light.chest.a.weight, light.chest.b.weight], [1, 2])
+
+// A list of what is carried never shows the notes themselves unless asked.
+const bag = play([item('a', 'private words'), { type: 'equip', id: 'a' }, item('b', 'more words')])
+assert.equal(JSON.stringify([G.pack(bag), G.sheet(bag, t0).pack]).includes('words'), false)
+assert.equal(G.pack(bag, true).items[0].note, 'private words')
 
 // Growth: one skill, then enough of them to reach every cap.
 assert.deepEqual(G.score(G.fresh()), { hp: 3, wounds: [], xp: 0, level: 1, title: 'Seedling' })
