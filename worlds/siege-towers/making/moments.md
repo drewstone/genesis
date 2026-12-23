@@ -11,6 +11,7 @@
 - 2026-12-23. Every night had the same shape, so one plan suited them all. Now some nights come everywhere at once and some come as one great push, and you can see which before you spend anything.
 - 2026-12-23. The picture went on. The hands you have left are gangs of people with torches, standing in front of the wall until you give them work. The light still shows you where your people are, which was the best thing in the first game.
 - 2026-12-23. Every knot of attackers carries one ladder. You see the forest of ladders before you read the number.
+- 2026-12-23. Watched a whole night as a strip of stills. The dullest part was the second half of every fight: a thin line of wall far away, empty grass below it and a black tray under that. Now the tray slides off when they come, and you drop to the edge of the ditch beside the main attack and look along the wall. When the great gun fires from there, its flash runs the whole length of the city's wall. It is a different game to look at, and not one rule changed.
 
 ## What I expect, written before any of it was played
 
