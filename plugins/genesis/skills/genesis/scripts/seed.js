@@ -1,7 +1,7 @@
 'use strict'
 // Stable machine identifiers and save paths are independent of the character.
 const GenesisSeed = (() => {
-  const character = 'Mica'
+  const character = 'Genesis'
   const purpose = 'Learn moves that help on unfamiliar work, then teach them to an independent student.'
   const objective = 'Increase success on fresh tasks within the agreed constraints. Track transfer, failures, uncertainty and the attention I cost.'
   const instructions = [

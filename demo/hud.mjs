@@ -23,7 +23,7 @@ const sprite = [
 function draw() {
   const session = load(join(directory,'session.json'))
   if (['closed','failed'].includes(session?.phase)) process.exit(0)
-  const s = load(join(root,'sheet.json')) || {name:seed.character,title:'Seedling',xp:0,level:1,hp:3,pack:{capacity:4,load:0},board:[],trials:[],next:'open_shop'}
+  const s = load(join(root,'sheet.json')) || {name:seed.character,title:'Novice',xp:0,level:1,hp:3,pack:{capacity:4,load:0},board:[],trials:[],next:'open_shop'}
   const height = out.rows || 36, width = (out.columns || 42)-4
   const camping = scene === 'camp'
   const fair = scene === 'fair' || (camping && !!s.fair)

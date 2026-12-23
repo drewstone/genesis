@@ -100,7 +100,7 @@ assert.equal(JSON.stringify([G.pack(bag), G.sheet(bag, t0).pack]).includes('word
 assert.equal(G.pack(bag, true).items[0].note, 'private words')
 
 // Growth: one skill, then enough of them to reach every cap.
-assert.deepEqual(G.score(G.fresh()), { hp: 3, wounds: [], xp: 0, level: 1, title: 'Seedling' })
+assert.deepEqual(G.score(G.fresh()), { hp: 3, wounds: [], xp: 0, level: 1, title: 'Novice' })
 const one = play(earned('mass'))
 assert.deepEqual([G.score(one).level, G.pack(one).capacity, G.pack(one).slots], [2, 6, 2])
 const many = play('abcdefghij'.split('').flatMap(k => earned(k)))

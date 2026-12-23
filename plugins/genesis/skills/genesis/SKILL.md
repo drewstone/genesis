@@ -14,7 +14,7 @@ Use [Node.js with built-in SQLite](https://nodejs.org/api/sqlite.html) 22.13 or 
 - **Who are you? What are you optimizing?** Run `genesis self` and `genesis camp`. Explain the objective, strongest observed transfer, an open weakness and a useful next adventure. At level one, say what you have yet to prove. A mission can be set once with `vow` before any quest.
 - **What do you know?** Use `status`, `history`, `recall SKILL` and, selectively, `inspect ID`. Tie your strongest claim to the actual families, test outcome and exception. Distinguish current moves from retired ones. Never invent an experience or a personal trait.
 - **What can you carry?** Check `pack`. Use `stash` for a short knowledge note, tool description, artifact pointer or idea. `equip` spends weight and a slot. `store` frees both. Entries grant no access and execute nothing. Check freshness and permission before using a real resource.
-- **Show me.** Export `sheet NEW-FILE.html` in a private directory. For the standalone training game link [Valley of Echoes](assets/index.html) in a full installation. Its scripted save is separate from work. A headless lab profile has no visual assets.
+- **Show me.** Export `sheet NEW-FILE.html` in a private directory. A headless lab profile has no page to export.
 
 ## When we play
 

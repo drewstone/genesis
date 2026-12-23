@@ -15,14 +15,13 @@ const assets = fileURLToPath(new URL('../assets/', import.meta.url))
 const usage = `Genesis Agent
   scout PLAN.json                Choose a discriminating, low-cost probe
   self                           Purpose, objective, evidence and limitations
-  vow --purpose TEXT --objective TEXT  Set a new world's mission before play
+  vow --purpose TEXT --objective TEXT  Set a new world's mission before the first quest
   stash ITEM --kind knowledge|tool|artifact|idea --note TEXT
   pack                           Show the backpack and stored items
   equip ITEM | store ITEM        Carry an item or put it back in the chest
   teach CARD NEW-FILE.json       Give a lesson to another agent without XP
   study CARD FILE.json           Add a lesson for fresh trials, never auto-equip
   status [--json]                Read the character sheet
-  play                           Print the offline training game URL
   sheet FILE.html                Save a private, read-only character sheet
   camp                           List wounds, due trials, practice and mentor advice
   history                        Find past quest IDs, skills and outcomes
@@ -43,7 +42,7 @@ to the nearest Git checkout or working directory. GENESIS_HOME sets the save
 directory. All inputs and outputs are compared as bytes. Never use secrets.`
 const flags = {
   scout: [], self: [], vow: ['purpose','objective'], stash:['kind','note'], equip:[], store:[], pack:[],
-  teach: [], study: [], status: [], play: [], sheet: [], camp: [], history: [], recall: [], inspect: [],
+  teach: [], study: [], status: [], sheet: [], camp: [], history: [], recall: [], inspect: [],
   start: ['skill', 'goal', 'input', 'gear', 'chance', 'stat'], cast: [],
   finish: ['evidence'], learn: ['from','when','move','unless','test','needs','kind'],
   trial: ['family','input','expected','before','after'], retire: []
@@ -150,9 +149,8 @@ function read(s, world, cmd, arg, dest) {
     const source = name => readFileSync(join(assets, name), 'utf8')
     const css = source('style.css').replace(/url\(['"]?fonts\/(\w+\.woff2)['"]?\)/g, (_, file) =>
       'url(data:font/woff2;base64,'+readFileSync(join(assets,'fonts',file)).toString('base64')+')')
-    const notices = ['fraunces','jersey10','nunito'].map(font=>source('fonts/'+font+'-OFL.txt')).join('\n')
+    const notices = ['fraunces','nunito'].map(font=>source('fonts/'+font+'-OFL.txt')).join('\n')
     const html = source('sheet.html').replace('/* STYLE */', () => css + '\n/* ' + notices.replaceAll('*/','') + ' */')
-      .replace('/* ART */', () => source('art.js'))
       .replace('/* PROFILE */', () => JSON.stringify(sheet).replaceAll('<', '\\u003c'))
     writeFileSync(arg, html, { flag: 'wx', mode: 0o600 })
     return { sheet: pathToFileURL(resolve(arg)).href, events: s.count }
@@ -169,7 +167,7 @@ function printSheet(p) {
     console.log('↳ ' + q.id + '   ' + r.outfits[q.gear].name + '   MP ' + bar(q.mana, 3) + '   ' + (q.card || 'No move equipped'))
   for (const c of p.cards)
     console.log([c.stat, c.skill, c.id, c.rank, c.state, c.due ? 'review due' : ''].filter(Boolean).join('  ›  '))
-  if (!p.quests) console.log('Start a quest with "start" or try the training game with "play".')
+  if (!p.quests) console.log('Start a quest with "start".')
 }
 function main() {
   process.umask(0o077)
@@ -183,7 +181,7 @@ function main() {
   for (const field of Object.keys(args)) {
     if (!flags[cmd].includes(field)) throw new Error('Unexpected --' + field + ' for ' + cmd + '.')
   }
-  const arity = ['status','self','vow','play','camp','history','pack'].includes(cmd) ? 0 : ['cast','finish','teach','study'].includes(cmd) ? 2 : 1
+  const arity = ['status','self','vow','camp','history','pack'].includes(cmd) ? 0 : ['cast','finish','teach','study'].includes(cmd) ? 2 : 1
   if (Math.max(0, positionals.length - 1) !== arity) throw new Error('Check arguments for ' + cmd + ' with --help.')
   if (cmd === 'scout') {
     const st = lstatSync(id)
@@ -192,9 +190,6 @@ function main() {
     console.log(JSON.stringify(planner.scout(plan),null,json ? 0 : 2))
     return
   }
-  if (cmd === 'play') {
-    if (!existsSync(join(assets,'index.html'))) throw new Error('The game needs a full profile or the standalone plugin.')
-    console.log(pathToFileURL(join(assets, 'index.html')).href); return }
   const mutate = ['start','cast','finish','learn','trial','retire','vow','stash','equip','store','study'].includes(cmd)
   const e = mutate ? event(cmd, id, arg, args) : null
   const db = new DatabaseSync(saveFile(r.slug(world, 'world')))

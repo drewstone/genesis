@@ -6,7 +6,7 @@ Imagine a player who loses a delivery, realizes why, recovers in a different tow
 
 Mina puts a key by an arch. After she leaves, a bird moves it to a mill. The world knows the mill. Mina knows the arch. A beginner gives the world’s answer. A plausible repair is to remember the first location. It works until the owner sees a second move before leaving. A stronger repair follows the last event that person actually observed.
 
-Then comes mail. A sent letter and a delivered letter have different effects. Finally, one person privately learns something after another person leaves. Predicting what the second expects the first to do requires representing two viewpoints. The last act passes all three rules to a new student, who faces six separate stories. The campaign shares its progression rules with the CLI. Its examples, actors, available rules and answers are authored. It demonstrates the mechanic, with no claim of human-like understanding.
+Then comes mail. A sent letter and a delivered letter have different effects. Finally, one person privately learns something after another person leaves. Predicting what the second expects the first to do requires representing two viewpoints. The last act passes all three rules to a new student, who faces six separate stories. These stories are written by hand and serve as practice questions in the [teaching experiment](lab.md). They make no claim of human-like understanding.
 
 ## A character sheet with consequences
 
@@ -36,7 +36,7 @@ Start with five attributes. Each branch can have branches of its own. A child de
 | Memory | Find a relevant episode | Check scope, date, authority and contradictory feedback | Inventory → retrieval → rule compression → retirement |
 | Wisdom | Predict where a student will fail | Select the example with the highest expected learning value | Teaching → curriculum → train a specialist → improve how specialists are trained |
 
-These are suggested branches, not a fixed catalog of mastered abilities. The browser game implements the three Empathy nodes. The CLI allows arbitrary skill names under any attribute. Create a node when two tasks demand a reusable decision. Split it when its exceptions predict different behavior. Merge synonyms when they recommend the same move in the same circumstances. Test a prerequisite by removing it. If the child works as well without it, the tree was too strict.
+These are suggested branches, not a fixed catalog of mastered abilities. The CLI allows arbitrary skill names under any attribute. Create a node when two tasks demand a reusable decision. Split it when its exceptions predict different behavior. Merge synonyms when they recommend the same move in the same circumstances. Test a prerequisite by removing it. If the child works as well without it, the tree was too strict.
 
 ## What an experience is
 

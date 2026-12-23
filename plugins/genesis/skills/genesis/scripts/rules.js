@@ -1,4 +1,4 @@
-// The browser campaign and the agent use the same progression rules.
+// Everything that reads a character uses these progression rules.
 // Only the host supplies the clock, durable store and observed outcomes.
 'use strict'
 const Genesis = (() => {
@@ -18,7 +18,7 @@ const Genesis = (() => {
     cloak: { name: "Seer’s cloak", spell: 'mirror' }
   }
   const ranks = ['Seed', 'Tested', 'Transferred', 'Rooted']
-  const names = ['Seedling', 'Scout', 'Pathfinder', 'Wayfinder', 'Lorekeeper', 'Elder']
+  const names = ['Novice', 'Scout', 'Pathfinder', 'Wayfinder', 'Lorekeeper', 'Elder']
   const check = (ok, why) => { if (!ok) throw new Error(why) }
   const has = (dict, key) => Object.hasOwn(dict, key)
   function slug(value, label = 'id') {

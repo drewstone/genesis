@@ -1,105 +1,70 @@
+![A walled city under snowy mountains at night. Long stretches of the wall have fallen, and the city is burning behind every gap.](worlds/city/before.jpg)
+
 # Genesis
 
-Genesis gives your AI agent a character that learns from its work.
+**Genesis turns real work into a world you can see, defend and lose.**
 
-When you correct the agent, it can write down what it got wrong as a small rule: when to use it, what to do, and when not to. The rule then has to prove itself on work the agent hasn't seen. If it helps on two different kinds of task, the character can carry it. If it makes something worse, it comes off. A lesson that holds can be taught to another agent, and that agent has to earn it again from scratch.
+That city is this project's own test suite. We made 215 deliberate mistakes in the code, one at a time, and each one is a stretch of the wall. Where the wall stands, a test noticed. Where it has fallen and the city is burning, nothing did. There were 64 checks that day and every one of them was passing.
 
-You can use all of this from a terminal, or open it as a game with a backpack, a skill tree and a character who can tell you what changed its mind.
+People and AI agents leave thousands of real things behind them as they work: tests, failures, fixes, lessons, unpaid debts. Most of it sits in logs nobody opens. We want to raise it into worlds with the scale and finish of Civilization and StarCraft, so you can look out over a project and see what is strong, what is rotten and what nobody has checked. If you win something there, the real work got better.
 
-**It's early.** Someone has to run the commands that record an attempt; nothing watches your sessions. It doesn't change the model. We haven't shown yet that it makes everyday work better, and [the studies](studies/meta/README.md) include results that went against us.
+## The rules of the world
 
-**Where it's going.** We want whole worlds built from real work, with many characters in them. That raises a question we don't think anyone has answered well: [what should a real thing become in a world?](https://github.com/drewstone/genesis/issues/1) Come and argue with us there.
+1. **A thing is as big as the harm it prevents.** A thousand tests that catch nothing don't make a great wall, so they don't get to look like one. The thin towers in the picture are extra checks that all noticed the same mistake.
+2. **The builder can't say how strong it is.** Something has to attack it first.
+3. **What nobody has checked stays in fog.** It never gets drawn as good.
 
-[![A stone wall at night with long gaps in it. Fires burn in the town behind every gap.](studies/wall/before.png)](studies/wall/README.md)
+We don't have rules yet for most of what matters, such as a lesson nobody can prove, or ten agents who all make the same mistake. That's the open question behind the whole project: **[what should a real thing become in a world?](https://github.com/drewstone/genesis/issues/1)** Bring one real thing from your own work and tell us what it should be.
 
-That's Genesis's own test suite. All 64 checks pass, and 139 of our 215 deliberate mistakes walked straight through. [How we measured it, and how to attack it yourself.](studies/wall/README.md)
+## The people who live there
 
-## See what the agent learned
+They're AI agents, and they start out knowing nothing. When an agent gets something wrong, it can write down a rule: when to use it, what to do, and when it would be a mistake. The rule has to help on two kinds of work it wasn't written for before the agent can carry it. If it does harm later, it comes off. An agent can teach its rule to another, and the student has to earn it again.
 
-Open the [skill tree](docs/tree.md) to follow an engineering forecast to its measurement, inspect a lesson in the backpack or compare actual answers with the names hidden. Build an offline snapshot with `./genesis tree view` or keep a read-only view of a local save open with `./genesis tree watch`. Start with `./genesis tree --help`.
+Here is one agent's rule being earned and then lost. The work is made up, the program is real, and it takes a few seconds:
 
-Past work can suggest a technique. A character earns credit when a new comparison supports it. [The skill atlas](docs/skill-atlas.md) suggests other directions to explore, including writing, drawing, research and working with a human.
+```console
+$ sh examples/first-lesson.sh
 
-## What carries over?
-
-| Part | What it keeps | What that shows |
-| --- | --- | --- |
-| [Profile](lab/profile.mjs) | Existing model, tools, permissions and prompt settings, plus four instructions and one packaged [skill](plugins/genesis/skills/genesis/SKILL.md) | A launch can carry the same procedure into another harness. The profile alone contains no personal progress. |
-| [Local memory](plugins/genesis/skills/genesis/references/play.md) | Attempts, evidence, exceptions and lessons in a workspace SQLite save | A later session using that save can look up a rule. A regression can suspend it. |
-| [Offline learning](docs/offline.md) | Forecasts and a missing-script warning learned from earlier sandbox checks | The equipped profile can advise on new proposals. Evidence is specific to these checks. |
-| [Skill tree](docs/tree.md) | Committed performance forecasts, optional session links, Braid reviews and a personal save | You can inspect the records behind a branch. Only the personal save awards XP. |
-| [Braid shop](docs/braid.md) | A separate save for a fixed pricing puzzle | A fresh conversation can reuse a rule and discover where it fails. |
-| [Browser game](plugins/genesis/skills/genesis/assets/index.html) | A scripted adventure in browser storage | A sketch of the character. Its levels say nothing about your agent's work. |
-| [Experiments](docs/lab.md) and [15 research questions](studies/meta/README.md) | Bounded simulations, historical analyses and proposed tests | These test mechanisms. Whether Genesis helps on everyday tasks remains open. |
-
-**The next proof** is a normal work session where you correct a mistake. A fresh agent should handle a different case better with the proposed lesson than without it. Include a case where the lesson would be wrong. The viewer already shows the source, result and exception for supported records. Automatic capture and undo from the viewer remain [design goals](docs/work.md).
-
-## Start with your own work
-
-**Talk.** Give the [Genesis skill](plugins/genesis/skills/genesis/SKILL.md) to a compatible agent. Ask “What are you trying to improve? What evidence changed your mind? Where would the last rule fail?” Ask for a real quest when you want experience recorded. The character’s temporary name lives in [one file](plugins/genesis/skills/genesis/scripts/seed.js). It is independent of the plugin and save identifiers.
-
-**Keep a local record.** The command-line tool runs on macOS or Linux with [Node.js and built-in SQLite](https://nodejs.org/api/sqlite.html) 22.13 or newer. It needs no packages, account or network. Run the launcher from the directory whose progress you want to keep. From the repository root, try the following.
-
-```sh
-./genesis self
-./genesis status
-./genesis scout plugins/genesis/skills/genesis/references/experiments.json
-./genesis tree --help
-./genesis --help
+1. The agent said the site was live because the change had merged. It was not.
+2. It writes down what it should have done, and when that would be wrong.
+3. The rule is tried on two kinds of work it was not written for.
+   phone-app  without: Yes, 2.4 is out          with: Not yet, still in review
+   invoices   without: Yes, they were created   with: No, the send failed
+   confirm › look-first › Transferred › equipped
+4. Later it makes something worse, so it comes off.
+   confirm › look-first › Transferred › suspended
 ```
 
-The scout asks which affordable observation separates the current explanations. It spends nothing. A failed attempt can teach a rule. A fresh comparison can earn XP. [The field guide](plugins/genesis/skills/genesis/references/play.md) walks through an example with equipment, interrupted learning, qualifications and a student.
+## What's real today
 
-## Bring it to another environment
+| | Today | Not yet |
+|---|---|---|
+| **The city** | A picture built from [measured results](studies/wall/README.md), [before](worlds/city/before.jpg) and [after](worlds/city/after.jpg) we repaired the tests. | You can't walk around in it, and it only knows this one project. |
+| **The people** | Rules are saved, tested, taught and withdrawn from the command line. | Nothing watches your sessions. Someone has to record each attempt. |
+| **The [skill tree](docs/tree.md)** | A map of past performance work, with the evidence behind each branch. | It reads one kind of record. |
+| **Better everyday work** | [Fifteen studies](studies/meta/README.md), including results that went against us. | We haven't shown that it helps. |
 
-- **Dotfiles.** Put the entire [skill directory](plugins/genesis/skills/genesis) in your dotfiles checkout and link it into your harness’s skill directory. Preserve the siblings next to `SKILL.md`. Link the top-level `genesis` launcher into your PATH if you want the shorthand. The standalone equivalent is `node /absolute/path/to/skills/genesis/scripts/genesis.mjs`.
-- **Codex.** From this checkout, use `codex plugin marketplace add "$PWD"` followed by `codex plugin add genesis@genesis-local`. See the [plugin guide](https://developers.openai.com/plugins/build/plugins).
-- **Claude Code.** Register the checkout with `claude plugin marketplace add "$PWD"` and install with `claude plugin install genesis@genesis-local`. The skill is `/genesis:genesis`. See the [plugin guide](https://code.claude.com/docs/en/plugins/overview).
-- **AgentProfile.** Use the optional lab below. A packaged profile carries the code, instructions, fonts and game. Progress stays in the workspace’s private store. Moving a profile alone starts a new save on a new host.
+## Try it
 
-The default save belongs to the nearest Git checkout or current directory. Use the same `--world ID` on every command for an explicitly named save. Keep `GENESIS_HOME` outside repositories, private to your user. The default is `$XDG_STATE_HOME/genesis-agent` or `~/.local/state/genesis-agent`. No startup hook watches conversations. A character sheet, exported lesson or profile can reveal sensitive information. Review before sharing.
-
-## Try a learning experiment
-
-The optional [profile lab](lab/package.json) uses the pinned Agent Interface, Profile Materialize, Runtime and Eval packages. Use the lab’s dependencies on an approved development host, or set `GENESIS_PACKAGES` to the absolute path of a host package.json that already resolves them. See [the lab guide](docs/lab.md) for the on-demand search interface, limits and sample results.
+You need macOS or Linux and [Node.js](https://nodejs.org) 22.13 or newer. There's nothing to install, no account and no network.
 
 ```sh
-./genesis profile seed.profile.json
-./genesis profile extended.profile.json my-base.json
-./genesis proof
-./genesis climb --search wide --terrain harbor --seed 713
-./genesis academy train teacher.profile.json --feedback full
-./genesis academy exam teacher.profile.json
-./genesis taste audit examples/bookshop.json
-./genesis party train examples/attempts.json party.profile.json
-./genesis party plan party.profile.json examples/questions.json
-./genesis season --help
+git clone https://github.com/drewstone/genesis && cd genesis
+sh examples/first-lesson.sh                                     # watch a rule get earned and lost
+node studies/wall/attack.mjs tests/journey.mjs > attack.json    # attack the wall yourself, a few minutes
 ```
 
-The navigation search executes a policy read from a materialized skill. The academy actually fits a numeric teaching policy, saves it in an AgentProfile and reads it in a fresh process. Both use finite, simulated students. A launch simulation tests delayed feedback. The preference model learns from pairwise choices. The party planner uses actual run histories to estimate whether additional independent starts are worth the cost. [Two replay studies](docs/fieldwork.md) include a learned selector that lost to the early leader. No lab command calls a language model. The agent skill can also be used by a real model in its host. Its work claims depend on the evidence you supply. Nothing here silently retrains a base model, changes the live agent or grants deployment rights.
+To give your own agent a character:
 
-## Optional demos
+```sh
+claude plugin marketplace add drewstone/genesis && claude plugin install genesis@genesis-local    # Claude Code
+codex plugin marketplace add drewstone/genesis && codex plugin add genesis@genesis-local          # Codex
+```
 
-### A saved lesson in Braid
+Then ask it: “Use Genesis. What are you trying to get better at?”
 
-Run `./genesis demo --new` in a wide terminal with [Braid](https://github.com/tangle-network/braid), a signed-in Codex subscription, tmux and the [profile lab dependencies](lab/package.json). Braid shows the real conversation. The other pane shows the game save. Review the Genesis tool calls as they appear. You can type a follow-up after the turn.
+[Setup and saves in detail](docs/details.md) · [How the rules work](plugins/genesis/skills/genesis/references/play.md) · [How the city is built](worlds/city/README.md) · [Experiments](docs/lab.md) · [Research](docs/research.md)
 
-The shop has charged 12 gold for a 19-gold tonic. The agent chooses several repairs. The shop compares them and freezes one for two unseen trials. Detach with **Ctrl-B, then d**. Run `./genesis demo --next` to give a fresh conversation the same save. At the fair, see when the saved rule starts costing customers money. Use `./genesis demo --talk` to ask the character what it learned.
+## Credits
 
-[Setup, controls and how to read the result](docs/braid.md) · [Scoring program](demo/market.mjs)
-
-### A separate browser adventure
-
-**Play.** Open the [HTML file](plugins/genesis/skills/genesis/assets/index.html) from a local checkout. It needs no server. Change the outfit before casting a spell. Use the journal to inspect the current beliefs. The next two stories decide whether a rule travels. The browser campaign is scripted and keeps its own local save.
-
-[Play Valley of Echoes locally](plugins/genesis/skills/genesis/assets/index.html) · [Field guide](plugins/genesis/skills/genesis/references/play.md) · [Learning design](docs/game.md) · [Experiments](docs/lab.md) · [Research](docs/research.md) · [One worker or four?](docs/fieldwork.md)
-
-![A sprouting adventurer in a sunset valley beside a quest about a missing key and a three-step empathy skill tree](docs/valley.png)
-
-## Verify the paths
-
-Run `node tests/guards.mjs` to try every move the rules should refuse. Run `node tests/journey.mjs` to exercise a new save, a rejected comparison, transfer between characters, regression and the offline sheet. It also accepts an installed skill directory as its first argument. Run `./genesis proof` to check three harness plans and recover a quest across processes.
-
-The browser adventure's scene and characters are drawn in code. The night sky and the gold engravings in the skill tree were made for Genesis with an image model. License texts for Fraunces, Jersey 10 and Nunito are [with the game's fonts](plugins/genesis/skills/genesis/assets/fonts), and those for Cinzel and Source Sans 3 are [with the skill tree's artwork](lab/tree/art).
-
-Genesis is released under the [MIT license](LICENSE). The fonts keep their own licenses.
+The city is modeled and rendered in Blender by [a script](worlds/city/city.py) that reads the test results, using free scanned materials, trees and sky from [Poly Haven](https://polyhaven.com). The skill tree's night sky and engravings were made with an image model. Genesis is [MIT licensed](LICENSE), and the fonts keep [their](plugins/genesis/skills/genesis/assets/fonts) [own](lab/tree/art) licenses.
