@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
 <title>The wall our tests built</title>
 <style>
   :root { color-scheme: dark; --ink: #f3ead9; --soft: #b9b3a6; --ember: #ffb35c }
@@ -185,6 +186,8 @@ $('rows').innerHTML = attacks.map(a => `<tr><td>${a.line}</td><td>${escape(a.wha
 const still2 = new URLSearchParams(location.search).get('still')
 if (still2 === 'before' || still2 === 'after') { state = still2; raid = 1; document.querySelector('.bar').hidden = document.querySelector('details').hidden = true }
 words(); draw()
+// Tell a page that frames this one how tall it is.
+if (parent !== window) new ResizeObserver(() => parent.postMessage({ type: 'disco-resize', height: Math.max(200, Math.min(900, Math.ceil(document.querySelector('main').offsetHeight))) }, '*')).observe(document.querySelector('main'))
 if (!still && !still2) setInterval(() => { if (!busy && raid === 1) { clock = performance.now(); draw() } }, 90)
 </script>
 </html>
