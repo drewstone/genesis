@@ -7,10 +7,10 @@ function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.im
 // What is real and what is squeezed. The temperatures are the published ones; ten minutes is squeezed into seconds.
 const RULE = {
   air: 24, kill: 45, bees: 50,   // a hornet starts to die at 45 C in the ball's stale air, bees at 50
-  dose: 6,                       // degree-seconds above 44 that finish her
-  power: 5.6, full: 170, cap: 240, pin: 80,
+  dose: 6,                       // how much heat above 44 finishes her
+  power: 8, full: 170, cap: 240, pin: 80, keep: 150, // past this many, a ball holds her with nobody working it
   tau: n => lerp(7, 22, sm(70, 220, n)),   // a bigger ball keeps its heat longer: less skin for its size
-  hold: n => lerp(1.2, 12, sm(70, 220, n))  // and holds together longer when nobody works it
+  hold: n => n > 150 ? 16 : lerp(1.2, 5, sm(70, 150, n))  // and holds together longer when nobody works it
 };
 const IN = 0, WALK = 1, FLY = 2, CLING = 3, FALL = 4, GONE = 5;
 // the three things hornets come to do
@@ -19,7 +19,7 @@ const KIND = { scout: { s: .86, speed: 3.6 }, raider: { s: 1, speed: 3.1 }, butc
 // Places on a hornet for bees to hold, inner layer first.
 const SLOTS = (() => {
   const s = []; for (const [n, a, b, c] of [[62, 1.75, .82, .78], [92, 2.05, 1.32, 1.2], [130, 2.3, 1.8, 1.65]]) {
-    const l = []; for (let i = 0; i < n * 1.35; i++) { const y = 1 - 2 * (i + .5) / (n * 1.35), r = Math.sqrt(1 - y * y), t = i * 2.39996; const p = [y * a - .35, Math.cos(t) * r * b, Math.sin(t) * r * c]; if (p[2] > -.62) l.push([...p, y / a, Math.cos(t) * r / b, Math.sin(t) * r / c]) }
+    const l = []; for (let i = 0; i < n * 1.35; i++) { const y = 1 - 2 * (i + .5) / (n * 1.35), r = Math.sqrt(1 - y * y), t = i * 2.39996; const p = [y * a - .35, Math.cos(t) * r * b, Math.sin(t) * r * c]; if (p[2] > -.62 && !(p[0] > .95 && Math.abs(p[1]) < .8 && p[2] > -.3)) l.push([...p, y / a, Math.cos(t) * r / b, Math.sin(t) * r / c]) }
     const R = rng(n); l.sort(() => R() - .5); s.push(...l)
   } return s
 })();
@@ -43,18 +43,21 @@ function Sim(o) {
 
   // ---- the day's attackers: [seconds, who]
   const DAYS = [null,
-    [[.4, 'raider'], [17, 'scout'], [31, 'raider'], [32.5, 'raider']],
-    [[1.5, 'butcher'], [16, 'raider'], [17.2, 'raider'], [34, 'scout'], [36, 'raider']],
-    [[1.5, 'raider'], [2.8, 'butcher'], [20, 'scout'], [21.2, 'raider'], [22.6, 'raider'], [43, 'butcher'], [44.5, 'raider']],
-    [[1.5, 'raider'], [2.6, 'raider'], [4, 'butcher'], [23, 'scout'], [24.2, 'butcher'], [25.6, 'raider'], [46, 'raider'], [47, 'raider'], [48.2, 'raider'], [50, 'butcher']],
-    [[1.5, 'raider'], [2.4, 'raider'], [3.3, 'raider'], [4.6, 'butcher'], [21, 'scout'], [21.8, 'butcher'], [22.6, 'butcher'], [24, 'raider'], [41, 'raider'], [41.8, 'raider'], [42.6, 'raider'], [43.6, 'raider'], [45, 'butcher'], [46.4, 'butcher']]];
-  function nextDay() { S.day++; S.tDay = 0; S.phase = 'day'; S.phaseT = 0; S.plan = DAYS[Math.min(5, S.day)].map(([t, k]) => ({ t, k, side: R() * TAU })); S.marks.length = 0; S.ev.push({ k: 'day', d: S.day }) }
+    [[.2, 'raider'], [14, 'scout'], [26, 'raider'], [27.4, 'raider']],
+    [[1.5, 'raider'], [3.2, 'raider'], [18, 'butcher'], [34, 'scout'], [36, 'raider']],
+    [[1.5, 'raider'], [3, 'butcher'], [20, 'scout'], [21.6, 'raider'], [40, 'raider'], [41.2, 'raider'], [43.5, 'butcher']],
+    [[1.5, 'raider'], [2.8, 'raider'], [5.5, 'butcher'], [24, 'scout'], [25.4, 'butcher'], [27.6, 'raider'], [47, 'raider'], [48.4, 'raider'], [51.5, 'butcher']],
+    [[1.5, 'raider'], [2.6, 'raider'], [4.2, 'butcher'], [23, 'scout'], [24.2, 'butcher'], [26, 'raider'], [27.4, 'raider'], [48, 'raider'], [49.2, 'raider'], [50.4, 'raider'], [53, 'butcher']]];
+  function nextDay() {
+    S.day++; S.tDay = 0; S.phase = 'day'; S.phaseT = 0; S.plan = DAYS[Math.min(5, S.day)].map(([t, k]) => ({ t, k, side: R() * TAU })); S.marks.length = 0; const p = S.hornets.find(h => h.st == 'pose'); if (p) { p.st = 'walk'; p.t = 0; S.plan.shift(); S.ev.push({ k: 'land', u: p.u, v: p.v, kind: p.kind }) } S.ev.push({ k: 'day', d: S.day }) }
   S.start = () => { if (S.phase == 'wait') nextDay() };
+  // the first one is already here when you arrive, waiting for you to press
+  S.pose = () => { spawn({ k: 'raider', side: 0 }); const h = S.hornets[0]; h.st = 'pose'; h.u = h.tu; h.v = h.tv; h.z = 0; h.wing = 0; S.ev.length = 0 };
 
   function spawn(p) {
-    const s = Math.cos(p.side) >= 0 ? 1 : -1, first = S.day == 1 && S.cooked == 0 && !S.nid, K = KIND[p.k];
-    const tu = first ? clamp(hole.u + 10.5, -S.W + 2.5, S.W - 2.5) : clamp(hole.u + s * (S.W * .5 + R() * S.W * .4), -S.W + 2, S.W - 2), tv = first ? hole.v - 3.5 : clamp(hole.v + (R() - .5) * S.H * 1.5, -S.H + 3, S.H - 3);
-    S.hornets.push({ id: S.nid = (S.nid || 0) + 1, kind: p.k, s: K.s, speed: K.speed * (first ? .55 : 1), pinN: RULE.pin * K.s * K.s, st: 'in', t: 0, u: tu + s * 26, v: tv + 9, z: 26, u0: tu + s * 30, v0: tv + 10 + R() * 6, z0: 30, tu, tv, a: Math.atan2(hole.v - tv, hole.u - tu), T: RULE.air, dose: 0, n: 0, sl: new Int32Array(SLOTS.length).fill(-1), bite: .6, shake: .8, walk: 0, wing: 1, ph: R() * 9, jaw: 0, sh: 0, idle: 9, grub: 0, look: 0, flex: 0, curl: 0, roll: 0, pitch: 0 });
+    const s = Math.cos(p.side) >= 0 ? 1 : -1, first = S.day < 2 && S.cooked == 0 && !S.nid, K = KIND[p.k];
+    const tu = first ? clamp(hole.u - 11, -S.W + 2.2, S.W - 2.5) /* on the sunlit side, where you can see her */ : clamp(hole.u + s * (S.W * .5 + R() * S.W * .4), -S.W + 2, S.W - 2), tv = first ? hole.v - Math.max(3.5, Math.sqrt(Math.max(0, 150 - (tu - hole.u) ** 2))) /* on a narrow screen she lands lower, so the walk is as long */ : clamp(hole.v + (R() - .5) * S.H * 1.5, -S.H + 3, S.H - 3);
+    S.hornets.push({ id: S.nid = (S.nid || 0) + 1, kind: p.k, s: K.s, speed: K.speed * (first ? .55 : 1), pinN: RULE.pin * K.s * K.s, need: RULE.dose * K.s ** 3, st: 'in', t: 0, u: tu + (first ? -1 : s) * 26, v: tv + 9, z: 26, u0: tu + (first ? -1 : s) * 30, v0: tv + 10 + R() * 6, z0: 30, tu, tv, a: Math.atan2(hole.v - tv, hole.u - tu), T: RULE.air, dose: 0, n: 0, sl: new Int32Array(SLOTS.length).fill(-1), bite: .6, shake: .8, walk: 0, wing: 1, ph: R() * 9, jaw: 0, sh: 0, idle: 9, grub: 0, look: 0, flex: 0, curl: 0, roll: 0, pitch: 0 });
     S.ev.push({ k: 'come', u: tu, v: tv, kind: p.k })
   }
 
@@ -68,7 +71,7 @@ function Sim(o) {
   // let go of her; bees that worked in the heat are spent for a while
   function free(i, h, a, r, sp, die, how) { drop(i); if (R() < die) { kill(i, S.u[i], S.v[i], how); return } fly(i, h.u + Math.cos(a) * r, h.v + Math.sin(a) * r, 1.2 + R() * 3, sp); S.ex[i] = 0; if (h.T > 34) { S.tire[i] = 5 + R() * 4; S.vet[i] = Math.min(1, S.vet[i] + .34) } }
   function burst(h, sp, die) { for (let k = 0; k < h.sl.length; k++) { const i = h.sl[k]; if (i >= 0) free(i, h, Math.atan2(S.v[i] - h.v, S.u[i] - h.u) + (R() - .5) * .7, 3 + R() * sp, 16 + R() * 16, die, 'thrown') } h.n = 0 }
-  const landed = h => h.st == 'walk' || h.st == 'mark';
+  const landed = h => h.st == 'walk' || h.st == 'mark' || h.st == 'pose';
 
   // ---- hands: where, how fast, how long held still, and how hard it is rubbing
   function hands(dt) {
@@ -76,7 +79,8 @@ function Sim(o) {
       f.id = id + 1; if (!f.tr) f.tr = []; const L = f.tr.length, sp = L ? Math.hypot(f.u - f.tr[L - 3], f.v - f.tr[L - 2]) / dt : 0; f.sp = lerp(f.sp || 0, sp, 1 - Math.exp(-dt * 14)); f.tr.push(f.u, f.v, dt); while (f.tr.length > 48) f.tr.splice(0, 3);
       let path = 0, T = 0, k = f.tr.length - 3; for (; k >= 3 && T < .24; k -= 3) { path += Math.hypot(f.tr[k] - f.tr[k - 3], f.tr[k + 1] - f.tr[k - 2]); T += f.tr[k + 2] } k = Math.max(0, k);
       const net = Math.hypot(f.u - f.tr[k], f.v - f.tr[k + 1]), r = f.on && T > .05 ? clamp((path - net) / T / 34, 0, 1.15) : 0; f.rub = lerp(f.rub || 0, r, 1 - Math.exp(-dt * 9)); best = Math.max(best, f.rub);
-      f.work = S.hornets.find(h => landed(h) && h.n > h.pinN * .5 && Math.hypot(f.u - h.u, f.v - h.v) < 4.8) || null;
+      // a ball stays in your hand while you are near it, so a thumb can rub beside it and still see it
+      const d = h => Math.hypot(f.u - h.u, f.v - h.v), was = f.work; f.work = S.hornets.filter(h => landed(h) && h.n > h.pinN * .5 && d(h) < 5).sort((a, b) => d(a) - d(b))[0] || (was && f.on && landed(was) && was.n > was.pinN * .35 && d(was) < 9 ? was : null);
       if (f.on) { f.hold = (f.hold || 0) + dt; f.off = 0; if (!f.work) f.scent = f.sp < 16 ? Math.min(4, (f.scent || 0) + dt) : Math.max(.15, f.scent - dt * 1.2) } else { f.hold = 0; f.off = (f.off || 0) + dt; f.scent = 0; if (f.off > .7) for (let i = 0; i < N; i++) if (S.own[i] == f.id) S.own[i] = 0 }
       f.reach = f.on ? (f.work ? 2.2 : 2.6 + 3.1 * Math.pow(f.scent, .8)) : 3.2; f.n = 0
     }); for (let i = 0; i < N; i++) if (S.own[i] && S.fingers[S.own[i] - 1]) S.fingers[S.own[i] - 1].n++; S.rub = best
@@ -85,6 +89,7 @@ function Sim(o) {
   // ---- hornets
   function hornet(h, dt) {
     h.t += dt; h.ph += dt * (h.st == 'walk' ? 9 : 3) * (h.walk + .1); h.jaw = Math.max(0, h.jaw - dt * 5);
+    if (h.st == 'pose') { h.jaw = Math.pow(Math.max(0, Math.sin(h.t * 1.1)), 6) * (.6 + .4 * Math.sin(h.t * 19)); h.look = 1; h.walk = .12; h.flex = .1 * Math.sin(h.t * 2.1); return }
     if (h.st == 'dead') { h.v += h.vy * dt; h.vy -= 60 * dt; h.z += 7 * dt; h.u += h.vx * dt; h.roll += h.vr * dt; h.pitch += h.vr * .6 * dt; h.curl = Math.min(1, h.curl + dt * 3); h.T = lerp(h.T, 24, dt * .4); if (h.t > 2.2) h.gone = 1; return }
     if (h.st == 'in') {
       const k = Math.min(1, h.t / 1.5), e = 1 - Math.pow(1 - k, 2.2); h.u = lerp(h.u0, h.tu, e); h.v = lerp(h.v0, h.tv, e) + Math.sin(h.t * 9) * .5 * (1 - k); h.z = lerp(h.z0, 0, Math.pow(e, 1.15)) + (k > .8 ? 0 : 1); h.wing = 1; h.pitch = -.5 * (1 - k); h.walk = 0;
@@ -92,32 +97,37 @@ function Sim(o) {
     }
     if (h.st == 'leave') {
       h.wing = Math.min(1, h.wing + dt * 5); const s = h.u >= hole.u ? 1 : -1; h.a += wrap((s > 0 ? .5 : Math.PI - .5) - h.a) * dt * 4; const k = Math.max(0, h.t - .35); h.u += s * k * 26 * dt; h.v += k * 14 * dt; h.z += k * 34 * dt; h.pitch = -.35 * Math.min(1, k * 3);
-      if (h.t > 2.2) { h.gone = 1; if (h.marked) { S.ev.push({ k: 'told' }); for (let j = 0; j < 3; j++) S.plan.push({ t: S.tDay + 6 + j * 1.1, k: j < 2 ? 'raider' : 'butcher', side: R() * TAU }) } else S.plan.push({ t: S.tDay + 8, k: 'raider', side: R() * TAU }) } return
+      if (h.t > 2.2) { h.gone = 1; if (h.marked) { S.ev.push({ k: 'told' }); for (let j = 0; j < (S.day > 1 ? 3 : 1); j++) S.plan.push({ t: S.tDay + 6 + j * 1.1, k: j < 2 ? 'raider' : 'butcher', side: R() * TAU }) } else S.plan.push({ t: S.tDay + (S.day > 1 ? 8 : 15), k: 'raider', side: R() * TAU }) } return
     }
     if (h.st == 'inside') { h.z = -3; if (h.t > 3) { if (S.grubs > 0) { S.grubs--; h.grub = 1; S.why.robbed++; if (S.fingers.some(f => f.on && f.work)) S.why.robbedBusy++; S.ev.push({ k: 'grub', u: hole.u, v: hole.v }) } h.st = 'leave'; h.t = 0; h.z = 0; h.a = Math.PI / 2; h.u = hole.u + (R() < .5 ? -1 : 1) * hole.a } return }
 
     // on the bark, with whoever is holding her
     const pin = clamp(h.n / h.pinN, 0, 1), heat = clamp((h.T - 38) / 8, 0, 1); h.pin = pin; h.wing = Math.max(h.n && pin < 1 ? .5 : 0, h.wing - dt * 3);
-    let rub = 0; for (const f of S.fingers) if (f.on && Math.hypot(f.u - h.u, f.v - h.v) < 4.8) rub = Math.max(rub, f.rub); h.sh += ((h.n > 20 ? rub : 0) - h.sh) * (1 - Math.exp(-dt * 5)); h.idle = rub > .25 || h.n < 5 ? 0 : h.idle + dt;
+    let rub = 0; for (const f of S.fingers) if (f.on && f.work == h) rub = Math.max(rub, f.rub); h.sh += ((h.n > 20 ? rub : 0) - h.sh) * (1 - Math.exp(-dt * 5)); h.idle = rub > .25 || h.n < 5 ? 0 : h.idle + dt;
     h.T += (RULE.power * h.sh * Math.pow(h.n / RULE.full, .6) / h.s - (h.T - RULE.air) / RULE.tau(h.n)) * dt; h.T = Math.max(RULE.air, h.T);
-    if (h.T >= RULE.kill && h.n > 12) h.dose += dt * (h.T - 44); h.flex = pin * (1 - h.dose / RULE.dose) * Math.sin(h.t * 13) * (.3 + heat * .5);
-    if (h.dose >= RULE.dose) { S.cooked++; S.ev.push({ k: 'cooked', u: h.u, v: h.v, T: h.T, n: h.n, kind: h.kind }); h.st = 'dead'; h.t = 0; h.vx = (R() - .5) * 8; h.vy = 7; h.vr = (R() < .5 ? -1 : 1) * (2 + R() * 3); burst(h, 6, 0); return }
-    if (h.T > RULE.bees) { const p = dt * .3 * (h.T - RULE.bees + .5); for (let k = 0; k < h.sl.length; k++) if (h.sl[k] >= 0 && R() < p) { const i = h.sl[k]; kill(i, S.u[i], S.v[i], 'heat') } }
+    if (h.T >= RULE.kill && h.n > 12) h.dose += dt * Math.pow(h.T - 44, 1.3); /* hotter kills her faster, and past 50 it kills them too: that is the gamble */ h.flex = pin * (1 - h.dose / h.need) * Math.sin(h.t * 13) * (.3 + heat * .5);
+    if (h.dose >= h.need) { S.cooked++; S.ev.push({ k: 'cooked', u: h.u, v: h.v, T: h.T, n: h.n, kind: h.kind }); h.st = 'dead'; h.t = 0; h.vx = (R() - .5) * 8; h.vy = 7; h.vr = (R() < .5 ? -1 : 1) * (2 + R() * 3); burst(h, 6, 0); return }
+    if (h.T > RULE.bees) { const p = dt * .24 * (h.T - RULE.bees + .4); for (let k = 0; k < h.sl.length; k++) if (h.sl[k] >= 0 && R() < p) { const i = h.sl[k]; kill(i, S.u[i], S.v[i], 'heat') } }
+    // held, she still fights: the whole ball lurches, less and less as she weakens
+    h.hv = Math.max(0, (h.hv || 0) - dt * 3.2); if (pin >= 1) { h.next = (h.next === undefined ? .5 : h.next) - dt; if (h.next < 0) { const w = 1 - h.dose / h.need; h.next = .7 + R() * 1.1 + (1 - w); h.hv = w; h.ha = R() * TAU; S.ev.push({ k: 'heave', u: h.u, v: h.v, w }); for (let k = h.sl.length - 1, m = h.n > RULE.keep && h.idle > .4 ? 0 : 1 + w * 3 | 0; k >= 0 && m > 0; k--) if (h.sl[k] >= 0 && h.n > h.pinN + 6) { m--; free(h.sl[k], h, h.ha + (R() - .5), 4 + R() * 3, 22, .1, 'thrown') } } if (h.hv > 0) { h.u = clamp(h.u + Math.cos(h.ha) * h.hv * 3 * dt, -S.W + 1, S.W - 1); h.v = clamp(h.v + Math.sin(h.ha) * h.hv * 3 * dt, -S.H + 1, S.H - 1) } }
     // too few bees, and she throws them off
     h.shake -= dt; if (h.n && h.n < h.pinN * .8 && h.shake < 0) { h.shake = .6; for (let k = 0; k < h.sl.length; k++) { const i = h.sl[k]; if (i >= 0 && S.t[i] >= S.T[i] && R() < .6) free(i, h, R() * TAU, 6, 30, .25, 'thrown') } S.ev.push({ k: 'shake', u: h.u, v: h.v }) }
     // nobody working it: a small ball comes apart soon, a big one hangs on
     if (h.idle > RULE.hold(h.n)) for (let k = h.sl.length - 1; k >= 0; k--) { const i = h.sl[k]; if (i >= 0 && R() < dt * .4) free(i, h, Math.atan2(S.v[i] - h.v, S.u[i] - h.u), 3 + R() * 3, 14, 0, 'thrown') }
+    // a hunting hornet stops to butcher what she catches; in the slaughter they do not bother
+    if (h.id == 1 && !h.bait && h.t > .3) { h.bait = 1; let b = -1, bd = 12; const mx = h.u + Math.cos(h.a) * 2.3, my = h.v + Math.sin(h.a) * 2.3; for (let i = 0; i < N; i++) if (S.st[i] == WALK && !S.own[i]) { const d = Math.hypot(S.u[i] - mx, S.v[i] - my); if (d < bd) { bd = d; b = i } } if (b >= 0) { fly(b, mx, my, .8, 20); h.bite = S.T[b] - .02 } } // the first bee that dares
+    if (h.prey > 0) { h.prey -= dt; h.jaw = .5 + .5 * Math.sin(h.t * 26); h.walk = 0; if (pin > .3) h.prey = 0; else if (h.st == 'walk') return }
     // where she wants to go
     let bx = 0, by = 0, bn = 0; const see = h.kind == 'butcher' ? 13 : 6; for (let i = (S.time * 60 | 0) % 3; i < N; i += 3) if (S.st[i] == WALK && (S.own[i] || h.kind == 'butcher')) { const dx = S.u[i] - h.u, dy = S.v[i] - h.v, d = Math.hypot(dx, dy); if (d < see) { const w = (S.own[i] ? 2 : 1) / (1 + d * .25); bx += dx / (d + .01) * w; by += dy / (d + .01) * w; bn += w } }
     const dx = hole.u - h.u, dy = hole.v - h.v, dh = Math.hypot(dx / hole.a, dy / hole.b), face = bn > 3; let want = Math.atan2(dy, dx); if (face) want = Math.atan2(by, bx); h.look = face ? 1 : Math.max(0, h.look - dt * 2);
     if (h.st == 'mark') { h.flex = .55 + Math.sin(h.t * 16) * .25; h.walk = 0; if (pin > .5) { h.st = 'walk'; h.t = 0 } else if (h.t > 3.6) { h.marked = 1; S.marks.push({ u: h.u - Math.cos(h.a) * 1.6, v: h.v - Math.sin(h.a) * 1.6, t: S.time }); S.ev.push({ k: 'mark', u: h.u, v: h.v }); h.st = 'leave'; h.t = 0; if (h.n) burst(h, 5, .1) } }
     else {
       h.a = wrap(h.a + clamp(wrap(want - h.a), -1, 1) * 2 * dt * (1 - pin * .97)); const go = (h.kind == 'butcher' ? 1 : face ? .35 : 1) * (1 - pin) * (Math.sin(h.t * 1.7 + h.id) > -.7 ? 1 : 0); h.walk = lerp(h.walk, go, dt * 8);
-      if (pin < 1) { h.u = clamp(h.u + Math.cos(h.a) * h.speed * go * dt, -S.W + 1, S.W - 1); h.v = clamp(h.v + Math.sin(h.a) * h.speed * go * dt, -S.H + 1, S.H - 1) } else h.walk = .8 * (1 - h.dose / RULE.dose);
+      if (pin < 1) { h.u = clamp(h.u + Math.cos(h.a) * h.speed * go * dt, -S.W + 1, S.W - 1); h.v = clamp(h.v + Math.sin(h.a) * h.speed * go * dt, -S.H + 1, S.H - 1) } else h.walk = .8 * (1 - h.dose / h.need);
       if (h.kind == 'scout' && dh < 2.6 && pin < .5) { h.st = 'mark'; h.t = 0; S.ev.push({ k: 'marking', u: h.u, v: h.v }) } if (h.kind == 'raider' && dh < 1.15 && pin < .6) { if (h.n) burst(h, 5, .1); h.st = 'inside'; h.t = 0; S.ev.push({ k: 'enter', u: h.u, v: h.v }) }
     }
     // jaws: whoever is in front of her face
-    h.bite -= dt; if (h.bite < 0) { const mx = h.u + Math.cos(h.a) * 2.3 * h.s, my = h.v + Math.sin(h.a) * 2.3 * h.s; let b = -1, bd = 1.5 * h.s; for (let i = 0; i < N; i++) if (S.st[i] == WALK) { const d = Math.hypot(S.u[i] - mx, S.v[i] - my); if (d < bd) { bd = d; b = i } } if (b < 0 && pin > .3 && R() < .35) for (let k = 0; k < 20; k++) if (h.sl[k] >= 0 && SLOTS[k][0] > .6) { b = h.sl[k]; break } if (b >= 0) { kill(b, mx, my, 'jaws'); h.jaw = 1; h.bite = (h.kind == 'butcher' ? .3 : .5) + pin * 1.6 } else h.bite = .05 }
+    h.bite -= dt; if (h.bite < 0) { const mx = h.u + Math.cos(h.a) * 2.3 * h.s, my = h.v + Math.sin(h.a) * 2.3 * h.s; let b = -1, bd = 1.5 * h.s; for (let i = 0; i < N; i++) if (S.st[i] == WALK) { const d = Math.hypot(S.u[i] - mx, S.v[i] - my); if (d < bd) { bd = d; b = i } } if (b < 0 && pin > .3 && R() < .35) for (let k = 0; k < 20; k++) if (h.sl[k] >= 0 && SLOTS[k][0] > .6) { b = h.sl[k]; break } if (b >= 0) { kill(b, mx, my, 'jaws'); h.jaw = 1; h.bite = (h.kind == 'butcher' ? .3 : .5) + pin * 1.6; if (h.kind == 'raider' && pin < .1 && !(h.fed > S.time)) { h.prey = h.id == 1 ? 1.5 : 1; h.fed = S.time + 5; S.st[b] = GONE; S.ev.push({ k: 'catch', u: mx, v: my }) } } else h.bite = .05 }
   }
 
   // ---- bees
@@ -135,7 +145,7 @@ function Sim(o) {
       for (let gy = cy - 1; gy <= cy + 1; gy++) for (let gx = cx - 1; gx <= cx + 1; gx++) { const c = gy * gw + gx; if (c < 0 || c >= gw * gh) continue; for (let q = head[c]; q < head[c + 1] && n < 26; q++) { const j = item[q]; if (j == i) continue; const dx = u - S.u[j], dy = v - S.v[j], d2 = dx * dx + dy * dy; if (d2 > 1.21) continue; const d = Math.sqrt(d2) + 1e-3; n++; if (S.own[j]) kin = S.own[j]; if (d < .55 && j < i) below++; if (d < .62) { const k = (.62 - d) * 95; fx += dx / d * k; fy += dy / d * k } } }
       // joining: the hand's scent, or a neighbour that already smells of it
       let near = null, nd = 1e9; for (const q of F) if (q.on || q.hover) { const d = Math.hypot(q.u - u, q.v - v); if (d < nd) { nd = d; near = q } }
-      if (!own && !tired && near && near.on) { if (nd < near.reach && R() < dt * 9 * (1 + S.vet[i])) own = near.id; else if (kin && nd < near.reach * 1.35 && R() < dt * 2.5) own = kin; S.own[i] = own }
+      if (!own && !tired && near && near.on && near.n < 40 + 85 * (near.scent || 0)) { /* the longer you hold still, the more will come */ if (nd < near.reach && R() < dt * 9 * (1 + S.vet[i])) own = near.id; else if (kin && nd < near.reach * 1.35 && R() < dt * 2.5) own = kin; S.own[i] = own; if (own) near.n++ }
       const f = own ? F[own - 1] : null, fd = f ? Math.hypot(f.u - u, f.v - v) : 1e9; ex += ((f ? 1 : near && !near.on && nd < near.reach && !tired ? .3 : 0) - ex) * Math.min(1, dt * (f ? 7 : 1.6));
       const lay = Math.min(5, below) * .36; S.lay[i] += (lay - S.lay[i]) * Math.min(1, dt * 7); S.z[i] = S.lay[i];
       let sp = 0, ta = S.a[i]; if (f) {
@@ -152,20 +162,20 @@ function Sim(o) {
       S.u[i] = clamp(u + S.vu[i] * dt, -S.W, S.W); S.v[i] = clamp(v + S.vv[i] * dt, -S.H, S.H); S.w[i] = Math.min(1, m / 5); S.ph[i] += dt * Math.min(26, 3 * m); S.wing[i] = Math.max(ex > .7 ? .25 : 0, S.wing[i] - dt * 5); S.ex[i] = ex
     } S.out = out;
     // the nest answers the hand too: the longer it holds still, the more come out to it
-    S.target = N * (S.phase == 'wait' ? .3 : .42); const f = F.find(f => f.on && !f.work && f.scent > .25 && f.sp < 16 && Math.hypot(f.u - hole.u, f.v - hole.v) < 17); S.pour = (S.pour || 0) + (f ? 125 : out < S.target ? 50 : 0) * dt; let need = S.pour | 0; S.pour -= need;
+    S.target = N * (S.phase == 'wait' ? .3 : .42); const f = F.find(f => f.on && !f.work && f.scent > .25 && f.sp < 16 && f.n < 40 + 85 * f.scent && Math.hypot(f.u - hole.u, f.v - hole.v) < 17); S.pour = (S.pour || 0) + (f ? 125 : out < S.target ? 50 : 0) * dt; let need = S.pour | 0; S.pour -= need;
     for (let k = 0; k < N && need > 0; k++) { S.scan = ((S.scan || 0) + 1) % N; const i = S.scan; if (S.st[i] != IN || S.tire[i] > 0) continue; need--; const a = R() * TAU; S.u[i] = hole.u + Math.cos(a) * hole.a * .6; S.v[i] = hole.v + Math.sin(a) * hole.b * .7; S.z[i] = -1.5; S.st[i] = WALK; S.own[i] = f ? f.id : 0; S.ex[i] = f ? .8 : 0; if (f) { const r = Math.sqrt(R()) * 2.2, t = R() * TAU; fly(i, f.u + Math.cos(t) * r, f.v + Math.sin(t) * r, 1.5 + R() * 3, 34 + R() * 20) } else fly(i, hole.u + Math.cos(a) * hole.a * 1.5, hole.v + Math.sin(a) * hole.b * 1.3, .2, 5) }
   }
 
   // bees holding a hornet: follow their place on her
   function ball(h, dt) {
-    if (!h.n) return; const c = Math.cos(h.a), s = Math.sin(h.a), g = clamp((h.T - 30) / 17, 0, 1.25), round = clamp(h.n / 150, 0, 1), sh = h.sh * .16 + .02;
-    for (let k = 0; k < h.sl.length; k++) { const i = h.sl[k]; if (i < 0) continue; const q = SLOTS[k], e = clamp(S.t[i] / S.T[i], 0, 1), j = S.time * 40 + S.sd[i] * 99; const x = (q[0] * (1 - round * .22) - .1) * h.s + Math.sin(j) * sh, y = q[1] * (1 + round * .12) * h.s + Math.sin(j * 1.31) * sh, z = q[2] * h.s + .65 * h.s + Math.sin(j * .77) * sh * .7; const u = h.u + x * c - y * s, v = h.v + x * s + y * c; S.u[i] = lerp(S.u0[i], u, e); S.v[i] = lerp(S.v0[i], v, e); S.z[i] = lerp(S.z0[i], z, e) + 2.8 * e * (1 - e); if (e < 1) S.wing[i] = 1; S.hot[i] += (g * (.55 + .45 * S.sd[i]) - S.hot[i]) * Math.min(1, dt * 3); S.ph[i] += dt * 8 }
+    if (!h.n) return; const c = Math.cos(h.a), s = Math.sin(h.a), g = clamp((h.T - 30) / 17, 0, 1.25), round = clamp(h.n / 150, 0, 1), sh = h.sh * .16 + .02, sw = 1 + .26 * Math.sin(Math.PI * Math.min(1, h.hv || 0));
+    for (let k = 0; k < h.sl.length; k++) { const i = h.sl[k]; if (i < 0) continue; const q = SLOTS[k], e = clamp(S.t[i] / S.T[i], 0, 1), j = S.time * 40 + S.sd[i] * 99; const x = (q[0] * (1 - round * .22) * sw - .1) * h.s + Math.sin(j) * sh, y = q[1] * (1 + round * .12) * sw * h.s + Math.sin(j * 1.31) * sh, z = q[2] * h.s * sw + .65 * h.s + Math.sin(j * .77) * sh * .7; const u = h.u + x * c - y * s, v = h.v + x * s + y * c; S.u[i] = lerp(S.u0[i], u, e); S.v[i] = lerp(S.v0[i], v, e); S.z[i] = lerp(S.z0[i], z, e) + 2.8 * e * (1 - e); if (e < 1) S.wing[i] = 1; S.hot[i] += (g * (.55 + .45 * S.sd[i]) - S.hot[i]) * Math.min(1, dt * 3); S.ph[i] += dt * 8 }
   }
 
   S.step = dt => {
     S.time += dt; hands(dt); if (S.phase == 'day') {
       S.tDay += dt; for (let k = S.plan.length - 1; k >= 0; k--) if (S.plan[k].t <= S.tDay && S.hornets.length < 10) { spawn(S.plan[k]); S.plan.splice(k, 1) }
-      if (!S.plan.length && !S.hornets.length) { S.phase = 'dusk'; S.phaseT = 0; S.ev.push({ k: 'dusk', d: S.day }) } else if (S.plan.length && !S.hornets.length && S.day > 1) S.tDay = Math.max(S.tDay, Math.min(...S.plan.map(p => p.t)) - 5); // a quick finish earns a short breath, not a wait
+      if (!S.plan.length && !S.hornets.length) { S.phase = 'dusk'; S.phaseT = 0; S.ev.push({ k: 'dusk', d: S.day }) } else if (S.plan.length && !S.hornets.length) S.tDay = Math.max(S.tDay, Math.min(...S.plan.map(p => p.t)) - 1.4); // a quick finish earns a short breath, not a wait
       if (S.grubs <= 0 || S.alive < N * .1) { S.phase = 'lost'; S.phaseT = 0; S.ev.push({ k: 'lost' }) }
     } else { S.phaseT += dt; if (S.phase == 'dusk' && S.phaseT > 4) { if (S.day >= 5) { S.phase = 'won'; S.phaseT = 0; S.ev.push({ k: 'won' }) } else { let born = Math.round(N * .13); for (let i = 0; i < N && born; i++) if (S.st[i] == GONE) { S.st[i] = IN; S.vet[i] = S.hot[i] = S.tire[i] = 0; S.alive++; born-- } nextDay() } } }
     for (const h of S.hornets) hornet(h, dt); bees(dt); for (const h of S.hornets) ball(h, dt); S.hornets = S.hornets.filter(h => { if (h.gone && h.n) burst(h, 3, 0); return !h.gone })

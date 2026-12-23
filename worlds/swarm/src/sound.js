@@ -5,18 +5,26 @@ Sound.sample = S => ({
   h: S.hornets.filter(h => h.st != 'dead' && h.st != 'inside').map(h => ({ i: h.id, x: +clamp(h.u / S.W, -1, 1).toFixed(2), z: +h.z.toFixed(1), w: +h.wing.toFixed(2), s: h.s, n: h.n, g: h.n >= h.pinN ? +(1 - h.idle / RULE.hold(h.n)).toFixed(2) : -1, st: h.st })),
   k: (h => h ? { x: +clamp(h.u / S.W, -1, 1).toFixed(2), T: +h.T.toFixed(1), sh: +h.sh.toFixed(2), n: h.n } : null)(S.fingers.map(f => f.on && f.work).find(Boolean) || null)
 });
+// the slow parts, made once while the page loads: noise, the echo of the wood, plucked strings and the decoded hive
+Sound.SC = [146.83, 155.56, 196, 220, 233.08, 293.66, 311.13, 392];
+Sound.make = () => {
+  if (Sound.bank) return Sound.bank; const sr = 44100, R = rng(3), O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c0 = new O(1, 1, sr), buf = (s, f) => { const b = c0.createBuffer(1, Math.ceil(s * sr), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i / sr, i); return b }; const noise = buf(2, () => R() * 2 - 1);
+  // a wood in still air: short, dark, wide
+  const ir = c0.createBuffer(2, sr * 1.7, sr); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / sr, a = Math.exp(-t * 4.2) * (t < .012 ? t / .012 : 1), k = .55 * Math.exp(-t * 3) + .05; l += ((R() * 2 - 1) - l) * k; d[i] = l * a * 1.6 } }
+  const strings = {}, string = f => { const key = Math.round(f); if (!strings[key]) { const n = Math.round(sr / f), l = new Float32Array(n); let p = 0; for (let i = 0; i < n; i++) { p += ((R() * 2 - 1) - p) * .62; l[i] = p } let k = 0, q = 0; strings[key] = buf(1.9, () => { const a = l[k], b = l[(k + 1) % n]; l[k] = (a * .52 + b * .48) * .9965; k = (k + 1) % n; q += (a - q) * .8; return q }) } return strings[key] }; for (const f of Sound.SC) { string(f); string(f / 2) } string(440); string(370);
+  const hive = (async () => { if (!HIVE) return null; const s = atob(HIVE), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return new Promise((ok, no) => { const q = c0.decodeAudioData(a.buffer, ok, no); if (q && q.catch) q.catch(no) }) })().catch(() => null);
+  return Sound.bank = { noise, ir, string, hive }
+};
 function Sound(given) {
-  const ctx = given || new (window.AudioContext || window.webkitAudioContext)(), live = !given, R = rng(3), sr = ctx.sampleRate; let clock = 0; const now = () => live ? ctx.currentTime : clock;
+  const ctx = given || new (window.AudioContext || window.webkitAudioContext)(), live = !given, R = rng(3), bank = Sound.make(), noise = bank.noise; let clock = 0; const now = () => live ? ctx.currentTime : clock;
   const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g }, F = (type, f, q, to) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .7; if (to) b.connect(to); return b }, P = (x, to) => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1); if (p.pan) p.pan.value = x || 0; p.connect(to); return p }, O = (type, f, to) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(); return o };
   const set = (p, v, k = .06) => p.setTargetAtTime(v, now(), k);
-  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -13; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .18; const out = G(.85, ctx.destination); lim.connect(out); const bus = G(1, lim);
-  const buf = (s, f) => { const b = ctx.createBuffer(1, Math.ceil(s * sr), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i / sr, i); return b }; const noise = buf(2, () => R() * 2 - 1);
-  // a wood in still air: short, dark, wide
-  const ir = ctx.createBuffer(2, sr * 1.7, sr); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / sr, a = Math.exp(-t * 4.2) * (t < .012 ? t / .012 : 1), k = .55 * Math.exp(-t * 3) + .05; l += ((R() * 2 - 1) - l) * k; d[i] = l * a * 1.6 } } const wet = ctx.createConvolver(); wet.buffer = ir; wet.connect(G(.55, bus)); const send = G(1, wet);
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -13; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .18; const soft = ctx.createWaveShaper(); soft.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1; return .94 * Math.tanh(x * 1.25) }); soft.connect(ctx.destination); const out = G(.62, soft); lim.connect(out); const bus = G(1, lim); // nothing leaves here louder than full scale
+  const wet = ctx.createConvolver(); wet.buffer = bank.ir; wet.connect(G(.55, bus)); const send = G(1, wet);
 
   // ---- the hive
   const hiveF = F('lowpass', 900, .5, bus), hiveA = G(0, hiveF), hiveB = G(0, F('highpass', 260, .5, hiveF)); const hs = G(0, bus), hiss = F('bandpass', 5200, .9, hs); { const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true; n.connect(hiss); n.start() } const trem = O('sine', 7.5, G(0, hs.gain));
-  const ready = (async () => { if (!HIVE) return; const s = atob(HIVE), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); const b = await new Promise((ok, no) => { const q = ctx.decodeAudioData(a.buffer, ok, no); if (q && q.catch) q.catch(no) }); for (const [g, r, o] of [[hiveA, 1, 0], [hiveB, 1.34, 3.1], [hiveB, 1.27, 6.4]]) { const n = ctx.createBufferSource(); n.buffer = b; n.loop = true; n.loopStart = .3; n.loopEnd = Math.min(b.duration - .05, 10.3); n.playbackRate.value = r; n.connect(g); n.start(0, .3 + o) } })().catch(() => { });
+  const ready = (async () => { const b = await bank.hive; if (!b) return; for (const [g, r, o] of [[hiveA, 1, 0], [hiveB, 1.34, 3.1], [hiveB, 1.27, 6.4]]) { const n = ctx.createBufferSource(); n.buffer = b; n.loop = true; n.loopStart = .3; n.loopEnd = Math.min(b.duration - .05, 10.3); n.playbackRate.value = r; n.connect(g); n.start(0, .3 + o) } })().catch(() => { });
 
   // ---- hornets: a slow heavy wingbeat, five of them at most
   const V = []; for (let i = 0; i < 5; i++) { const p = P(0, bus), g = G(0, p), f = F('lowpass', 700, 2.5, g), d = G(1, f); g.connect(G(.25, send)); const a = O('sawtooth', 100, d), b = O('sawtooth', 101.3, d), c = O('square', 50, G(.35, d)), am = O('sine', 23, G(.35, d.gain)); V.push({ p, g, f, a, b, c, am, id: 0 }) }
@@ -30,10 +38,10 @@ function Sound(given) {
   const drum = (v, f = 58, x = 0, t = now()) => { tone('sine', f * 2.3, f, .5 + v * .35, v, x, .5, t, .002); tone('triangle', f * 4.1, f * 1.6, .09, v * .35, x, .3, t, .001); burst('lowpass', 900, .7, .06, v * .5, x, .4, t, .001) };
   const wood = (v, f, x, t = now()) => { tone('sine', f, f * .97, .07, v, x, .3, t, .001); tone('sine', f * 2.7, f * 2.6, .03, v * .4, x, .2, t, .001) };
   const bell = (f, v, d, t = now()) => { for (const [k, a, q] of [[.5, .5, 1.3], [1, 1, 1], [1.19, .55, .7], [1.71, .4, .55], [2, .5, .6], [2.74, .3, .4], [3.76, .2, .25]]) tone('sine', f * k, f * k * .998, d * q, v * a, (k % .3) - .15, .7, t, .004) };
-  const strings = {}; const pluck = (f, v, x = 0, t = now()) => { const key = Math.round(f); if (!strings[key]) { const n = Math.round(sr / f), l = new Float32Array(n); let p = 0; for (let i = 0; i < n; i++) { p += ((R() * 2 - 1) - p) * .62; l[i] = p } let k = 0, q = 0; strings[key] = buf(1.9, () => { const a = l[k], b = l[(k + 1) % n]; l[k] = (a * .52 + b * .48) * .9965; k = (k + 1) % n; q += (a - q) * .8; return q }) } const s = ctx.createBufferSource(), g = G(v, P(x, bus)); g.connect(G(.7, send)); s.buffer = strings[key]; s.connect(g); s.start(t) };
+  const pluck = (f, v, x = 0, t = now()) => { const s = ctx.createBufferSource(), g = G(v, P(x, bus)); g.connect(G(.7, send)); s.buffer = bank.string(f); s.connect(g); s.start(t) };
 
   // ---- the drum that follows the danger, and a few plucked notes over it
-  const SC = [146.83, 155.56, 196, 220, 233.08, 293.66, 311.13, 392]; let beat = 0, nb = .6, last = 0, tick = 0, snaps = 0, line = 3; function music(m) {
+  const SC = Sound.SC; let beat = 0, nb = .6, last = 0, tick = 0, snaps = 0, line = 3; function music(m) {
     const T = now(), loose = m.h.filter(h => h.st != 'leave' && h.g < 0).length, threat = m.h.length, spb = 60 / (threat > 2 ? 112 : threat ? 100 : 84) / 2; while (nb < T + .12) {
       const t = Math.max(T, nb), b = beat % 16; if (m.p == 'day' && threat) { if (b == 0) drum(.62, 52, -.1, t); if (b == 10 || (threat > 1 && b == 6)) drum(.4, 60, .12, t); if (threat > 2 && b % 2 == 1 && R() < .6) drum(.16, 92, .3, t); if (loose > 1 && b % 4 == 2) drum(.24, 78, -.3, t); if ((b == 4 || b == 13) && R() < .55) { line = clamp(line + (R() * 5 | 0) - 2, 0, 7); pluck(SC[line], .3, R() - .5, t); if (R() < .3) pluck(SC[clamp(line + 2, 0, 7)], .18, R() - .5, t + spb * .5) } }
       else if (m.p == 'day' || m.p == 'wait' || m.p == 'dusk') { if ((b == 0 || b == 9) && R() < .5) { line = clamp(line + (R() * 3 | 0) - 1, 0, 7); pluck(SC[line] * (R() < .3 ? .5 : 1), .24, R() - .5, t) } } beat++; nb = t + spb
@@ -47,6 +55,10 @@ function Sound(given) {
         case 'cook': if (t - last > .05) { last = t; burst('bandpass', 5600, 1.4, .07, .22, u, .1) } break;
         case 'come': tone('sawtooth', 62, 96, 1.3, .1, u, .6, t, .7); break;
         case 'land': drum(.5, 44, u); burst('bandpass', 700, 1, .16, .35, u, .3); wood(.2, 340, u, t + .05); break;
+        // her struggle inside the ball: a low muffled kick and a rattle of legs
+        case 'heave': tone('sine', 96, 47, .22, .3 + e.w * .3, u, .3, t, .003); burst('lowpass', 420, 1, .16, .3 + e.w * .25, u, .2, t, .004, 130); for (let i = 0; i < 4; i++) burst('bandpass', 2600 + R() * 1800, 4, .02, .09 * e.w, u, .1, t + .03 + i * .028 + R() * .01); break;
+        // jaws at work on a caught bee
+        case 'catch': for (let i = 0; i < 6; i++) burst('bandpass', 1500 + R() * 1700, 3.2, .035, .3 - i * .025, u, .12, t + .08 + i * .13 + R() * .04); break;
         case 'shake': burst('bandpass', 900, 1.2, .2, .3, u, .2, t, .02, 2600); break;
         case 'cooked': drum(1, 41, u); drum(.6, 62, -u, t + .13); burst('bandpass', 500, .8, .9, .4, u, .6, t, .02, 5200);[0, .07, .14, .24].forEach((d, i) => pluck([146.83, 220, 293.66, 440][i], .5, u * .5, t + d)); bell(587.3, .1, 2.2, t + .05); break;
         case 'marking': burst('bandpass', 1500, 5, .8, .18, u, .4, t, .2, 2300); break; case 'mark': tone('sawtooth', 233, 220, .7, .1, u, .7); tone('sawtooth', 247, 233, .7, .1, u, .7); break; case 'told': [0, .28, .56].forEach((d, i) => tone('sawtooth', 73 + i * 5, 98 + i * 6, 1.2, .11, i - 1, .9, t + d, .4)); break;
@@ -56,7 +68,7 @@ function Sound(given) {
       }
     },
     frame(m, t) {
-      if (live) t = ctx.currentTime; else clock = t; const calm = m.p == 'dusk' || m.p == 'won', busy = clamp((m.held + m.balls * .7) / 320, 0, 1); set(hiveA.gain, calm ? .3 : .42, .4); set(hiveB.gain, busy * .62, .12); set(hiveF.frequency, 850 + busy * 3600, .15); const hv = m.grow * clamp(m.held / 160, .1, 1) * .05; set(hs.gain, hv, .1);
+      if (live) t = ctx.currentTime; else clock = t; const calm = m.p == 'dusk' || m.p == 'won', busy = clamp((m.held + m.balls * .7) / 320, 0, 1); set(hiveA.gain, calm ? .3 : .42, .4); set(hiveB.gain, busy * .62, .12); set(hiveF.frequency, 850 + busy * 3600, .15); const hv = m.grow * clamp(m.held / 160, .1, 1) * .05, loose = m.h.some(h => h.g < 0 && h.st != 'leave'); set(hs.gain, hv + (loose ? .014 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 3) : 0), loose ? .03 : .1); // the nest hisses in waves while one of them is loose
       for (const v of V) if (v.id && !m.h.some(h => h.i == v.id)) { v.id = 0; set(v.g.gain, 0, .12) } for (const h of m.h) { let v = V.find(v => v.id == h.i); if (!v) { v = V.find(v => !v.id); if (!v) continue; v.id = h.i } const near = 1 / (1 + Math.max(0, h.z) * .07), fl = h.w; if (v.p.pan) set(v.p.pan, h.x * .85, .05); const f = (h.st == 'in' || h.st == 'leave' ? 104 + (1 - near) * 16 : 74) / Math.sqrt(h.s) * (h.n > 40 ? 1.5 : 1); set(v.a.frequency, f, .08); set(v.b.frequency, f * 1.013, .08); set(v.c.frequency, f / 2, .08); set(v.f.frequency, 380 + fl * near * 1500, .05); set(v.g.gain, (h.st == 'in' || h.st == 'leave' ? .34 * near : h.n > 40 ? .05 : .055 + fl * .1) * Math.sqrt(h.s), .06) }
       // hotter is higher; from 45 a fifth joins in and it rings true; past 50 it sours and spits
       const k = m.k; if (k && k.n > 20) { const q = clamp((k.T - 24) / 21, 0, 1), f = 98 * Math.pow(2, q * 1.585) * (k.T > 45 ? 1 + (k.T - 45) * .004 : 1), over = clamp((k.T - 49.3) / 1.6, 0, 1), good = sm(44.4, 45.4, k.T) * (1 - over); set(k1.frequency, f, .05); set(k2.frequency, f * (1.006 + over * .05), .05); set(k3.frequency, f * (over > .3 ? 1.414 : 1.5), .03); set(k3g.gain, good * .7 + over * .5, .08); set(kf.frequency, 500 + q * 2400, .08); set(kg.gain, .035 + clamp(k.sh, 0, 1) * .13 + good * .05, .05); set(kt.frequency, 14 + k.sh * 12, .1); if (kp.pan) set(kp.pan, k.x * .7, .05); set(sz.gain, over * .16 + good * .012, .06) } else { set(kg.gain, 0, .12); set(sz.gain, 0, .08) }
