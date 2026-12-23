@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Seven shots before sunrise</title>
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
+  html, body { height: 100%; background: #0d0f14; color: #efe6d4; font: 16px/1.35 Georgia, 'Times New Roman', serif; overflow: hidden }
+  body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none }
+  #top { padding: 10px 14px 4px; min-height: 74px }
+  #say { font-size: clamp(16px, 2.5vw, 21px); max-width: 46em }
+  #count { font-size: 14px; color: #b9ae9a; margin-top: 2px }
+  #count b { color: #ff9d6b; font-weight: normal }
+  canvas { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; cursor: pointer }
+  #work { padding: 6px 10px max(10px, env(safe-area-inset-bottom)); background: #161922 }
+  #tip { font-size: 14px; color: #cfc4ae; min-height: 2.7em; padding: 0 4px 4px; max-width: 60em }
+  #jobs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px }
+  button { font: inherit; font-size: 14px; line-height: 1.15; color: #efe6d4; background: #262b38; border: 1px solid #3a4152; border-radius: 6px; padding: 7px 2px; min-height: 48px; cursor: pointer }
+  button small { display: block; color: #a99f8c; font-size: 12px }
+  button.on { background: #6a4a1f; border-color: #e0a44a } button.on small { color: #f1d9ae }
+  button:disabled { opacity: .38; cursor: default }
+  button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 1px }
+  #row { display: flex; gap: 6px; margin-top: 6px } #row button { flex: 1 } #row #go { flex: 2.4; background: #8c2f1c; border-color: #d2583a; font-size: 17px }
+  #end { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(9, 10, 14, .82); padding: 20px }
+  #end div { max-width: 34em } #end h1 { font-size: clamp(24px, 5vw, 36px); font-weight: normal; margin-bottom: 10px } #end p { margin-bottom: 12px; font-size: 17px } #end button { padding: 10px 22px; background: #8c2f1c; border-color: #d2583a; font-size: 17px }
+</style>
+</head>
+<body>
+<div id="top"><div id="say" aria-live="polite"></div><div id="count"></div></div>
+<canvas id="c" aria-label="Seven stretches of wall between eight towers"></canvas>
+<div id="work"><div id="tip"></div><div id="jobs"></div><div id="row"><button id="undo">Take back</button><button id="go">Let them come</button></div></div>
+<div id="end"><div><h1></h1><p></p><p></p><button>Another night</button></div></div>
+<script>/*CODE*/</script>
+</body>
+</html>
