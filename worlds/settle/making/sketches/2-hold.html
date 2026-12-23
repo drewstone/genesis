@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>2 Hold your nerve</title><body><canvas></canvas>
+<script src="land.js"></script><script src="sim.js"></script><script src="base.js"></script><script>
+/* Hands: press and hold. People build under your finger and years run only while you hold.
+   Low ground fills four times faster. The rain is coming and you do not know when. */
+const R = VALLEY.rng(5); let homes = [], t = 0, sky = 0, level = 0, peak = 0, fT = -1, limit = 6 + R() * 8, people = 0, floods = 0; window.S = () => ({ people, t, floods, sky });
+const taken = new Uint8Array(W * H);
+function tick(dt) {
+  if (fT >= 0) { fT += dt; const l = peak * Math.max(0, Math.min(1, fT / 1.5, (5 - fT) / 1.5)); if (l > level) for (let i = homes.length - 1; i >= 0; i--) if (land.rem[homes[i]] < l && R() < dt * 2) { taken[homes[i]]--; homes.splice(i, 1); } level = l; if (fT > 5) { fT = -1; level = 0; sky = 0; limit = 5 + R() * 9; floods++; } }
+  else if (ptr.down) { t += dt; sky += dt; const c0 = cellAt(ptr.x, ptr.y), n = dt * (land.rem[c0] < 1.5 ? 26 : land.rem[c0] < 8 ? 12 : 5); for (let i = 0; i < n * 4; i++) if (R() < .25) { const r = Math.sqrt(R()) * 7, a = R() * 6.28, c = c0 + Math.round(Math.cos(a) * r) + Math.round(Math.sin(a) * r) * W; if (c > 0 && c < W * H && land.river[c] !== 2 && taken[c] < 2) { taken[c]++; homes.push(c); } } if (sky > limit) { fT = 0; peak = .5 + R() * R() * 5; } }
+  else sky = Math.max(0, sky - dt * .25);
+  people = homes.length * 5;
+}
+function draw() { back(level); g.fillStyle = `rgba(20,25,50,${Math.min(.55, sky / 24)})`; g.fillRect(0, 0, 1320, 990); for (let i = 0; i < homes.length; i++) dot(homes[i], 5, '#f3d9a0', (i % 3 - 1) * 2, (i % 2) * 3 - 1); say.textContent = `Hold to build. Years run only while you hold. ${people} people, ${floods} floods survived.`; }
+start(tick, draw);
+</script>

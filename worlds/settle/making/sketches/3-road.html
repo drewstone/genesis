@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>3 The road to your door</title><body><canvas></canvas>
+<script src="land.js"></script><script src="sim.js"></script><script src="base.js"></script><script>
+/* Hands: put down one house, then drag roads from it. Everyone crossing the valley takes the
+   quickest way, so a road in the right place turns the whole country towards you. */
+const S = VALLEY.Sim(land, { seed: +(location.hash.match(/seed=(\d+)/) || [])[1] || 7 }); window.sim = S;
+let path = null, plan = null, carts = [], flash = [], stamp = -1; const R = VALLEY.rng(9);
+window.S = () => ({ t: S.t, year: S.year | 0, you: S.you && S.you.pop | 0, them: S.them.pop | 0, stone: S.you && S.you.stone | 0, income: S.you && S.you.income, over: S.over });
+const snap = c => { let b = -1, d = 5; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const q = c + x + y * W, l = Math.hypot(x, y); if (q > 0 && q < W * H && (S.road[q] || (S.you && q === S.you.c)) && l < d) { d = l; b = q; } } return b; };
+window.down = () => { const c = cellAt(ptr.x, ptr.y); if (!S.you) { if (land.river[c] !== 2 && Math.hypot(X(c) - X(S.them.c), Y(c) - Y(S.them.c)) > 150) S.settle(c); return; } const s = snap(c); if (s >= 0) path = [s]; };
+window.move = () => { if (!path || !ptr.down) return; const c = cellAt(ptr.x, ptr.y), l = path[path.length - 1]; if (c === l) return; const back_ = path.indexOf(c); if (back_ >= 0) path.length = back_ + 1; else path.push(...line(l, c).slice(1)); const r = S.reach(path, S.you.stone); plan = { r, w: S.what(r.cells) }; };
+window.up = () => { if (path && path.length > 1) { const e = snap(path[path.length - 1]); if (e >= 0) path.push(...line(path[path.length - 1], e).slice(1)); S.lay(S.you, path); } path = plan = null; };
+function trail(who, a, b) { const p = []; let c = a; while (c >= 0) { p.push(c); c = who.P[c]; } const q = []; c = b; while (c >= 0) { q.push(c); c = who.P[c]; } return p.concat(q.reverse()); }
+function tick(dt) {
+  S.tick(dt); const pairs = VALLEY.PAIRS;
+  for (let i = 0; i < pairs.length + S.villages.length; i++) { const w = i < pairs.length ? pairs[i][2] : 2.5; if (R() < w * dt * .22) { const mine = S.won[i], who = mine ? S.you : S.them; let p; if (i < pairs.length) { const f = R() < .5; p = trail(who, S.gates[pairs[i][f ? 0 : 1]].c, S.gates[pairs[i][f ? 1 : 0]].c); } else p = trail(who, S.villages[i - pairs.length].c, who.c); carts.push({ p, i: 0, mine }); } }
+  for (const c of carts) c.i += dt * 16 / Math.max(.4, S.slow[c.p[c.i | 0]] * 3.6); carts = carts.filter(c => c.i < c.p.length - 1);
+}
+function draw() {
+  back(S.level); for (let c = 0; c < W * H; c++) if (S.road[c]) dot(c, S.road[c] === 2 ? 7 : 4, land.river[c] === 2 ? '#fff' : S.road[c] === 1 ? 'rgba(80,60,40,.6)' : S.owner[c] === 1 ? '#f0d28a' : '#c98a7a');
+  for (const [w, col] of [[S.them, '#d8705c'], [S.you, '#ffe9b0']]) if (w) w.houses.forEach((h, i) => dot(h.c, 5, col, (i % 3 - 1) * 3, (i % 2) * 4 - 2));
+  if (plan) { for (const c of path) dot(c, 5, 'rgba(255,255,255,.35)'); for (const c of plan.r.cells) dot(c, 8, '#fff'); }
+  const won = plan ? plan.w.won : S.won; S.villages.forEach((v, i) => dot(v.c, 15, won[VALLEY.PAIRS.length + i] ? '#ffd75e' : '#8c3b30'));
+  for (const c of carts) dot(c.p[c.i | 0], 6, c.mine ? '#fff3b8' : '#e85b45');
+  if (plan) VALLEY.PAIRS.forEach((p, i) => { if (won[i]) { g.strokeStyle = 'rgba(255,225,120,.5)'; g.lineWidth = p[2] / 1.6; const f = { P: plan.w.P[0] }; g.beginPath(); trail(f, S.gates[p[0]].c, S.gates[p[1]].c).forEach((c, k) => k ? g.lineTo(X(c), Y(c)) : g.moveTo(X(c), Y(c))); g.stroke(); } });
+  for (const q of S.gates) { g.fillStyle = '#fff'; g.font = '22px Georgia'; g.textAlign = X(q.c) > 1200 ? 'right' : X(q.c) < 120 ? 'left' : 'center'; g.fillText(q.n, X(q.c), Y(q.c) < 60 ? 26 : Y(q.c) - 10); }
+  say.textContent = !S.you ? 'Press anywhere to build the first house.' : `${S.year | 0}. You ${S.you.pop | 0}, Wilton ${S.them.pop | 0}. Stone ${S.you.stone | 0}. ${S.warn > 0 ? 'RAIN. ' : ''}${S.over || 'Drag from your house to a road.'}`;
+}
+start(tick, draw);
+</script>

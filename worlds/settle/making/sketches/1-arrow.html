@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>1 The arrow</title><body><canvas></canvas>
+<script src="land.js"></script><script src="sim.js"></script><script src="base.js"></script><script>
+/* Hands: pull back from the hilltop and let go. Where the arrow falls, people settle. */
+const R = VALLEY.rng(3), from = at(413750, 132680), P = { x: X(from), y: Y(from) };
+let arrows = 12, fly = null, homes = [], t = 0, level = 0, peak = 0, fT = -1, next = 16, wind = 40, people = 0, wait = 0; window.S = () => ({ people, arrows, t, homes: homes.length });
+const worth = c => land.river[c] === 2 ? 0 : (land.rem[c] < 1.2 ? 1.6 : land.rem[c] < 6 ? 1.2 : land.rem[c] < 25 ? .7 : .25);
+window.up = () => { if (fly || !arrows || wait > 0) return; const dx = P.x - ptr.x, dy = P.y - ptr.y, l = Math.hypot(dx, dy); if (l < 15) return; const k = Math.min(1, l / 260) * 950 / l; arrows--; fly = { a: 0, x: P.x + dx * k + wind * (R() + .3), y: P.y + dy * k + (R() - .5) * 60 }; };
+function tick(dt) {
+  t += dt; wait -= dt;
+  if (fly) { fly.a += dt / 1.3; if (fly.a >= 1) { const c = cellAt(Math.max(5, Math.min(1315, fly.x)), Math.max(5, Math.min(985, fly.y))); if (land.river[c] !== 2) homes.push({ c, n: 4 }); fly = null; wait = 2; wind = (R() - .5) * 160; } }
+  if (fT < 0) { if (t > next) { fT = 0; peak = .6 + R() * 2.2; } } else { fT += dt; level = peak * Math.max(0, Math.min(1, fT / 2, (6 - fT) / 2)); if (fT > 6) { fT = -1; level = 0; next = t + 12 + R() * 10; } }
+  people = 0; for (const h of homes) { let near = 0; for (const o of homes) if (o !== h && Math.hypot(X(o.c) - X(h.c), Y(o.c) - Y(h.c)) < 90) near++; const cap = 220 * worth(h.c) * (1 + near * .3); h.n += (cap - h.n) * dt * .08; if (land.rem[h.c] < level) h.n *= 1 - dt; people += h.n; }
+}
+function draw() {
+  back(level); for (const h of homes) for (let i = 0; i < h.n / 12; i++) dot(h.c, 6, '#f3d9a0', Math.cos(i * 2.4) * Math.sqrt(i) * 5, Math.sin(i * 2.4) * Math.sqrt(i) * 5);
+  dot(from, 14, '#fff'); if (ptr.down && !fly) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(P.x, P.y); g.lineTo(ptr.x, ptr.y); g.stroke(); }
+  if (fly) { const a = fly.a; dot(0, 0, '#fff'); g.fillStyle = '#ffef9a'; g.fillRect(P.x + (fly.x - P.x) * a - 4, P.y + (fly.y - P.y) * a - Math.sin(a * 3.14) * 160 - 4, 9, 9); }
+  say.textContent = `${arrows} arrows. Wind ${wind > 0 ? 'east' : 'west'} ${Math.abs(wind) | 0}. ${people | 0} people. Pull back from the white hilltop and let go.`;
+}
+start(tick, draw);
+</script>
