@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>swarm sketches</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;touch-action:none;display:block}</style>
+<canvas id="c"></canvas><script src="sketches.js"></script>
+<script>
+// index.html#bees            play it
+// index.html#bees&step       stepped: call tick(dt) from outside
+const [name, stepped] = (location.hash.slice(1) || 'bees').split('&');
+const g = SKETCHES[name](), c = document.getElementById('c'), x = c.getContext('2d');
+const h = { x: 0, y: 0, sx: 0, sy: 0, down: false, tap: false, used: 0 }; let s = 1;
+g.init(7);
+function fit() { c.width = innerWidth; c.height = innerHeight; s = Math.min(c.width / 3.2, c.height / 2) } fit(); addEventListener('resize', fit);
+const at = e => { h.x = (e.clientX - c.width / 2) / s; h.y = (e.clientY - c.height / 2) / s };
+c.onpointerdown = e => { at(e); h.sx = h.x; h.sy = h.y; h.down = h.tap = true; h.used = 0 }; c.onpointermove = at; onpointerup = () => h.down = false;
+window.tick = dt => { g.step(dt, h); h.tap = false; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.setTransform(s, 0, 0, s, c.width / 2, c.height / 2); g.draw(x); return g.state() };
+if (!stepped) { let l = 0; requestAnimationFrame(function f(n) { tick(Math.min(.033, (n - l) / 1000 || .016)); l = n; requestAnimationFrame(f) }) }
+</script>
