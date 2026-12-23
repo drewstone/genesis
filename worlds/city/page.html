@@ -62,7 +62,7 @@ function choose(i) {
   const a = attacks[i], [x0, y0, x1, y1] = a.at, n = repaired ? a.after : a.before
   for (const [k, v] of Object.entries({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 })) mark.setAttribute(k, v)
   const b = document.createElement('b'), code = document.createElement('code')
-  b.textContent = `${a.what} ${n ? `${n === 1 ? 'One check' : n + ' checks'} noticed.` : 'Nothing noticed.'} `
+  b.textContent = `${a.what} ${n < 0 ? 'The test crashed.' : n ? `${n === 1 ? 'One check' : n + ' checks'} noticed.` : 'Nothing noticed.'} `
   code.textContent = `line ${a.line}: ${a.code}`; say.replaceChildren(b, document.createElement('br'), code)
 }
 // The nearest stretch under the pointer wins, because the near wall hides the far one.
@@ -84,7 +84,7 @@ $('go').addEventListener('click', () => { repaired = !repaired; show() })
 for (const a of attacks) {
   const row = $('rows').insertRow(), code = document.createElement('code')
   row.insertCell().textContent = a.line; const what = row.insertCell(); code.textContent = a.code; what.append(a.what + ' ', code)
-  row.insertCell().textContent = a.before || 'no'; row.insertCell().textContent = a.after || 'no'
+  for (const n of [a.before, a.after]) row.insertCell().textContent = n < 0 ? 'test crashed' : n || 'no'
 }
 
 // Embers rise from the gaps, and only from the gaps.

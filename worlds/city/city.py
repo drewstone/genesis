@@ -309,24 +309,25 @@ burning = []
 def near_gap(p): return min((g - p).length for g in gap_at) if gap_at else 1e9
 r = 34.0
 while r < RING - 9:
-    n = max(6, int(2 * math.pi * r / 10.4)); off = rng.random() * 6
+    n = max(6, int(2 * math.pi * r / 10.4)); off = random.Random(int(r * 10)).random() * 6
     avenues = [math.radians(d) + turn for d in (0, 72, 144, 216, 288)]
     for k in range(n):
+        rng = random.Random(int(r * 10) * 1000 + k)     # each plot rolls its own dice, so another result moves no house
         t = off + 2 * math.pi * k / n + rng.gauss(0, .012)
         if any(abs(math.remainder(t - v, 2 * math.pi)) * r < 5.2 for v in avenues): continue
         rr = r + rng.gauss(0, .9); x, y = rr * math.cos(t), rr * math.sin(t); p = Vector((x, y))
-        close = r > RING - 40 and near_gap(p) < 30
+        luck = rng.random(); close = r > RING - 40 and near_gap(p) < 30
         face = t + (0 if rng.random() < .62 else math.pi / 2) + rng.gauss(0, .07)
         s = rng.uniform(.9, 1.12)
         M = Matrix.Translation((x, y, land(x, y))) @ Matrix.Rotation(face, 4, 'Z') @ Matrix.Diagonal((s, s, s * rng.uniform(.95, 1.15), 1))
-        hot = close and rng.random() < .34
+        hot = close and luck < .34
         put(rng.choice(ruins if hot else homes), 'house', M)
         if hot: burning.append(Vector((x, y, land(x, y) + 5)))
     r += 13.6
 
 # ---------------------------------------------------------------- the citadel
 
-k = Block(); base = Matrix.Translation((0, 0, land(0, 0) - 5)) @ Matrix.Rotation(math.radians(14), 4, 'Z')
+rng = random.Random(1); k = Block(); base = Matrix.Translation((0, 0, land(0, 0) - 5)) @ Matrix.Rotation(math.radians(14), 4, 'Z')
 def slit(M, x, y, z, along_x, h=1.9):
     if rng.random() < .42: k.box(M, (x - (.24 if along_x else .1), x + (.24 if along_x else .1)), (y - (.1 if along_x else .24), y + (.1 if along_x else .24)), (z, z + h), 2)
 def mass(M, x, y, z0, z1, bays, spire=0.0):
@@ -433,6 +434,7 @@ for p in burning[::6]:
 
 # ---------------------------------------------------------------- trees
 
+rng = random.Random(2)
 def borrow(path):
     with bpy.data.libraries.load(path) as (src, dst): dst.objects = src.objects
     return [o for o in dst.objects if o and o.type == 'MESH' and not o.name.lower().startswith('ground')]

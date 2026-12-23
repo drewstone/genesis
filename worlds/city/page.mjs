@@ -10,9 +10,9 @@ if (before.results.length !== after.results.length || !before.results.every((a, 
 // Pair the results first, then walk the code from top to bottom, as city.py does.
 const pairs = before.results.map((a, i) => [a, after.results[i]]).sort(([a], [b]) => a.line - b.line || a.column - b.column)
 if (spots.length !== before.results.length) throw new Error('The map and the results have different numbers of sections.')
-// A test that fell over noticed the mistake, but falling over is not a check.
-const height = ({ noticed }) => noticed.length && Math.max(1, noticed.filter(id => !id.endsWith(':stopped')).length)
-const attacks = pairs.map(([a, b], i) => ({ line: a.line, before: height(a), after: height(b), at: spots[i],
+// How many checks failed, or -1 if the test only crashed. Either way the wall stands.
+const failed = ({ noticed }) => noticed.length && (noticed.filter(id => !id.endsWith(':stopped')).length || -1)
+const attacks = pairs.map(([a, b], i) => ({ line: a.line, before: failed(a), after: failed(b), at: spots[i],
   what: a.kind === 'guard removed' ? 'Removed a guard.' : `Changed “${a.was}” to “${a.now}”.`,
   code: (rules[a.line - 1].trim() + (a.kind === 'guard removed' && !rules[a.line - 1].includes("')") ? ' ' + rules[a.line].trim() : '')).slice(0, 220) }))
 const total = ({ checks, caught, through }) => ({ checks, caught, through })
