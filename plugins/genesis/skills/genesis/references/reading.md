@@ -17,6 +17,8 @@ You have a piece of an old conversation between a person and an agent. Find what
 
 The person's reaction is the best evidence. Look where they correct, reject, repeat themselves, stop the agent, choose between things, or are plainly delighted. Then look at what the agent had just done. A failure the work itself proved counts too, such as a release that broke, when the cause is shown and not guessed.
 
+Heat is not evidence. People snap when something was slow to see or hard to read, and an angry line often says more about that than about the work it names. A choice, a rating or the same request on different days counts for more. One message sent to several agents is one message.
+
 Leave out facts about their project, tasks still to do, praise with no reason in it, and things any competent agent already does. An agent saying its own work went well is not evidence.
 
 Most passages teach nothing or one thing. An empty list is a good answer. Three from one passage is a lot. If one message holds two separate lessons, write both.
