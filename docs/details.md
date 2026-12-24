@@ -34,9 +34,11 @@ Ask your agent: “Use Genesis. Learn from my sessions.” It reads what you and
 - **Each thing is read once.** Ask again tomorrow and it reads only what is new. If you stop it halfway, it carries on from there.
 - **It asks before going back.** With a newer model or a changed reading guide, it tells you what a second look would cover and cost. You can also ask for one: “look at these again, I was talking about taste”.
 - **A lesson starts at zero.** It has to win on new work, judged by you or someone who didn't make it, before the agent carries it.
-- **It stays with you.** Your words are kept in a private save on your machine. The lines that can be taught to another agent are refused if they repeat six words in a row from the conversation, or hold a path, link, address or handle. That can't catch every private detail, so read a lesson before you share it.
+- **It stays with you.** Your words are kept in a private save on your machine. The lines that can be taught to another agent are refused if they repeat six words in a row from the conversation, or hold a path, link, address or handle. Your agent also has to say that a word is harmless when it looks like a name or a file. None of that can catch every private detail, so read a lesson before you share it.
 
 Then say “let's work on taste”, or any other branch, and it shows what it knows there and what is weakest, and offers something to make together. Try `./genesis past` to see what is unread. Reading uses your agent's own model and allowance. [How it works](../plugins/genesis/skills/genesis/references/learn.md).
+
+It reads the folder your Claude Code uses now. For another profile, add `--from PATH`. If a file can't be opened, it says which one and carries on with the rest.
 
 The Codex reader was written from [its published format](https://github.com/openai/codex/tree/main/codex-rs/rollout) and hasn't met a real session yet. If you use `traces`, keep it for questions about what a run did or cost. It has no record of what has already been learned from.
 

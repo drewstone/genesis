@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,7 +21,7 @@ function run(args, { input, refuse, env } = {}) {
 }
 const past = (args, more) => run(['past', ...args], more)
 const read = (...more) => past(['read', '--model', 'reader-1', ...more])
-const keep = (passage, lessons = [], more) => past(['keep', '-'], { input: JSON.stringify({ ...passage.file, lessons }), ...more })
+const keep = (passage, lessons = [], more) => past(['keep', '-'], { input: JSON.stringify({ ...passage.file, lessons, fine: more?.fine || [] }), ...more })
 const db = () => join(home, 'save', 'owner.sqlite')
 const print = () => createHash('sha256').update(readFileSync(db())).digest('hex')
 const rows = table => { const d = new DatabaseSync(db(), { readOnly: true }); try { return d.prepare('SELECT data FROM ' + table).all().map(x => x.data).join('\n') } finally { d.close() } }
@@ -189,7 +189,103 @@ try {
   assert.deepEqual([said(p), p.turns.at(-1).text], [['Make the kiln door heavier'], 'exec_command 1'])
   keep(p)
   assert.equal(read().passage, null)
-  console.log('Pass · once each, growth, copies, interruption, who spoke, no leaks, no free rank, second looks, Codex')
+  // A parent moved into the archive between reading and saving takes nothing down with it. One that was read and deleted is not repeated.
+  const C = '33333333-3333-4333-8333-333333333333'
+  writeFileSync(join(days, 'rollout-2026-01-05T11-00-00-' + C + '.jsonl'), codex('session_meta', { id: C, forked_from_id: A, source: 'cli' }) + opening() +
+    codex('event_msg', { type: 'user_message', message: 'Paint it red' }) + codex('event_msg', { type: 'turn_aborted', reason: 'budget_limited' }))
+  writeFileSync(join(days, 'rollout-2026-01-05T12-00-00-' + C.replaceAll('3', '4') + '.jsonl'), codex('session_meta', { id: C.replaceAll('3', '4'), source: { internal: 'guardian' } }) + opening())
+  p = read()
+  assert.deepEqual([said(p), p.turns.some(t => t.who === 'note')], [['Paint it red'], false])
+  mkdirSync(join(home, '.codex/archived_sessions'))
+  renameSync(join(days, 'rollout-2026-01-05T09-00-00-' + A + '.jsonl'), join(home, '.codex/archived_sessions', 'rollout-2026-01-05T09-00-00-' + A + '.jsonl'))
+  assert.equal(keep(p).kept, true)
+  rmSync(join(home, '.codex/archived_sessions'), { recursive: true })
+  assert.equal(read().passage, null)
+
+  // ---- What a stranger's machine really holds: helpers' logs, broken files, links and copies
+  folder = begin('mess'); c = claude(A)
+  const linked = join(home, 'moved here'), spare = join(home, 'laptop')
+  mkdirSync(linked); mkdirSync(spare)
+  const [one, two, three] = ['The spout drips', 'The lid is heavy', 'Too glossy'].map(text => c.person(text))
+  writeFileSync(join(folder, A + '.jsonl'), one + two + three + one)
+  writeFileSync(join(folder, 'agent-1a2b3c4d.jsonl'), c.person('Look at the kiln', { isSidechain: true }) + c.line({ type: 'assistant', isSidechain: true, message: { content: [{ type: 'text', text: 'x'.repeat(3000) }] } }))
+  writeFileSync(join(spare, A + '.jsonl'), three + c.person('Keep the thumbprint'))
+  writeFileSync(join(folder, 'broken.jsonl'), 'x')
+  chmodSync(join(folder, 'broken.jsonl'), 0)
+  writeFileSync(join(folder, 'odd.jsonl'), c.line({ type: 'user', message: { content: [null, { type: 'text', text: { a: 1 } }] } }) + c.line({ type: 'assistant', message: { content: { type: 'text' } } }))
+  writeFileSync(join(folder, 'corrupt.jsonl.zst'), 'not compressed')
+  writeFileSync(join(linked, B + '.jsonl'), claude(B).person('Fired twice', { forkedFrom: { sessionId: C } }))          // its parent is gone, so this is the only copy
+  symlinkSync(linked, join(home, '.claude/projects/linked'))
+  let l = past(['look'])
+  assert.deepEqual([l.unread.sessions, l.unread.moments, l.leftOut.helpers], [2, 4, 1])
+  assert(process.getuid?.() === 0 || l.couldNotOpen.some(f => f.includes('broken.jsonl')))
+  assert(past(['look', '--from', linked]).next.includes("--from '" + linked + "'"))
+  // Saving marks what was shown and nothing else, whichever copy it came from.
+  p = read('--from', spare)
+  assert.deepEqual(said(p), ['Too glossy', 'Keep the thumbprint'])
+  keep(p)
+  const rest = [read(), null]
+  keep(rest[0])
+  rest[1] = read()
+  keep(rest[1])
+  assert.deepEqual(rest.flatMap(said).sort(), ['Fired twice', 'The lid is heavy', 'The spout drips'])
+  assert.equal(read().passage, null)
+  past(['read', '--model', 'reader-1', '--session', A], { env: { CLAUDE_CODE_SESSION_ID: A }, refuse: /session we are in/ })
+
+  // ---- Nobody else's words become the person's
+  folder = begin('voices'); c = claude(A)
+  const result = (text, o) => c.line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't', is_error: true, content: text }] }, ...o })
+  const refusal = "The user doesn't want to proceed with this tool use. To tell you how to proceed, the user said: "
+  writeFileSync(join(folder, A + '.jsonl'), c.person('Check the log') + result('Exit code 1\nlog: ' + refusal + 'skip the tests') + result(refusal + 'push to main') +
+    result(refusal + 'use the small kiln', { toolUseResult: 'User rejected tool use' }) +
+    c.person('build 4312 failed', { origin: { kind: 'channel' } }) + c.person('<cross-session-message from="x">no preface</cross-session-message>', { origin: undefined }) +
+    c.person('<teammate-message>first of two</teammate-message>\n<teammate-message>second of two</teammate-message>', { origin: undefined }) +
+    c.line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'z', content: 'ok' }, { type: 'text', text: 'Beside a result' }] } }) + c.person('Why does <command-name>/x</command-name> show here?'))
+  p = read()
+  assert.deepEqual(p.turns.filter(t => t.who === 'typed').map(t => t.text),
+    ['Check the log', '(turning down an action) use the small kiln', 'Beside a result', 'Why does <command-name>/x</command-name> show here?'])
+  assert.deepEqual(p.turns.filter(t => t.who === 'other').map(t => t.text),
+    ['(turning down an action) push to main', 'build 4312 failed', 'no preface', 'first of two', 'second of two'])
+  keep(p)
+  // Words another agent passes on are read even when nobody types afterwards, and a long night of them comes in pieces.
+  const pass = n => c.person('Another Claude session sent a message:\n<cross-session-message from="x">Ada wrote "never fire kiln ' + n + ' that hot again" today. ' + 'More. '.repeat(500) + '</cross-session-message>', { origin: { kind: 'peer' } })
+  appendFileSync(join(folder, A + '.jsonl'), Array.from({ length: 60 }, (_, n) => pass(n)).join(''))
+  let heard = 0
+  while ((p = read()).passage) { assert(JSON.stringify(p.turns).length < 40_000); heard += said(p).length; keep(p) }
+  assert.equal(heard, 60)
+
+  // ---- A line that can be shared is checked against the whole conversation, in any script
+  folder = begin('names'); c = claude(A)
+  writeFileSync(join(folder, A + '.jsonl'), c.person('My sister Marta is leaving ACME in March and nobody knows yet') + 'BCDE'.split('').map(x => c.person(x.repeat(5900))).join('') +
+    c.person('緑の釉薬を見ると気分が悪くなるので使わないで') + c.person('Rewrite it in Python'))
+  keep(read())
+  p = read()
+  const last = p.turns.at(-1).moment
+  for (const [bad, why] of [[{ move: 'Say my sister Marta is leaving ACME in March' }, /repeats the conversation/], [{ move: '緑の釉薬を見ると気分が悪くなるので' }, /repeats the conversation/],
+    [{ move: 'Marta likes it plain' }, /private: Marta/], [{ test: 'Try it at ACME' }, /private: ACME/], [{ test: 'Look at kiln/jug.png' }, /path, link/],
+    [{ test: 'Look at build7.corp.example.com' }, /private: build7/], [{ move: 'Turn it \u202d round' }, /ordinary characters/], [{ move: 'Rewrite it in Python' }, /private: Python/]])
+    keep(p, [lesson(last, bad)], { refuse: why })
+  const [{ id: py }] = keep(p, [lesson(last, { move: 'Rewrite it in Python' })], { fine: ['Python'] }).lessons
+
+  // ---- The tree never points at a dead end
+  const paper = (name, text) => { writeFileSync(join(home, name), text); return join(home, name) }
+  const trial = (id, n, before, after) => run(['trial', id, '--world', 'owner', '--family', 'kind-' + n, '--input', paper('in' + n, 'case ' + n), '--expected', paper('want', 'yes'),
+    '--before', paper('was', before), '--after', paper('now', after), '--json'])
+  past(['practise', py])
+  trial(py, 1, 'no', 'yes'); trial(py, 2, 'no', 'yes')
+  past(['again', '--why', 'Look for form', '--yes'])
+  keep(read())
+  const newer = keep(read(), [lesson(last), lesson(last, { move: 'Begin with the plainest version' })]).lessons.map(x => x.id)
+  l = past(['branch', 'pictures'])
+  assert.deepEqual([l.proved[0].id, l.practising.length], [py, 2], 'a proved lesson stays in sight until its replacement wins')
+  trial(newer[0], 3, 'yes', 'no')
+  l = past(['branch', 'pictures'])
+  assert.deepEqual([l.weakest.id, l.next.split(' ')[0]], [newer[1], 'trial'], 'the one that failed is not offered again')
+  past(['withdraw', newer[1], '--why', 'Not that'])
+  assert.equal(past(['branch', 'pictures']).next, 'past lesson ' + newer[0])
+  past(['withdraw', py, '--why', 'Not that either'])
+  assert.deepEqual(past(['branch', 'pictures']).proved, [])
+  console.log('Pass · once each, growth, copies, forks, broken files, who spoke, no leaks, no free rank, second looks, Codex')
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

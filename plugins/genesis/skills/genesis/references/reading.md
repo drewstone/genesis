@@ -11,7 +11,7 @@ You have a piece of an old conversation between a person and an agent. Find what
 - `voice: "person"` when the lesson rests on their exact words, typed or quoted.
 - `voice: "relayed"` when it rests on an agent's account of what they want.
 
-`program` is a script. `work` counts the tools used. `alreadyRead` is only there so the new part makes sense.
+`program` is a script, so its voice is `relayed`. `work` counts the tools used. `alreadyRead` is only there so the new part makes sense.
 
 ## What to look for
 
@@ -45,7 +45,7 @@ On a second look, `earlierLessons` shows what was learned here before, and `look
 | `unless` | When this would be the wrong thing to do |
 | `test` | Something to make or try that could show the move doesn't help |
 
-Each is one line of up to 320 characters. The last four can be taught to other agents, so they hold no names, project names, paths, links or phrases from the conversation. The save refuses a line that repeats six words in a row.
+Each is one line of up to 320 characters. The last four can be taught to other agents, so they hold no names, project names, paths, links or phrases from the conversation. The save refuses a line that repeats six words in a row, and one with a word that looks like a name or a file. If such a word is harmless, such as a programming language, list it in `fine` beside `lessons`.
 
 Don't stretch it. One remark about one picture is a lesson about that kind of picture. If they said the opposite elsewhere, put that in `unless`.
 

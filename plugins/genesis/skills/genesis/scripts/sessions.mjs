@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, join } from 'node:path'
 import zlib from 'node:zlib'
 
 const sha = data => createHash('sha256').update(data).digest('hex')
@@ -54,18 +54,24 @@ function* lines(file) {
 // Machine text that arrives where a person types: notices, hook output, and the
 // summary written when a conversation is compacted, which repeats what was said.
 const machine = /^\s*(?:<(?:local-command|task-notification|bash-|command-message|user-memory|environment_context|user_instructions)|Caveat: The messages below|This session is being continued from|Stop hook feedback|# AGENTS\.md instructions|Base directory for this skill|\[Image: )/
-const words = content => typeof content === 'string' ? content :
-  (content || []).map(b => b.text ?? (b.type === 'image' ? '[image]' : '')).filter(Boolean).join('\n')
+// Session files are written by many versions of many tools, so nothing about their shape is certain.
+const str = x => typeof x === 'string' ? x : ''
+const blocks = content => typeof content === 'string' ? [{ type: 'text', text: content }] :
+  Array.isArray(content) ? content.filter(b => b && typeof b === 'object') : []
+const words = content => blocks(content).map(b => str(b.text) || (b.type === 'image' ? '[image]' : '')).filter(Boolean).join('\n')
+const envelope = /^\s*(?:Another Claude session sent|<(?:teammate-message|cross-session-message)\b)/
 
 function claude(r, s) {
   if (r.sessionId) s.id ||= r.sessionId
   if (r.cwd) s.cwd ||= r.cwd
+  if (r.type === 'user' || r.type === 'assistant') s[r.isSidechain ? 'side' : 'main'] = true
   if (r.isSidechain || r.isCompactSummary || r.isApiErrorMessage) return
   const copied = Boolean(r.forkedFrom)
+  if (copied) s.parent ||= str(r.forkedFrom.sessionId)
   if (r.type === 'assistant') {
-    for (const b of r.message?.content || []) {
-      if (b.type === 'text' && b.text?.trim()) s.say('agent', b.text, copied)
-      if (b.type === 'tool_use') { s.tools.set(b.id, b.name); s.use(b.name) }
+    for (const b of blocks(r.message?.content)) {
+      if (b.type === 'text' && str(b.text).trim()) s.say('agent', b.text, copied)
+      if (b.type === 'tool_use') { s.tools.set(b.id, b.name); s.use(String(b.name)) }
     }
     return
   }
@@ -73,34 +79,38 @@ function claude(r, s) {
   const queued = r.type === 'attachment' && r.attachment?.type === 'queued_command' ? r.attachment : null
   if (r.type !== 'user' && !queued) return
   const content = queued ? queued.prompt : r.message?.content
-  const results = Array.isArray(content) ? content.filter(b => b.type === 'tool_result') : []
+  const results = blocks(content).filter(b => b.type === 'tool_result')
   for (const b of results) {
-    const text = words(b.content), name = s.tools.get(b.tool_use_id)
-    const reason = /the user said:\s*([\s\S]+)/i.exec(text)
-    if (name === 'AskUserQuestion' && !b.is_error) s.say('typed', '(answering a question) ' + text, copied)
-    else if (b.is_error && /user doesn['’]t want/i.test(text)) {
-      if (reason) s.say('typed', '(turning down an action) ' + reason[1], copied)
-      else s.say('note', 'The person turned down an action here.', copied)
+    const said = words(b.content), name = s.tools.get(b.tool_use_id)
+    if (name === 'AskUserQuestion' && !b.is_error) s.say('typed', '(answering a question) ' + said, copied)
+    else if (b.is_error && /^\s*The user doesn['’]t want to/.test(said)) {
+      // A command that failed can print anything, so only Claude Code's own mark makes these the person's words.
+      const sure = r.toolUseResult === 'User rejected tool use', reason = /the user said:\s*([\s\S]+)/i.exec(said)?.[1]
+      if (reason) s.say(sure ? 'typed' : 'other', '(turning down an action) ' + reason, copied, true)
+      else if (sure) s.say('note', 'The person turned down an action here.', copied)
+      else s.fail()
     } else if (b.is_error) s.fail()
   }
-  if (results.length) return
-  let text = words(content).replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim()
+  let text = words(blocks(content).filter(b => b.type !== 'tool_result')).replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim()
   const kind = (queued?.origin ?? r.origin)?.kind
-  const command = /<command-name>([^<]*)<\/command-name>/.exec(text)
+  const command = /^(?:<command-message>[^<]*<\/command-message>\s*)?<command-name>([^<]*)<\/command-name>/.exec(text)
   if (command) {
     const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(text)?.[1].trim()
     if (!args) return
     text = command[1] + ' ' + args
   }
   if (/^\[Request interrupted by user/.test(text)) return s.say('note', 'The person stopped the agent here.', copied)
-  if (kind === 'peer' || /^(?:Another Claude session sent|<teammate-message)/.test(text)) {
-    // Keep what the other agent wrote, without the envelope and its warnings.
-    const body = /<(cross-session-message|teammate-message)\b[^>]*>([\s\S]*?)<\/\1>/.exec(text)?.[2] ?? text
-    return s.say('other', body.trim(), copied)
+  if (kind === 'peer' || envelope.test(text)) {
+    // Keep what the other agents wrote, without the envelope and its warnings.
+    const sent = [...text.matchAll(/<(cross-session-message|teammate-message)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(m => m[2].trim())
+    for (const body of sent.length ? sent : [text]) if (body) s.say('other', body, copied)
+    return
   }
   if (!text || r.isMeta || queued?.isMeta || machine.test(text)) return
   if (queued && queued.commandMode && queued.commandMode !== 'prompt') return
-  if (kind && kind !== 'human' && kind !== 'channel') return
+  // A channel carries a person's chat or a build server's notice, and the file doesn't say which.
+  if (kind === 'channel') return s.say('other', text, copied, true)
+  if (kind && kind !== 'human') return
   const program = !kind && (r.promptSource === 'sdk' || (!r.promptSource && /^sdk/.test(r.entrypoint || '')))
   s.say(program ? 'program' : 'typed', text, copied)
 }
@@ -114,43 +124,48 @@ function codex(r, s) {
     s.parent = p.forked_from_id || null
     s.inherited = p.forked_from_ordinal_exclusive ?? 0
     s.program = p.source === 'exec' || p.source === 'mcp'
-    s.child = typeof p.source === 'object' && p.source !== null && 'subagent' in p.source
+    // Helpers and Codex's own background work are objects here. So is another maker's app, which a person types into.
+    s.child = typeof p.source === 'object' && p.source !== null && !('custom' in p.source)
     return
   }
   if (r.type === 'response_item') {
-    if (/_call$/.test(p.type || '')) s.use(p.name || p.type.replace(/_call$/, ''))
+    if (/_call$/.test(str(p.type))) s.use(String(p.name || p.type.replace(/_call$/, '')))
     return
   }
   if (r.type !== 'event_msg') return
   const copied = Number.isInteger(r.ordinal) && r.ordinal < s.inherited
   // Older files keep user_message and agent_message. Newer ones keep whole items.
   const item = p.type === 'item_completed' ? p.item || {} : {}
-  const person = p.type === 'user_message' ? p.message : item.type === 'UserMessage' ? words(item.content) : ''
-  const agent = p.type === 'agent_message' ? p.message : item.type === 'AgentMessage' ? words(item.content) : ''
-  if (person?.trim() && !machine.test(person)) s.say(s.program ? 'program' : 'typed', person.trim(), copied)
-  if (agent?.trim()) s.say('agent', agent, copied)
-  if (p.type === 'turn_aborted') s.say('note', 'The person stopped the agent here.', copied)
+  const person = p.type === 'user_message' ? str(p.message) : item.type === 'UserMessage' ? words(item.content) : ''
+  const agent = p.type === 'agent_message' ? str(p.message) : item.type === 'AgentMessage' ? words(item.content) : ''
+  if (person.trim() && !machine.test(person)) s.say(s.program ? 'program' : 'typed', person.trim(), copied)
+  if (agent.trim()) s.say('agent', agent, copied)
+  if (p.type === 'turn_aborted' && (p.reason || 'interrupted') === 'interrupted') s.say('note', 'The person stopped the agent here.', copied)
 }
 
 // Turns keep byte offsets, so a later run can tell the new part from the old.
 export function parse(file) {
-  const turns = []
+  const turns = [], heard = new Set()
   let line, tool = null, end = 0
   const s = {
     id: null, cwd: null, parent: null, tools: new Map(),
-    say(who, raw, copied) {
-      const at = line.at || null, text = redact(raw)
-      const turn = { who, at, text, start: line.start, end: line.end }
+    say(who, raw, copied, cite) {
+      const at = line.at || null, turn = { who, at, text: redact(raw), start: line.start, end: line.end }
       // The same moment keeps its name in a copied, renamed or resumed file.
-      if (who === 'typed' || who === 'program') turn.id = sha(at + '\0' + raw).slice(0, 16)
-      // Another agent may be passing on the person's words, so it can be cited too.
-      if (who === 'other') turn.ref = sha(at + '\0' + raw).slice(0, 16)
+      // Another agent may be passing on the person's words, so its messages have one too.
+      if (who === 'typed' || who === 'program' || who === 'other') {
+        const name = sha(at + '\0' + raw).slice(0, 16)
+        if (at && heard.has(name)) return
+        heard.add(name)
+        turn[who === 'other' ? 'ref' : 'id'] = name
+      }
       if (copied) turn.copied = true
+      if (cite) turn.cite = true
       turns.push(turn)
     },
     use(name) {
       let last = turns.at(-1)
-      if (last?.who !== 'tools') turns.push(last = { who: 'tools', at: line.at, used: {}, failed: 0, start: line.start, end: line.end })
+      if (last?.who !== 'tools') turns.push(last = { who: 'tools', at: line.at, used: Object.create(null), failed: 0, start: line.start, end: line.end })
       last.used[name] = (last.used[name] || 0) + 1
     },
     fail() { const last = turns.findLast(t => t.who === 'tools'); if (last) last.failed++ }
@@ -170,41 +185,34 @@ export function parse(file) {
     else claude(r, s)
   }
   if (!tool) return null
-  const named = uuid.exec(basename(file))?.[0]
-  const id = named || s.id || sha(realpathSync(file))
-  return { key: sha(tool + '\0' + id).slice(0, 16), id, tool, end, turns, parent: s.parent, child: Boolean(s.child),
-    project: s.cwd ? basename(s.cwd) : null }
+  // A helper's own log carries the name of the session that started it. It is never that session.
+  const helper = tool === 'claude-code' && (/^agent-/.test(basename(file)) || (s.side && !s.main))
+  const id = uuid.exec(basename(file))?.[0] || s.id || sha(realpathSync(file)), key = id => sha(tool + '\0' + id).slice(0, 16)
+  return { key: key(id), id, tool, end, turns, parent: s.parent ? key(s.parent) : null, child: Boolean(s.child || helper),
+    project: s.cwd ? basename(String(s.cwd)) : null }
 }
 
-// Older Codex forks copy the parent's messages under new times. Mark the shared
-// opening so it is not read twice. Needs the parent file.
-export function markCopies(child, parent) {
-  const said = turns => turns.filter(t => t.id)
-  const before = said(parent.turns)
-  said(child.turns).every((t, i) => before[i]?.text === t.text && (t.copied = true))
-}
-
-function walk(dir, deep, found) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) { if (deep > 0) walk(path, deep - 1, found) }
-    else if (entry.isFile() && /\.jsonl(?:\.zst)?$/.test(entry.name)) found.add(path)
+function walk(dir, deep, found, miss, been = new Set([dir])) {
+  let entries
+  try { entries = readdirSync(dir, { withFileTypes: true }) } catch (error) { return miss(dir, error) }
+  for (let entry of entries) {
+    let path = join(dir, entry.name)
+    if (entry.isSymbolicLink()) try { path = realpathSync(path); entry = statSync(path) } catch (error) { miss(path, error); continue }
+    if (entry.isDirectory()) { if (deep > 0 && !been.has(path)) walk(path, deep - 1, found, miss, been.add(path)) }
+    else if (entry.isFile() && /\.jsonl(?:\.zst)?$/.test(path)) found.add(path)
   }
 }
 // The nested folders beside a Claude Code session hold its helpers' own logs.
-export function find(from = []) {
+export function find(from, miss) {
   const found = new Set(), home = homedir(), env = process.env
-  if (from.length) {
-    for (const path of from) {
-      if (statSync(path).isDirectory()) walk(realpathSync(path), 8, found)
-      else found.add(realpathSync(path))
-    }
-    return [...found]
+  for (const path of from) {
+    if (statSync(path).isDirectory()) walk(realpathSync(path), 8, found, miss)
+    else found.add(realpathSync(path))
   }
+  if (from.length) return [...found]
   const roots = [[join(env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects'), 1],
-    [join(home, '.claude', 'projects'), 1],
     ...['sessions', 'archived_sessions'].map(d => [join(env.CODEX_HOME || join(home, '.codex'), d), 4])]
-  for (const [dir, deep] of roots) if (existsSync(dir)) walk(realpathSync(dir), deep, found)
+  for (const [dir, deep] of roots) if (existsSync(dir)) walk(realpathSync(dir), deep, found, miss)
   return [...found]
 }
 
@@ -217,4 +225,5 @@ export function mark(file, end) {
 }
 export const here = () => [process.env.CLAUDE_CODE_SESSION_ID, process.env.CODEX_THREAD_ID].filter(Boolean)
 export const version = file => sha(readFileSync(file)).slice(0, 12)
-export const folder = file => basename(dirname(file))
+// Older versions of Node can't open a compressed session, and a newer one can.
+export const unpacks = Boolean(zlib.zstdDecompressSync)
