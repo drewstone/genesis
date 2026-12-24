@@ -45,6 +45,22 @@ So there are three ways to win, and none is safe. The crossbow net was the weak 
 
 `node making/without.cjs <piece> 18` takes one piece away. With everything, at least one of the three plans reaches sunrise on 16 nights in 18. Without earth, 0. Without small guns, 10. Without crossbows, 11. Without carts, 16. Without Greek fire, 18, though those are different nights won by different plans. So carts and fire are not needed to win; they are choices, not keys. That is the weakest part of the rules.
 
+## One more decision, while they climb
+
+A stranger playing it cold said the fight had one thing to do in it. Now a small gun can be charged twice over, once an assault. It cuts down five knots of attackers, straight through armour, and what it stands on pays: a load of earth, or a crack in the bare wall. With nothing left under it, the gun bursts. A cracked wall is also where the main body goes next.
+
+Same three plans, 45 nights, good hand then clumsy hand, `node making/charge.cjs`:
+
+| The double charge | Moving guns | One strong place | Crossbow net |
+|---|---|---|---|
+| Never used | 28, 26 | 30, 28 | 19, 18 |
+| Used every time it can be | 0, 0 | 8, 9 | 8, 7 |
+| Used only when it stops 25 or more getting in | 35, 38 | 35, 32 | 21, 20 |
+
+So it is a real choice: ruin as a habit, worth having when you mean it. The third row looks ahead to the end of the assault before it decides, which no person can do, so expect less than that. With the same hand, no plan that sticks to one idea wins more than 10 nights, and guns followed by fire wins 17.
+
+The history says their own guns shook the walls. Charging one twice over is made up.
+
 ## What the best of the kind do
 
 From playing knowledge and general design writing. I found no maker's account of these particular choices, so treat this as my reading, not theirs.

@@ -19,7 +19,7 @@ function moments(g) { // the best second to light each pot, found by watching th
 const fight = (g) => { run(g); for (let i = 0; i < N; i++) if (g.fire[i] && burnable(g, i) > 34) G.light(g, i); }; // a plain hand, for the page's own tests
 function night(g, hand = HANDS.good, dt = .1, keep = () => false) {
   G.send(g, worst(g)[0]); const when = moments(g); let r = g.seed * 131 + g.hour * 17 + 3; const slip = () => ((r = r * 48271 % 2147483647) / 2147483647 * 2 - 1) * hand.off, plan = Object.entries(when).filter(([i]) => !keep(g, +i)).map(([i, q]) => [+i, q.t + slip()]);
-  G.go(g); let next = 1; while (g.phase === 'assault' && g.t < 200) { if (g.t >= next) { run(g); next += hand.look; } for (const q of plan) if (q[0] >= 0 && g.t >= q[1]) { G.light(g, q[0]); q[0] = -1; } G.step(g, dt); g.events.length = 0; } return g;
+  G.go(g); let next = 1; while (g.phase === 'assault' && g.t < 200) { if (g.t >= next) { run(g); if (hand.also) hand.also(g); next += hand.look; } for (const q of plan) if (q[0] >= 0 && g.t >= q[1]) { G.light(g, q[0]); q[0] = -1; } G.step(g, dt); g.events.length = 0; } return g;
 }
 
 // ---- things more than one plan does

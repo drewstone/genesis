@@ -10,7 +10,7 @@ const RULES = (() => {
   const T = { // everything that can be tuned
     lose: 30, hands: 4, clean: 1, earth: 1, gun: 2, bows: 2, fire: 2, carts: 2, cartWait: 1, cartMost: 2,
     shotAt: 8, gunEvery: 2.6, gunHits: 3, gunHarm: 4, bowEvery: 1.7, bowHarm: 6, fireHarm: 12,
-    jars: 3, range: 2, size: [1, 1.2, .85], guard: 5, guardHarm: .3, men: 60, menHarm: 9, menHeal: 25, step: 1.3, many: 1.5, bank: 4.5 };
+    jars: 3, bigHits: 5, bigHarm: 7, range: 2, size: [1, 1.2, .85], guard: 5, guardHarm: .3, men: 60, menHarm: 9, menHeal: 25, step: 1.3, many: 1.5, bank: 4.5 };
   const NIGHTS = [ // three shapes of night. For each assault, [kind, how many] at each place they come. You are shown the shape before you start.
     { name: 'wave after wave', of: [[[0, 11], [0, 8]], [[0, 20], [0, 16]], [[0, 24], [0, 20]], [[1, 16], [0, 18]], [[1, 17], [1, 13], [0, 14]], [[2, 11], [1, 14]], [[2, 14], [2, 10], [1, 14]]] },
     { name: 'everywhere at once', of: [[[0, 9], [0, 7]], [[0, 14], [0, 12], [0, 9]], [[0, 15], [0, 14], [0, 13]], [[1, 11], [0, 13], [0, 12]], [[1, 11], [1, 10], [0, 12], [0, 10]], [[2, 7], [1, 10], [0, 13], [0, 10]], [[2, 9], [2, 7], [1, 10], [1, 9]]] },
@@ -58,8 +58,15 @@ const RULES = (() => {
     g.events.push({ e: 'fire', at: i, hit }); return true;
   }
 
+  // A double charge in the small guns: once an assault at each place. It goes straight through armour, and it costs a load of the earth they stand on, or a crack in the bare wall.
+  const ready = (g, i) => g.phase === 'assault' && g.gun[i] > 0 && !g.charged[i];
+  function charge(g, i) {
+    if (!ready(g, i)) return false; const q = g.foes.filter((f) => f.at === i && f.hp > 0 && !f.in && f.x < .8).sort((a, b) => b.up - a.up || a.x - b.x).slice(0, T.bigHits * g.gun[i]);
+    g.charged[i] = 1; for (const f of q) f.hp -= T.bigHarm; const on = g.earth[i] ? 'earth' : g.wall[i] ? 'wall' : 'gun'; g[on][i]--; if (on === 'wall' && !g.wall[i]) g.hours[g.hours.length - 1].broke = i; g.events.push({ e: 'blast', at: i, hit: q.length, on, left: g[on][i] }); return true;
+  }
+
   function go(g) { // Drums. The work is over.
-    if (g.phase !== 'work') return; g.phase = 'assault'; g.t = 0; g.shot = false; g.got = fill(N, 0); g.fired = fill(N, 0); g.cool = { gun: fill(N, 1.5), bows: fill(N + 1, 1) }; g.foes = [];
+    if (g.phase !== 'work') return; g.phase = 'assault'; g.t = 0; g.shot = false; g.got = fill(N, 0); g.fired = fill(N, 0); g.charged = fill(N, 0); g.cool = { gun: fill(N, 1.5), bows: fill(N + 1, 1) }; g.foes = [];
     g.hours.push({ aim: g.aim, need: g.need, groups: g.groups, jobs: g.jobs, got: g.got, was: Array.from({ length: N }, (_, i) => ({ wall: g.wall[i], earth: g.earth[i], gun: g.gun[i], fire: g.fire[i], bows: g.bows[i] + g.bows[i + 1] })) }); g.jobs = [];
     for (const q of g.groups) for (let k = 0; k < q.n; k++) g.foes.push({ id: g.id++, kind: q.kind, at: q.at, x: 1 + .5 * k / q.n + rnd(g) * .05, up: 0, hp: KINDS[q.kind].hp, in: 0, wait: 0 });
   }
@@ -106,12 +113,12 @@ const RULES = (() => {
   // Why it fell, from what was really standing there: the worst place of the night, and the dearest thing the great gun took.
   function verdict(g) {
     let worst = null, dear = null;
-    g.hours.forEach((h, hour) => h.groups.forEach((q) => { const n = h.got[q.at]; if (n && (!worst || n > worst.n)) worst = { n, hour, at: q.at, kind: q.kind, was: h.was[q.at], shot: h.aim === q.at && h.was[q.at].earth < h.need, jobs: h.jobs }; }));
+    g.hours.forEach((h, hour) => h.groups.forEach((q) => { const n = h.got[q.at]; if (n && (!worst || n > worst.n)) worst = { n, hour, at: q.at, kind: q.kind, was: h.was[q.at], shot: h.aim === q.at && h.was[q.at].earth < h.need, broke: h.broke === q.at, jobs: h.jobs }; }));
     for (const q of g.lost) { const v = q.gun * T.gun + q.bows * T.bows + q.fire * T.fire; if (v && (!dear || v > dear.v)) dear = { v, ...q }; }
     if (worst) { const w = worst.was, hole = g.lost.find((q) => q.at === worst.at && q.hour < worst.hour);
-      worst.why = !w.wall && !w.earth ? 'hole' : worst.shot ? 'shot' : worst.kind === 2 && w.gun && !w.bows ? 'armour' : !w.gun && !w.bows && !w.fire ? (w.earth ? 'ramp' : 'bare') : 'few'; worst.since = hole ? hole.hour : -1; }
+      worst.why = worst.broke ? 'broke' : !w.wall && !w.earth ? 'hole' : worst.shot ? 'shot' : worst.kind === 2 && w.gun && !w.bows ? 'armour' : !w.gun && !w.bows && !w.fire ? (w.earth ? 'ramp' : 'bare') : 'few'; worst.since = hole ? hole.hour : -1; }
     return { worst, dear };
   }
-  return { N, HOURS, KINDS, NIGHTS, FROM, T, forecast, verdict, make, climb, worth, can, build, undo, send, light, go, step };
+  return { N, HOURS, KINDS, NIGHTS, FROM, T, forecast, verdict, make, climb, worth, can, build, undo, send, light, ready, charge, go, step };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
