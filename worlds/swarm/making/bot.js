@@ -4,6 +4,7 @@
 // quick  always goes with the fewest that can hold her, and never leaves
 // stay   sizes the crowd to the danger, but never leaves
 // judge  sizes the crowd to the danger, and leaves a big hot ball when someone else is worse
+// burn   the same as judge, but never eases off before 50
 // new    a first-timer: slow to notice, slow to move, rubs half as hard, goes too early
 // A hand has a top speed, needs a moment to notice things, and cannot be in two places.
 function Hand(style, seed) {
@@ -14,13 +15,13 @@ function Hand(style, seed) {
     const need = h => 105 * h.s * h.s, held = h => h.n > h.pinN; const urgency = h => held(h) ? 3 - h.T * .05 + (h.idle > 3 ? 2 : 0) : h.kind == 'scout' ? (h.st == 'mark' ? 9 : 6) : h.kind == 'raider' ? 10 - dn(h) * .45 : 5.5;
     const others = live.filter(o => o != h), free = others.filter(o => !held(o)).length + S.hornets.filter(h => h.st == 'in').length; const want = h => style == 'allin' ? 235 : style == 'quick' ? need(h) : slow ? 80 : Math.min(235, Math.max(need(h), free ? 185 : 135));
     if (!h) { h = live.sort((a, b) => urgency(b) - urgency(a))[0]; id = h ? h.id : 0; if (h) { go(held(h) ? 'work' : 'gather'); lag = .18 } }
-    if (h && style == 'judge' && mode == 'work' && lag < 0) { const o = others.filter(o => !held(o)).sort((a, b) => urgency(b) - urgency(a))[0]; const left = (h.need - h.dose) / 4 + Math.max(0, 46.5 - h.T) / 4.5, soon = o ? (o.kind == 'scout' ? 5 + (o.st == 'mark' ? -4 : dn(o) / 3) : o.kind == 'raider' ? 1 + dn(o) / 3 : 6) : 99; if (o && h.n > 172 && left > 1 && soon < left + 2) { id = o.id; h = o; go('gather'); lag = .2 } }
+    if (h && (style == 'judge' || style == 'burn') && mode == 'work' && lag < 0) { const o = others.filter(o => !held(o)).sort((a, b) => urgency(b) - urgency(a))[0]; const left = (h.need - h.dose) / 4 + Math.max(0, 46.5 - h.T) / 4.5, soon = o ? (o.kind == 'scout' ? 5 + (o.st == 'mark' ? -4 : dn(o) / 3) : o.kind == 'raider' ? 1 + dn(o) / 3 : 6) : 99; if (o && h.n > 172 && left > 1 && soon < left + 2) { id = o.id; h = o; go('gather'); lag = .2 } }
     if (!h) { on = false; tu = O.u + 5; tv = O.v - 3 }
     else if (mode == 'gather') { // stand off behind her, between the nest and trouble, and hold still until there are enough
       if (!spot || spot.id != h.id || (!on && mt > .5)) { let best = -1e9; for (let k = 0; k < 16; k++) for (const r of [6, 8]) { const a = k / 16 * Math.PI * 2, x = h.u + Math.cos(a) * r, y = h.v + Math.sin(a) * r; if (Math.abs(x) > S.W - 1 || Math.abs(y) > S.H - 1) continue; let q = -Math.max(0, Math.hypot(x - O.u, y - O.v) - 7) * .9 - Math.cos(a - h.a) * 1.6 - Math.hypot(x - u, y - v) * .12; for (const o of live) if (o != h) q -= Math.max(0, 7.5 - Math.hypot(x - o.u, y - o.v)) * 2; if (q > best) { best = q; spot = { x, y, id: h.id } } } mt = Math.max(mt, .01) }
       const there = Math.hypot(spot.x - u, spot.y - v) < 1.2, carry = (f.n || 0) > 60; if (!there) { tu = spot.x; tv = spot.y; sp = 85; if (!carry) on = false } else on = true; if (held(h)) go('work'); else if (on && (f.n || 0) >= want(h) || mt > 4.5) go('throw')
     } else if (mode == 'throw') { on = true; tu = h.u; tv = h.v; sp = 46; if (held(h) && mt > .25) go('work'); else if (mt > 1.6) go('gather') }
-    else { on = true; const hot = h.T > 48.6; const w = slow ? 13 : 30; tu = h.u + (hot ? 0 : Math.sin(t * w) * 1.9); tv = h.v + (hot ? 0 : Math.cos(t * w) * .7); sp = Math.hypot(u - h.u, v - h.v) > 4 ? 70 : 130; if (!held(h) && mt > .4) go('gather') }
+    else { on = true; const hot = h.T > (style == 'burn' ? 99 : 47.6); const w = slow ? 13 : 30; tu = h.u + (hot ? 0 : Math.sin(t * w) * 1.9); tv = h.v + (hot ? 0 : Math.cos(t * w) * .7); sp = Math.hypot(u - h.u, v - h.v) > 4 ? 70 : 130; if (!held(h) && mt > .4) go('gather') }
     const dx = tu - u, dy = tv - v, d = Math.hypot(dx, dy), m = lag > 0 ? 0 : Math.min(d, sp * dt * (slow ? .5 : 1)); if (d > 1e-6) { u += dx / d * m; v += dy / d * m } u = Math.max(-S.W, Math.min(S.W, u)); v = Math.max(-S.H, Math.min(S.H, v)); f.u = u; f.v = v; f.on = on; f.mode = mode; return f
   }
 }

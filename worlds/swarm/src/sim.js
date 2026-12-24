@@ -7,7 +7,7 @@ function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.im
 // What is real and what is squeezed. The temperatures are the published ones; ten minutes is squeezed into seconds.
 const RULE = {
   air: 24, kill: 45, bees: 50,   // a hornet starts to die at 45 C in the ball's stale air, bees at 50
-  dose: 6,                       // how much heat above 44 finishes her
+  dose: 13,                      // how much heat above 44 finishes her: three seconds at 47, one at 51
   power: 8, full: 170, cap: 240, pin: 80, keep: 150, // past this many, a ball holds her with nobody working it
   tau: n => lerp(7, 22, sm(70, 220, n)),   // a bigger ball keeps its heat longer: less skin for its size
   hold: n => n > 150 ? 16 : lerp(1.2, 5, sm(70, 150, n))  // and holds together longer when nobody works it
@@ -43,14 +43,16 @@ function Sim(o) {
 
   // ---- the day's attackers: [seconds, who]
   const DAYS = [null,
-    [[.2, 'raider'], [14, 'scout'], [26, 'raider'], [27.4, 'raider']],
-    [[1.5, 'raider'], [3.2, 'raider'], [18, 'butcher'], [34, 'scout'], [36, 'raider']],
+    [[.2, 'raider'], [14, 'scout'], [18.5, 'raider'], [32, 'butcher']], // each one a new kind of trouble
+    [[1.5, 'raider'], [3.2, 'raider'], [18, 'butcher'], [21, 'raider'], [36, 'scout'], [38, 'raider']],
     [[1.5, 'raider'], [3, 'butcher'], [20, 'scout'], [21.6, 'raider'], [40, 'raider'], [41.2, 'raider'], [43.5, 'butcher']],
     [[1.5, 'raider'], [2.8, 'raider'], [5.5, 'butcher'], [24, 'scout'], [25.4, 'butcher'], [27.6, 'raider'], [47, 'raider'], [48.4, 'raider'], [51.5, 'butcher']],
     [[1.5, 'raider'], [2.6, 'raider'], [4.2, 'butcher'], [23, 'scout'], [24.2, 'butcher'], [26, 'raider'], [27.4, 'raider'], [48, 'raider'], [49.2, 'raider'], [50.4, 'raider'], [53, 'butcher']]];
   function nextDay() {
     S.day++; S.tDay = 0; S.phase = 'day'; S.phaseT = 0; S.plan = DAYS[Math.min(5, S.day)].map(([t, k]) => ({ t, k, side: R() * TAU })); S.marks.length = 0; const p = S.hornets.find(h => h.st == 'pose'); if (p) { p.st = 'walk'; p.t = 0; S.plan.shift(); S.ev.push({ k: 'land', u: p.u, v: p.v, kind: p.kind }) } S.ev.push({ k: 'day', d: S.day }) }
   S.start = () => { if (S.phase == 'wait') nextDay() };
+  // face a lost day again, with what you had that morning
+  S.resume = o => { S.day = o.day - 1; S.grubs = Math.max(5, o.grubs); S.cooked = o.cooked; let gone = N - Math.max(N * .75, o.alive); for (let i = N - 1; i >= 0 && gone >= 1; i--) if (S.st[i] == IN) { S.st[i] = GONE; S.alive--; gone-- } nextDay() };
   // the first one is already here when you arrive, waiting for you to press
   S.pose = () => { spawn({ k: 'raider', side: 0 }); const h = S.hornets[0]; h.st = 'pose'; h.u = h.tu; h.v = h.tv; h.z = 0; h.wing = 0; S.ev.length = 0 };
 
@@ -107,7 +109,7 @@ function Sim(o) {
     h.T += (RULE.power * h.sh * Math.pow(h.n / RULE.full, .6) / h.s - (h.T - RULE.air) / RULE.tau(h.n)) * dt; h.T = Math.max(RULE.air, h.T);
     if (h.T >= RULE.kill && h.n > 12) h.dose += dt * Math.pow(h.T - 44, 1.3); /* hotter kills her faster, and past 50 it kills them too: that is the gamble */ h.flex = pin * (1 - h.dose / h.need) * Math.sin(h.t * 13) * (.3 + heat * .5);
     if (h.dose >= h.need) { S.cooked++; S.ev.push({ k: 'cooked', u: h.u, v: h.v, T: h.T, n: h.n, kind: h.kind }); h.st = 'dead'; h.t = 0; h.vx = (R() - .5) * 8; h.vy = 7; h.vr = (R() < .5 ? -1 : 1) * (2 + R() * 3); burst(h, 6, 0); return }
-    if (h.T > RULE.bees) { const p = dt * .24 * (h.T - RULE.bees + .4); for (let k = 0; k < h.sl.length; k++) if (h.sl[k] >= 0 && R() < p) { const i = h.sl[k]; kill(i, S.u[i], S.v[i], 'heat') } }
+    if (h.T > RULE.bees) { const p = dt * .13 * (h.T - RULE.bees + .3); for (let k = 0; k < h.sl.length; k++) if (h.sl[k] >= 0 && R() < p) { const i = h.sl[k]; kill(i, S.u[i], S.v[i], 'heat') } }
     // held, she still fights: the whole ball lurches, less and less as she weakens
     h.hv = Math.max(0, (h.hv || 0) - dt * 3.2); if (pin >= 1) { h.next = (h.next === undefined ? .5 : h.next) - dt; if (h.next < 0) { const w = 1 - h.dose / h.need; h.next = .7 + R() * 1.1 + (1 - w); h.hv = w; h.ha = R() * TAU; S.ev.push({ k: 'heave', u: h.u, v: h.v, w }); for (let k = h.sl.length - 1, m = h.n > RULE.keep && h.idle > .4 ? 0 : 1 + w * 3 | 0; k >= 0 && m > 0; k--) if (h.sl[k] >= 0 && h.n > h.pinN + 6) { m--; free(h.sl[k], h, h.ha + (R() - .5), 4 + R() * 3, 22, .1, 'thrown') } } if (h.hv > 0) { h.u = clamp(h.u + Math.cos(h.ha) * h.hv * 3 * dt, -S.W + 1, S.W - 1); h.v = clamp(h.v + Math.sin(h.ha) * h.hv * 3 * dt, -S.H + 1, S.H - 1) } }
     // too few bees, and she throws them off

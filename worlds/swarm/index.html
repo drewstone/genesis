@@ -27,7 +27,7 @@ function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.im
 // What is real and what is squeezed. The temperatures are the published ones; ten minutes is squeezed into seconds.
 const RULE = {
   air: 24, kill: 45, bees: 50,   // a hornet starts to die at 45 C in the ball's stale air, bees at 50
-  dose: 6,                       // how much heat above 44 finishes her
+  dose: 13,                      // how much heat above 44 finishes her: three seconds at 47, one at 51
   power: 8, full: 170, cap: 240, pin: 80, keep: 150, // past this many, a ball holds her with nobody working it
   tau: n => lerp(7, 22, sm(70, 220, n)),   // a bigger ball keeps its heat longer: less skin for its size
   hold: n => n > 150 ? 16 : lerp(1.2, 5, sm(70, 150, n))  // and holds together longer when nobody works it
@@ -63,14 +63,16 @@ function Sim(o) {
 
   // ---- the day's attackers: [seconds, who]
   const DAYS = [null,
-    [[.2, 'raider'], [14, 'scout'], [26, 'raider'], [27.4, 'raider']],
-    [[1.5, 'raider'], [3.2, 'raider'], [18, 'butcher'], [34, 'scout'], [36, 'raider']],
+    [[.2, 'raider'], [14, 'scout'], [18.5, 'raider'], [32, 'butcher']], // each one a new kind of trouble
+    [[1.5, 'raider'], [3.2, 'raider'], [18, 'butcher'], [21, 'raider'], [36, 'scout'], [38, 'raider']],
     [[1.5, 'raider'], [3, 'butcher'], [20, 'scout'], [21.6, 'raider'], [40, 'raider'], [41.2, 'raider'], [43.5, 'butcher']],
     [[1.5, 'raider'], [2.8, 'raider'], [5.5, 'butcher'], [24, 'scout'], [25.4, 'butcher'], [27.6, 'raider'], [47, 'raider'], [48.4, 'raider'], [51.5, 'butcher']],
     [[1.5, 'raider'], [2.6, 'raider'], [4.2, 'butcher'], [23, 'scout'], [24.2, 'butcher'], [26, 'raider'], [27.4, 'raider'], [48, 'raider'], [49.2, 'raider'], [50.4, 'raider'], [53, 'butcher']]];
   function nextDay() {
     S.day++; S.tDay = 0; S.phase = 'day'; S.phaseT = 0; S.plan = DAYS[Math.min(5, S.day)].map(([t, k]) => ({ t, k, side: R() * TAU })); S.marks.length = 0; const p = S.hornets.find(h => h.st == 'pose'); if (p) { p.st = 'walk'; p.t = 0; S.plan.shift(); S.ev.push({ k: 'land', u: p.u, v: p.v, kind: p.kind }) } S.ev.push({ k: 'day', d: S.day }) }
   S.start = () => { if (S.phase == 'wait') nextDay() };
+  // face a lost day again, with what you had that morning
+  S.resume = o => { S.day = o.day - 1; S.grubs = Math.max(5, o.grubs); S.cooked = o.cooked; let gone = N - Math.max(N * .75, o.alive); for (let i = N - 1; i >= 0 && gone >= 1; i--) if (S.st[i] == IN) { S.st[i] = GONE; S.alive--; gone-- } nextDay() };
   // the first one is already here when you arrive, waiting for you to press
   S.pose = () => { spawn({ k: 'raider', side: 0 }); const h = S.hornets[0]; h.st = 'pose'; h.u = h.tu; h.v = h.tv; h.z = 0; h.wing = 0; S.ev.length = 0 };
 
@@ -127,7 +129,7 @@ function Sim(o) {
     h.T += (RULE.power * h.sh * Math.pow(h.n / RULE.full, .6) / h.s - (h.T - RULE.air) / RULE.tau(h.n)) * dt; h.T = Math.max(RULE.air, h.T);
     if (h.T >= RULE.kill && h.n > 12) h.dose += dt * Math.pow(h.T - 44, 1.3); /* hotter kills her faster, and past 50 it kills them too: that is the gamble */ h.flex = pin * (1 - h.dose / h.need) * Math.sin(h.t * 13) * (.3 + heat * .5);
     if (h.dose >= h.need) { S.cooked++; S.ev.push({ k: 'cooked', u: h.u, v: h.v, T: h.T, n: h.n, kind: h.kind }); h.st = 'dead'; h.t = 0; h.vx = (R() - .5) * 8; h.vy = 7; h.vr = (R() < .5 ? -1 : 1) * (2 + R() * 3); burst(h, 6, 0); return }
-    if (h.T > RULE.bees) { const p = dt * .24 * (h.T - RULE.bees + .4); for (let k = 0; k < h.sl.length; k++) if (h.sl[k] >= 0 && R() < p) { const i = h.sl[k]; kill(i, S.u[i], S.v[i], 'heat') } }
+    if (h.T > RULE.bees) { const p = dt * .13 * (h.T - RULE.bees + .3); for (let k = 0; k < h.sl.length; k++) if (h.sl[k] >= 0 && R() < p) { const i = h.sl[k]; kill(i, S.u[i], S.v[i], 'heat') } }
     // held, she still fights: the whole ball lurches, less and less as she weakens
     h.hv = Math.max(0, (h.hv || 0) - dt * 3.2); if (pin >= 1) { h.next = (h.next === undefined ? .5 : h.next) - dt; if (h.next < 0) { const w = 1 - h.dose / h.need; h.next = .7 + R() * 1.1 + (1 - w); h.hv = w; h.ha = R() * TAU; S.ev.push({ k: 'heave', u: h.u, v: h.v, w }); for (let k = h.sl.length - 1, m = h.n > RULE.keep && h.idle > .4 ? 0 : 1 + w * 3 | 0; k >= 0 && m > 0; k--) if (h.sl[k] >= 0 && h.n > h.pinN + 6) { m--; free(h.sl[k], h, h.ha + (R() - .5), 4 + R() * 3, 22, .1, 'thrown') } } if (h.hv > 0) { h.u = clamp(h.u + Math.cos(h.ha) * h.hv * 3 * dt, -S.W + 1, S.W - 1); h.v = clamp(h.v + Math.sin(h.ha) * h.hv * 3 * dt, -S.H + 1, S.H - 1) } }
     // too few bees, and she throws them off
@@ -478,7 +480,8 @@ Sound.SC = [146.83, 155.56, 196, 220, 233.08, 293.66, 311.13, 392];
 Sound.make = () => {
   if (Sound.bank) return Sound.bank; const sr = 44100, R = rng(3), O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c0 = new O(1, 1, sr), buf = (s, f) => { const b = c0.createBuffer(1, Math.ceil(s * sr), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i / sr, i); return b }; const noise = buf(2, () => R() * 2 - 1);
   // a wood in still air: short, dark, wide
-  const ir = c0.createBuffer(2, sr * 1.7, sr); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / sr, a = Math.exp(-t * 4.2) * (t < .012 ? t / .012 : 1), k = .55 * Math.exp(-t * 3) + .05; l += ((R() * 2 - 1) - l) * k; d[i] = l * a * 1.6 } }
+  // it has to be made at the speakers' own rate: every other buffer is converted for us, an echo is refused
+  const ir = (c, rate = c.sampleRate) => { const b = c.createBuffer(2, Math.ceil(rate * 1.7), rate), R = rng(5), step = 44100 / rate; for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / rate, a = Math.exp(-t * 4.2) * (t < .012 ? t / .012 : 1), k = (.55 * Math.exp(-t * 3) + .05) * step; l += ((R() * 2 - 1) - l) * k; d[i] = l * a * 1.6 } } return b };
   const strings = {}, string = f => { const key = Math.round(f); if (!strings[key]) { const n = Math.round(sr / f), l = new Float32Array(n); let p = 0; for (let i = 0; i < n; i++) { p += ((R() * 2 - 1) - p) * .62; l[i] = p } let k = 0, q = 0; strings[key] = buf(1.9, () => { const a = l[k], b = l[(k + 1) % n]; l[k] = (a * .52 + b * .48) * .9965; k = (k + 1) % n; q += (a - q) * .8; return q }) } return strings[key] }; for (const f of Sound.SC) { string(f); string(f / 2) } string(440); string(370);
   const hive = (async () => { if (!HIVE) return null; const s = atob(HIVE), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return new Promise((ok, no) => { const q = c0.decodeAudioData(a.buffer, ok, no); if (q && q.catch) q.catch(no) }) })().catch(() => null);
   return Sound.bank = { noise, ir, string, hive }
@@ -488,7 +491,7 @@ function Sound(given) {
   const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g }, F = (type, f, q, to) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .7; if (to) b.connect(to); return b }, P = (x, to) => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1); if (p.pan) p.pan.value = x || 0; p.connect(to); return p }, O = (type, f, to) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(); return o };
   const set = (p, v, k = .06) => p.setTargetAtTime(v, now(), k);
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -13; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .18; const soft = ctx.createWaveShaper(); soft.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1; return .94 * Math.tanh(x * 1.25) }); soft.connect(ctx.destination); const out = G(.62, soft); lim.connect(out); const bus = G(1, lim); // nothing leaves here louder than full scale
-  const wet = ctx.createConvolver(); wet.buffer = bank.ir; wet.connect(G(.55, bus)); const send = G(1, wet);
+  const wet = ctx.createConvolver(); wet.buffer = bank.ir(ctx); wet.connect(G(.55, bus)); const send = G(1, wet);
 
   // ---- the hive
   const hiveF = F('lowpass', 900, .5, bus), hiveA = G(0, hiveF), hiveB = G(0, F('highpass', 260, .5, hiveF)); const hs = G(0, bus), hiss = F('bandpass', 5200, .9, hs); { const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true; n.connect(hiss); n.start() } const trem = O('sine', 7.5, G(0, hs.gain));
@@ -551,7 +554,11 @@ function Sound(given) {
 const $ = id => document.getElementById(id), opt = Object.fromEntries(location.hash.slice(1).split('&').filter(Boolean).map(s => { const [a, b] = s.split('='); return [a, b === undefined ? 1 : +b] }));
 const loadImg = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = s });
 
+// inside someone's page, ask for a tall frame on a phone and a wide one elsewhere
+let asked = 0; const ask = () => { const w = innerWidth; if (parent === window || w === asked) return; asked = w; parent.postMessage({ type: 'disco-resize', height: Math.round(w < 620 ? clamp(w * 1.6, 420, 760) : clamp(w * .5625, 360, 860)) }, '*') };
+
 async function main() {
+  ask(); addEventListener('resize', ask);
   const A = {}; await Promise.all(Object.keys(ASSET).map(async k => { A[k] = await loadImg(ASSET[k]) }));
   const cv = $('gl'), ui = $('ui'), x2 = ui.getContext('2d'); const R = Renderer(cv, A); if (!R) { $('no').style.display = 'flex'; return }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
@@ -571,9 +578,15 @@ async function main() {
   // ---------------------------------------------------------------- hands
   const ptr = new Map(); const at = e => R.pick(e.clientX / W, e.clientY / H);
   const put = (f, e) => { f.at = { clientX: e.clientX, clientY: e.clientY }; const [u, v] = at(e); f.u = clamp(u, -S.W - 2, S.W + 2); f.v = clamp(v, -S.H - 1, S.H + 1) };
-  ui.addEventListener('pointerdown', e => { e.preventDefault(); if (ui.setPointerCapture) try { ui.setPointerCapture(e.pointerId) } catch (_) { } if (!sound && !opt.step) { sound = Sound(); } if (sound && sound.ctx.state == 'suspended') sound.ctx.resume(); if ((S.phase == 'lost' || S.phase == 'won') && overT > 2.2) { fresh(); S.start(); ever = true } else if (S.phase == 'wait') { S.start(); ever = true } let f = S.fingers.find(f => !f.on); if (!f) { if (S.fingers.length > 1) return; f = { on: false }; S.fingers.push(f) } put(f, e); f.on = true; f.hover = false; f.tr = []; ptr.set(e.pointerId, f) });
+  // The sound is made in silence behind the title and only woken by a press. It is never allowed to stop the game: a fault in it costs the sound, not the day.
+  let faults = 0, woke = -1e9; const hear = (f, once) => { if (!sound || !ever || sound.ctx.state != 'running' && !(once && performance.now() - woke < 500 /* speakers take a moment to wake; what happens meanwhile is heard when they do */)) return; try { f(sound) } catch (e) { if (!faults++) console.warn('sound', e); if (faults > 9) sound = null } };
+  const wake = () => { if (opt.step) return; try { if (!sound && faults < 9) sound = Sound(); if (sound && ever && sound.ctx.state != 'running') { woke = performance.now(); const p = sound.ctx.resume(); if (p && p.catch) p.catch(() => { }) } } catch (e) { faults++; console.warn('sound', e) } };
+  let pressed = 0; ui.addEventListener('pointerdown', e => { const t = performance.now(); press(e); wake(); pressed += performance.now() - t });
+  function press(e) {
+    e.preventDefault(); if (ui.setPointerCapture) try { ui.setPointerCapture(e.pointerId) } catch (_) { } if ((S.phase == 'lost' || S.phase == 'won') && overT > 1.6) { const again = S.phase == 'lost' && dawn && dawn.day > 1 && Math.abs(e.clientY - overY) > 24, d = dawn; fresh(); again ? S.resume(d) : S.start(); ever = true } else if (S.phase == 'wait') { S.start(); ever = true } let f = S.fingers.find(f => !f.on); if (!f) { if (S.fingers.length > 1) return; f = { on: false }; S.fingers.push(f) } put(f, e); f.on = true; f.hover = false; f.tr = []; ptr.set(e.pointerId, f)
+  }
   ui.addEventListener('pointermove', e => { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const f = ptr.get(e.pointerId); if (f) put(f, l.length ? l[l.length - 1] : e); else if (e.pointerType == 'mouse') { const f = S.fingers[0]; put(f, e); f.hover = true } });
-  const up = e => { const f = ptr.get(e.pointerId); if (f) { f.on = false; f.hover = e.pointerType == 'mouse'; ptr.delete(e.pointerId) } }; for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) ui.addEventListener(k, up); ui.addEventListener('pointerleave', () => { if (!ptr.size) S.fingers.forEach(f => f.hover = false) }); ui.addEventListener('contextmenu', e => e.preventDefault());
+  const up = e => { if (ever) wake(); /* some phones only allow sound once the finger lifts */ const f = ptr.get(e.pointerId); if (f) { f.on = false; f.hover = e.pointerType == 'mouse'; ptr.delete(e.pointerId) } }; for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) ui.addEventListener(k, up); ui.addEventListener('pointerleave', () => { if (!ptr.size) S.fingers.forEach(f => f.hover = false) }); ui.addEventListener('contextmenu', e => e.preventDefault());
 
   // ---------------------------------------------------------------- specks, leaves and scraps
   function mote(any) { par.push({ k: 0, p: [(rnd() - .5) * 60, (rnd() - .5) * 36, 1 + rnd() * 18], v: [(rnd() - .5) * 1.2, .5 + rnd() * .5, (rnd() - .5)], s: .05 + rnd() * .11, c: [1, .78, .45, .5], t: any ? rnd() * 9 : 0, T: 7 + rnd() * 6, fade: 1, mote: 1 }) }
@@ -583,14 +596,14 @@ async function main() {
   // ---------------------------------------------------------------- things that happened this instant
   function events() {
     for (const e of S.ev) {
-      if (sound) sound.event(e, S); if (GAME.log) GAME.log.push([+tm.toFixed(3), e]);
+      hear(s => s.event(e, S), 1); if (GAME.log) GAME.log.push([+tm.toFixed(3), e]);
       if (e.k == 'heave') { shake = Math.max(shake, .1 + .16 * e.w); puff(e.u, e.v, 1, 3, [.42, .33, .24, .25], 6, .5, 1, .5) }
       if (e.k == 'catch') for (let i = 0; i < 3; i++) { const p = toWorld(e.u, e.v, R.h(e.u, e.v) + 1.2); par.push({ k: 2, p, v: [(rnd() - .5) * 5, 2 + rnd() * 3, 3 + rnd() * 2], s: .17 + rnd() * .08, c: [.5, .42, .3, .42], t: 0, T: 1.6, g: -9, r: rnd() * 6, w: 4 + rnd() * 5, f: rnd() * 6 }) } // a bee's wings, let fall
       if (e.k == 'cooked') { met.done = 1; slow = S.hornets.some(h => h.st == 'walk' && h.id && h.n < h.pinN) ? .18 : .5; shake = .5; puff(e.u, e.v, 1.4, 26, [1, .42, .08, .7], 9, .5, 0, .9); puff(e.u, e.v, 1.2, 9, [.95, .62, .34, .1], 6, 1.2, 1, 1); par.push({ k: 3, p: toWorld(e.u, e.v, 1.5), v: [0, 0, 0], s: 1, c: [1, .6, .2, .5], t: 0, T: .6, grow: 14 }); hint.rub = 9; const w = toWorld(e.u, e.v, 2), p = [w[0], w[1], w[2]]; push = p; pushK = 1; floaters.push({ p, t: 0, s: `${Math.round(e.T)}°` }) }
       if (e.k == 'snap') { puff(e.u, e.v, .9, 3, [.35, .2, .07, .8], 7, .13, 1, .5); if (S.rub < .2) shake = Math.max(shake, .08) } if (e.k == 'cook') puff(e.u, e.v, 1.8, 2, [1, .75, .5, .5], 5, .25, 0, .4); if (e.k == 'land') { shake = Math.max(shake, .22); puff(e.u, e.v, .2, 9, [.42, .33, .24, .3], 6, .8, 1, .8) } if (e.k == 'shake') shake = Math.max(shake, .1); if (e.k == 'mark') puff(e.u, e.v, .3, 6, [.7, .42, .06, .25], 2, 1.2, 1, 1.6); if (e.k == 'grub') shake = .3;
-      if (e.k == 'day') { dayT = 0; sunK = 0 } if (e.k == 'day' && e.d > 1) for (let i = 0; i < 4; i++) leaf(); if (e.k == 'told') msg = { s: 'She has told the others.', t: 0 }; if (e.k == 'enter') msg = { s: 'She is in the nest.', t: 0 }
+      if (e.k == 'day') { dayT = 0; sunK = 0; dawn = { day: e.d, grubs: S.grubs, alive: S.alive, cooked: S.cooked } } if (e.k == 'day' && e.d > 1) for (let i = 0; i < 4; i++) leaf(); if (e.k == 'told') msg = { s: 'She has told the others.', t: 0 }; if (e.k == 'enter') msg = { s: 'She is in the nest.', t: 0 }
     } S.ev.length = 0
-  } let pushK = 0;
+  } let pushK = 0, dawn = null, overY = -999;
 
   // ---------------------------------------------------------------- one picture from the state of the world
   const hot = new Float32Array(24), heat = new Float32Array(24), fing = new Float32Array(8), marks = new Float32Array(24);
@@ -599,13 +612,19 @@ async function main() {
   function setI(D, k, p, sc, f, ph, n, wk, wing, glow, seed, curl, a, b, c, mine) { k *= 20; D[k] = p[0]; D[k + 1] = p[1]; D[k + 2] = p[2]; D[k + 3] = sc; D[k + 4] = f[0]; D[k + 5] = f[1]; D[k + 6] = f[2]; D[k + 7] = ph; D[k + 8] = n[0]; D[k + 9] = n[1]; D[k + 10] = n[2]; D[k + 11] = wk; D[k + 12] = wing; D[k + 13] = glow; D[k + 14] = seed; D[k + 15] = curl; D[k + 16] = a || 0; D[k + 17] = b || 0; D[k + 18] = c || 0; D[k + 19] = mine || 0 }
   function rot(v, k, a) { const c = Math.cos(a), s = Math.sin(a), x = V3.x(k, v), d = V3.d(k, v) * (1 - c); return [v[0] * c + x[0] * s + k[0] * d, v[1] * c + x[1] * s + k[1] * d, v[2] * c + x[2] * s + k[2] * d] }
 
+  // camera breathes, leans towards the hand, and leans in when a hornet dies
+  function aim() {
+    const sway = reduce ? 0 : 1, sk = shake * shake * (reduce ? .2 : 1); const eye = [2.6 + cx * 2.2 + Math.sin(tm * .23) * .5 * sway + push[0] * .12 * pushK + (rnd() - .5) * sk * 1.6, -3.4 + cy * 1.6 + Math.sin(tm * .31) * .35 * sway + (rnd() - .5) * sk * 1.6, view.D - pushK * 2.2], look = [push[0] * .1 * pushK + (rnd() - .5) * sk * .5, -.15 + push[1] * .1 * pushK + (rnd() - .5) * sk * .5, -.6];
+    if (near > .002) { const k = near * near * (3 - 2 * near), c = toWorld(star[0], star[1], 1), far = Math.max(1, .8 / view.as), wide = view.as > 1.15, ox = wide ? open * 4.3 : 0, oy = wide ? 0 : open * 6; for (let i = 0; i < 3; i++) { eye[i] = lerp(eye[i], c[i] + [4.6 + ox * .7, -4.2 + oy, 15 * far][i], k); look[i] = lerp(look[i], c[i] + [1.2 + ox, .4 + oy, 0][i], k) } }
+    if (lunge > .002) { const c = toWorld(ball[0], ball[1], 1.5); for (let i = 0; i < 3; i++) { const m = (c[i] - eye[i]) * lunge; eye[i] += m; look[i] += m } } // straight towards it, so it stays under your finger
+    const c_ = GAME.cam; R.camera(c_ ? c_.eye : eye, c_ ? c_.look : look, view.fov, view.as)
+  }
   function picture() {
+    aim();
     const T = S.time, dark = S.phase == 'dusk' ? sm(0, 1.6, S.phaseT) * sm(4, 2.8, S.phaseT) : S.phase == 'won' ? sm(0, 3, S.phaseT) * .25 : 0;
     // sun: low from the left, over the top, low from the right
     sunK = S.phase == 'wait' ? .12 : S.phase == 'day' ? clamp(S.tDay / 58, 0, 1) * .88 + .06 : S.phase == 'dusk' ? .94 : sunK; const az = lerp(-1.18, 1.12, sunK), el = .38 + .62 * Math.sin(Math.PI * clamp(sunK * .9 + .05, 0, 1)), low = Math.abs(sunK - .5) * 2; const sun = V3.n([Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el) * .8 + .12]);
     const sc = mix3([1, .86, .68], sunK > .5 ? [1, .46, .17] : [1, .70, .40], low * low), si = 4.3 * (1 - dark * .93), frost = S.phase == 'won' ? sm(1, 5, S.phaseT) : 0; const cool = mix3(sc, [.72, .84, 1], Math.max(dark, frost * .8));
-    // camera breathes, leans towards the hand, and leans in when a hornet dies
-    const sway = reduce ? 0 : 1, sk = shake * shake * (reduce ? .2 : 1); const eye = [2.6 + cx * 2.2 + Math.sin(tm * .23) * .5 * sway + push[0] * .12 * pushK + (rnd() - .5) * sk * 1.6, -3.4 + cy * 1.6 + Math.sin(tm * .31) * .35 * sway + (rnd() - .5) * sk * 1.6, view.D - pushK * 2.2], look = [push[0] * .1 * pushK + (rnd() - .5) * sk * .5, -.15 + push[1] * .1 * pushK + (rnd() - .5) * sk * .5, -.6]; if (near > .002) { const k = near * near * (3 - 2 * near), c = toWorld(star[0], star[1], 1), far = Math.max(1, .8 / view.as), wide = view.as > 1.15, ox = wide ? open * 4.3 : 0, oy = wide ? 0 : open * 6; for (let i = 0; i < 3; i++) { eye[i] = lerp(eye[i], c[i] + [4.6 + ox * .7, -4.2 + oy, 15 * far][i], k); look[i] = lerp(look[i], c[i] + [1.2 + ox, .4 + oy, 0][i], k) } } if (lunge > .002) { const c = toWorld(ball[0], ball[1], 1.5); for (let i = 0; i < 3; i++) { const m = (c[i] - eye[i]) * lunge; eye[i] += m; look[i] += m } } /* straight towards it, so it stays under your finger */ const c_ = GAME.cam; R.camera(c_ ? c_.eye : eye, c_ ? c_.look : look, view.fov, view.as);
 
     // bees that see a hornet shake in waves that run out from her
     const seen = S.hornets.filter(h => h.st == 'walk' && h.n < h.pinN || h.st == 'mark' || h.st == 'in' && h.t > .7), wave = (u, v, s) => { let w = 0; for (const h of seen) { const d = Math.hypot(u - (h.st == 'in' ? h.tu : h.u), v - (h.st == 'in' ? h.tv : h.v)); if (d < 13) w = Math.max(w, Math.pow(Math.max(0, Math.sin(d * .62 - T * 7.5 + s * .5)), 5) * (1 - d / 13)) } return w };
@@ -615,7 +634,7 @@ async function main() {
       else if (st == FLY) { const B = basis(u, v, 2.5); const q = Math.min(1, z * .5); p = toWorld(u, v, R.h(u, v) + z + .25); f = dirOn(B, S.a[i] + Math.sin(T * 9 + S.sd[i] * 60) * .3); const k = Math.min(1, S.t[i] / S.T[i]), pt = (.5 - k) * 1.1 * q; N = V3.n([B.n[0] - f[0] * pt, B.n[1] - f[1] * pt + .15, B.n[2] - f[2] * pt]); f = V3.n(V3.x(V3.x(N, f), N)) }
       else if (st == CLING) { const h = S.hornets.find(h => h.id == S.hid[i]); if (!h) continue; const q = SLOTS[S.slot[i]], c = Math.cos(h.a), s = Math.sin(h.a), nu = q[3] * c - q[4] * s, nv = q[3] * s + q[4] * c, t = u / RT, ct = Math.cos(t), ss = Math.sin(t); N = V3.n([ct * nu + ss * q[5], nv, -ss * nu + ct * q[5]]); const a = S.sd[i] * TAU; let X = V3.n(V3.x(N, Math.abs(N[1]) < .9 ? [0, 1, 0] : [1, 0, 0])), Y = V3.x(N, X); f = [0, 1, 2].map(k => X[k] * Math.cos(a) + Y[k] * Math.sin(a)); p = toWorld(u, v, h.base + z); p = [p[0] - N[0] * .1, p[1] - N[1] * .1, p[2] - N[2] * .1]; wk = .25 + h.sh * .5; fl = Math.sin(T * 30 + S.sd[i] * 50) * h.sh * .3 }
       else { p = toWorld(u, v, 1 + z); const a = S.a[i], b = S.sd[i] * 30; f = V3.n([Math.cos(a), Math.sin(a), Math.sin(b + a)]); N = V3.n(V3.x(f, [Math.sin(b), .3, Math.cos(b)])); curl = 1 }
-      setI(D, n++, p, 1.16, f, S.ph[i], N, wk, Math.max(S.wing[i], shk * .45), S.hot[i], S.tire[i] > 0 ? S.sd[i] * .3 - .7 : S.sd[i], curl, 0, fl, 0, S.own[i] ? S.ex[i] : 0) // the ones that answer you are brighter
+      setI(D, n++, p, 1.16, f, S.ph[i], N, wk, Math.max(S.wing[i], shk * .45), S.hot[i], S.tire[i] > 0 ? S.sd[i] * .3 - .7 : S.sd[i], curl, 0, fl, 0, S.ex[i] * (S.own[i] ? 1 : .8)) // the ones that answer you are brighter
     }
     let nh = 0, ng = 0; hot.fill(0); heat.fill(0); S.hornets.forEach(h => {
       if (h.st == 'inside') return; let b = 0; for (const [a, c] of [[0, 0], [1.2, .5], [1.2, -.5], [-1.4, .5], [-1.4, -.5]]) b += R.h(h.u + a * Math.cos(h.a) - c * Math.sin(h.a), h.v + a * Math.sin(h.a) + c * Math.cos(h.a)); b = b / 5 + .12; h.base = h.base === undefined || h.st == 'in' ? b : lerp(h.base, b, .2); const B = basis(clamp(h.u, -40, 40), h.v, 1.6); let N = B.n, f = dirOn(B, h.a); const w = Math.min(1, h.z / 6), L = V3.x(N, f); if (h.st == 'in' || h.st == 'leave') { N = V3.n([N[0] * (1 - w), N[1] * (1 - w) + w * .9, N[2] * (1 - w) + w * .55]); f = V3.n(V3.x(V3.x(N, f), N)); N = rot(N, V3.x(N, f), h.pitch * .5); f = V3.n(V3.x(V3.x(N, f), N)) } if (h.st == 'dead') { f = rot(rot(f, L, h.pitch), N, h.roll); N = rot(rot(N, L, h.pitch), f, h.roll * .7); f = V3.n(V3.x(V3.x(N, f), N)) }
@@ -638,7 +657,7 @@ async function main() {
   }
 
   // ---------------------------------------------------------------- words and gauges
-  const SER = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif', say = (s, x, y, px, a, al = 'center', w = 400, col = '255,246,228') => { if (a <= .01) return; x2.globalAlpha = Math.min(1, a); x2.font = `${w} ${px}px ${SER}`; x2.textAlign = al; if (al == 'center') { const w = x2.measureText(s).width / 2 + 12; x = clamp(x, w, W - w) } x2.lineJoin = 'round'; x2.strokeStyle = 'rgba(16,8,2,.2)'; for (const w of [.34, .2, .1]) { x2.lineWidth = px * w; x2.strokeText(s, x, y + px * .03) } x2.fillStyle = `rgb(${col})`; x2.fillText(s, x, y); x2.globalAlpha = 1 }; // a soft edge without a blur: blurring fresh text every frame is slow
+  const SER = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif', say = (s, x, y, px, a, al = 'center', w = 400, col = '255,246,228') => { if (a <= .01) return; x2.globalAlpha = Math.min(1, a); x2.font = `${w} ${px}px ${SER}`; x2.textAlign = al; if (al == 'center') { const w = x2.measureText(s).width / 2 + 12; x = clamp(x, w, W - w) } x2.lineJoin = 'round'; x2.strokeStyle = 'rgba(16,8,2,.17)'; for (const w of [.26, .17, .09]) { x2.lineWidth = px * w; x2.strokeText(s, x, y + px * .03) } x2.fillStyle = `rgb(${col})`; x2.fillText(s, x, y); x2.globalAlpha = 1 }; // a soft edge without a blur: blurring fresh text every frame is slow
   const ringR = (h, k) => Math.max(4.1 * k * (.55 + .45 * h.s), touch ? 58 : 0);
   const spot = (u, v, z) => { const p = R.project(toWorld(u, v, z)); return [p[0] * W, (1 - p[1]) * H, H / view.vh] };
   // the three things a hand does here, as three small moving pictures
@@ -669,7 +688,7 @@ async function main() {
       if (f.n >= 180 && hint.keep < 2.6 && S.day > 1) { hint.keep += dt; say('Enough to hold her while you go', clamp(x, 160 * u, W - 160 * u), y + r + 32 * u, 22 * u, clamp(hint.keep * 4, 0, 1) * clamp((2.6 - hint.keep) * 3, 0, 1)) }
     }
     // what each of them has come for
-    for (const h of S.hornets) if ((h.st == 'walk' || h.st == 'mark' || (h.st == 'in' && h.t > .5)) && h.n < h.pinN * .6) {
+    for (const h of S.hornets) if (playing && (h.st == 'walk' || h.st == 'mark' || (h.st == 'in' && h.t > .5)) && h.n < h.pinN * .6) {
       const [x, y, k] = spot(h.st == 'in' ? h.tu : h.u, h.st == 'in' ? h.tv : h.v, 2), Y = y - 3.3 * k * h.s, q = 10 * u, urgent = h.st == 'mark' || (h.kind == 'raider' && Math.hypot(h.u - S.hole.u, h.v - S.hole.v) < 7 && h.st == 'walk'), al = h.st == 'in' ? sm(.5, 1.2, h.t) * .7 : urgent ? .7 + .3 * Math.sin(tm * 11) : .9; x2.globalAlpha = al; x2.lineCap = 'round'; x2.lineJoin = 'round';
       x2.beginPath(); x2.arc(x, Y, q * 1.55, 0, TAU); x2.fillStyle = urgent ? 'rgba(150,28,8,.9)' : 'rgba(28,13,4,.78)'; x2.fill(); x2.lineWidth = 1.5 * u; x2.strokeStyle = urgent ? '#ffd9a8' : 'rgba(255,190,110,.75)'; x2.stroke(); x2.strokeStyle = x2.fillStyle = '#fff0d2'; x2.lineWidth = 2.3 * u; x2.beginPath();
       if (h.kind == 'raider') { x2.arc(x, Y, q * .52, -.6, 3.9); x2.lineWidth = q * .52; x2.stroke() } else if (h.kind == 'butcher') { for (const s of [1, -1]) { x2.moveTo(x + s * q * .75, Y - q * .75); x2.quadraticCurveTo(x + s * q * 1.05, Y + q * .35, x + s * q * .12, Y + q * .75) } x2.stroke() } else { for (const r of [.35, .8]) { x2.moveTo(x + q * r, Y + q * .5); x2.arc(x, Y + q * .5, q * r, 0, -Math.PI, true) } x2.stroke(); x2.beginPath(); x2.arc(x, Y + q * .52, q * .16, 0, TAU); x2.fill() } x2.globalAlpha = 1;
@@ -691,29 +710,39 @@ async function main() {
     // short lessons, each shown only until it has been done once
     if (S.phase == 'day' && S.day == 1 && !met.done) { const h = S.hornets.find(h => h.st == 'walk' || h.st == 'mark'), f = S.fingers.find(f => f.on), got = f && f.n >= 85; if (h) { const [x, y, k] = spot(h.u, h.v, 2), rr = ringR(h, k), yy = y - rr - 74 * u < 30 ? y + rr + 40 * u : y - rr - 74 * u; if (h.n < h.pinN && hint.rub < 9) { hint.sweep = Math.min(1, hint.sweep + dt * 2); if (got) say('Now sweep them onto her', clamp(x, 150 * u, W - 150 * u), yy, 27 * u, 1, 'center', 600); else { const [a, b] = f ? spot(f.u, f.v, 1) : [W / 2, H * .84]; say(f ? 'Hold still. They gather.' : 'Press near her and hold still', clamp(a, 160 * u, W - 160 * u), Math.min(H - 80 * u, b + (f ? Math.max(3.9 * k, touch ? 84 : 0) : 0)), (f ? 25 : 30) * u, f || near < .8 || S.tDay > 3 ? hint.sweep : 0, 'center', f ? 400 : 600) } } else if (h.n >= h.pinN && hint.rub < 1.2) { if (S.rub > .4) hint.rub += dt; say(touch ? 'Now rub beside her, fast' : 'Now rub, fast', clamp(x, 170 * u, W - 170 * u), yy, 34 * u, 1, 'center', 600) } else if (h.T > 44.5 && hint.hot < 2.4) { hint.hot += dt; say('Hotter kills her faster. At 50° your bees die too.', x, yy, Math.min(26 * u, W * .042), 1, 'center', 600) } } }
     if (msg) { msg.t += dt; say(msg.s, W / 2, H * .14, 26 * u, clamp(msg.t * 3, 0, 1) * clamp(3 - msg.t, 0, 1)); if (msg.t > 3) msg = null }
-    if (S.phase == 'lost' || S.phase == 'won') { overT += dt; const a = sm(.5, 1.6, overT), w = S.phase == 'won'; x2.fillStyle = `rgba(8,4,1,${.42 * a})`; x2.fillRect(0, 0, W, H); say(w ? 'First frost' : 'The nest is lost', W / 2, H * .36, Math.min(78 * u, W * .12), a, 'center', 600); const why = w ? ['The cold kills the hornets.', 'Your bees will see the spring.'] : lesson(); say(why[0], W / 2, H * .36 + 42 * u, Math.min(25 * u, W * .043), a); say(why[1], W / 2, H * .36 + 72 * u, Math.min(25 * u, W * .043), sm(1, 1.8, overT), 'center', 400, '255,208,130'); say(`${S.cooked} hornets cooked   ·   day ${S.day}   ·   ${S.alive.toLocaleString('en')} bees left`, W / 2, H * .36 + 124 * u, Math.min(26 * u, W * .043), sm(1.2, 2, overT), 'center', 600); best = Math.max(best, S.cooked); say(touch ? 'Touch to try again' : 'Press to try again', W / 2, H * .36 + 182 * u, Math.min(26 * u, W * .05), sm(2, 2.6, overT) * (.7 + .3 * Math.sin(tm * 3))) }
+    if (S.phase == 'lost' || S.phase == 'won') { overT += dt; const a = sm(.5, 1.6, overT), w = S.phase == 'won'; x2.fillStyle = `rgba(8,4,1,${.42 * a})`; x2.fillRect(0, 0, W, H); say(w ? 'First frost' : 'The nest is lost', W / 2, H * .36, Math.min(78 * u, W * .12), a, 'center', 600); const why = w ? ['The cold kills the hornets.', 'Your bees will see the spring.'] : lesson(); say(why[0], W / 2, H * .36 + 42 * u, Math.min(25 * u, W * .043), a); say(why[1], W / 2, H * .36 + 72 * u, Math.min(25 * u, W * .043), sm(1, 1.8, overT), 'center', 400, '255,208,130'); say(`${S.cooked} hornets cooked   ·   day ${S.day}   ·   ${S.alive.toLocaleString('en')} bees left`, W / 2, H * .36 + 124 * u, Math.min(26 * u, W * .043), sm(1.2, 2, overT), 'center', 600); best = Math.max(best, S.cooked); const back = !w && dawn && dawn.day > 1, b = sm(1.5, 2.1, overT); overY = back ? H * .36 + 236 * u : -999; say(`${touch ? 'Touch' : 'Press'} to ${back ? `face day ${dawn.day} again` : 'try again'}`, W / 2, H * .36 + 184 * u, Math.min(31 * u, W * .06), b * (.75 + .25 * Math.sin(tm * 3)), 'center', 600); if (back) say('or start again from day 1', W / 2, overY + 6 * u, Math.min(21 * u, W * .045), b * .85) }
   }
 
   // ---------------------------------------------------------------- time
   function advance(dt) {
     tm += dt; steer(dt); slow = Math.max(0, slow - dt); const k = slow > 0 ? .28 : 1; let left = dt * k; while (left > 1e-5) { const s = Math.min(1 / 60, left); S.step(s); left -= s } shake = Math.max(0, shake - dt * 1.4); pushK = Math.max(0, pushK - dt * .9); grey = lerp(grey, S.phase == 'lost' ? .7 : 0, dt * 1.2);
     events(); for (const p of par) { p.t += dt; for (let i = 0; i < 3; i++) p.p[i] += p.v[i] * dt; if (p.g) p.v[1] += p.g * dt; if (p.k == 1 && !p.mote) { p.v[0] *= .96; p.v[1] *= .96; p.v[2] *= .96 } if (p.k == 2) p.p[0] += Math.sin(p.t * 2.2 + p.f) * dt * 3 } for (let i = par.length - 1; i >= 0; i--) if (par[i].t > par[i].T) { const m = par[i].mote; par.splice(i, 1); if (m) mote() } if (rnd() < dt * .22) leaf(); for (const h of S.hornets) if (h.T > 40 && h.n > 40 && rnd() < dt * 9) { const w = toWorld(h.u + (rnd() - .5) * 3, h.v + (rnd() - .5) * 2, 3); par.push({ k: 1, p: w, v: [(rnd() - .5) * 1.5, 3 + rnd() * 2, 1], s: .6, c: [.6, .55, .5, .1], t: 0, T: 1.5, grow: 1.6 }) }
-    if (sound || GAME.track) { const m = Sound.sample(S); if (sound) sound.frame(m); if (GAME.track) GAME.track.push([+tm.toFixed(3), m]) }
+    if (sound || GAME.track) { const m = Sound.sample(S); hear(s => s.frame(m)); if (GAME.track) GAME.track.push([+tm.toFixed(3), m]) }
   }
   // score a film from its log: the same instrument, played into a file instead of the speakers
   async function score(log, track, secs) { const c = new OfflineAudioContext(2, Math.ceil(secs * 44100), 44100), s = Sound(c); await s.ready; let e = 0; const t0 = track.length ? track[0][0] : 0; for (const [t, m] of track) { s.at(t - t0); while (e < log.length && log[e][0] <= t) s.event(log[e++][1]); s.frame(m, t - t0) } return c.startRendering() }
-  window.GAME = { get S() { return S }, R, view, score, step(n = 1) { for (let i = 0; i < n; i++) advance(1 / (opt.step || 30)); picture(); words(1 / (opt.step || 30)); return this.state() }, blind(n = 1) { for (let i = 0; i < n; i++) { advance(1 / (opt.step || 30)); words(1 / (opt.step || 30)) } return this.state() }, state() { return { t: tm, phase: S.phase, day: S.day, tDay: S.tDay, alive: S.alive, grubs: S.grubs, cooked: S.cooked, out: S.out, rub: S.rub, hornets: S.hornets.map(h => ({ id: h.id, st: h.st, u: +h.u.toFixed(1), v: +h.v.toFixed(1), n: h.n, T: +h.T.toFixed(1), dose: +h.dose.toFixed(1) })) } }, screen(u, v) { return spot(u, v, .4) }, start() { S.start(); ever = true }, restart: fresh, jump(d) { S.day = d - 1; S.phase = 'dusk'; S.phaseT = 3.99; S.hornets.length = 0; S.plan.length = 0 } };
+  window.GAME = { get S() { return S }, R, view, score, step(n = 1) { for (let i = 0; i < n; i++) advance(1 / (opt.step || 30)); picture(); words(1 / (opt.step || 30)); return this.state() }, blind(n = 1) { for (let i = 0; i < n; i++) { advance(1 / (opt.step || 30)); aim(); words(1 / (opt.step || 30)) } return this.state() }, state() { return { t: tm, phase: S.phase, day: S.day, tDay: S.tDay, alive: S.alive, grubs: S.grubs, cooked: S.cooked, out: S.out, rub: S.rub, hornets: S.hornets.map(h => ({ id: h.id, st: h.st, u: +h.u.toFixed(1), v: +h.v.toFixed(1), n: h.n, T: +h.T.toFixed(1), dose: +h.dose.toFixed(1) })) } }, screen(u, v) { return spot(u, v, .4) }, start() { S.start(); ever = true }, restart: fresh, jump(d) { S.day = d - 1; S.phase = 'dusk'; S.phaseT = 3.99; S.hornets.length = 0; S.plan.length = 0 } };
+  const nap = ms => new Promise(ok => setTimeout(ok, ms)), caught = async () => { const g = R.gl, f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); for (let t = performance.now(); f && performance.now() - t < 3000;) { const s = g.clientWaitSync(f, 0, 0); if (s == g.ALREADY_SIGNALED || s == g.CONDITION_SATISFIED || s == g.WAIT_FAILED) break; await nap(6) } g.deleteSync(f) };
   // draw one of everything behind the curtain, so the first hornet and the first stolen grub do not stop the picture
-  if (!opt.step) { const h = { id: 0, kind: 'raider', s: 1, st: 'walk', t: 1, u: 4, v: 2, z: 0, a: 0, n: 60, pinN: 80, need: 6, T: 40, sh: 0, dose: 0, walk: 0, wing: 1, ph: 0, jaw: 0, flex: 0, curl: 0, look: 0, roll: 0, pitch: 0, grub: 1, prey: .5, idle: 0 }; S.hornets.push(h); puff(0, 0, 1, 4, [1, 1, 1, .1], 1, .3, 0); puff(0, 0, 1, 4, [1, 1, 1, .1], 1, .3, 1); leaf(); picture(); words(.016); R.gl.finish(); S.hornets.pop(); par.length = 60; met = {}; picture(); Sound.make() }
+  if (!opt.step) { const h = { id: 0, kind: 'raider', s: 1, st: 'walk', t: 1, u: 4, v: 2, z: 0, a: 0, n: 60, pinN: 80, need: 6, T: 40, sh: 0, dose: 0, walk: 0, wing: 1, ph: 0, jaw: 0, flex: 0, curl: 0, look: 0, roll: 0, pitch: 0, grub: 1, prey: .5, idle: 0 }; S.hornets.push(h); puff(0, 0, 1, 4, [1, 1, 1, .1], 1, .3, 0); puff(0, 0, 1, 4, [1, 1, 1, .1], 1, .3, 1); leaf(); picture(); words(.016);
+    // every sentence of the first minute, once, at its own size: letters are slow the first time
+    { const u = clamp(Math.min(W, H) / 720, .74, 1.5), T = [['Now sweep them onto her', 27, 600], [touch ? 'Now rub beside her, fast' : 'Now rub, fast', 34, 600], ['Hold still. They gather.', 25, 400], ['Press near her and hold still', 30, 600], ['Hotter kills her faster. At 50° your bees die too.', Math.min(26, W * .042 / u), 600], ['0123456789°', 38, 600], ['0123456789°', 46, 600], ['0123456789', 24, 600], ['0123456789,', 30, 600], ['0123456789°', 54, 600]]; for (const [s, p, w] of T) say(s, W / 2, H / 2, p * u, .02, 'center', w) }
+    S.hornets.pop(); par.length = 60; met = {}; floaters = []; hint = { sweep: 0, rub: 0, hot: 0, keep: 0 }; ASSET.bark = ASSET.bark_n = ASSET.bark_h = ASSET.env = ASSET.forest = null;
+    // then the sound, so that the first press only has to wake it
+    wake(); if (sound) { await Promise.race([sound.ready, nap(1500)]); if (sound.ctx.state == 'running') sound.ctx.suspend().catch(() => { }) }
+    // and stay behind the curtain until the graphics card has really caught up: it takes the orders at once and does the work later
+    for (let i = 0; i < 3; i++) { near = i == 1 ? 0 : 1; picture(); await caught() } near = 1; tm = 0; x2.clearRect(0, 0, W * dpr, H * dpr) }
   $('wait').remove(); if (opt.step) { GAME.step(1); GAME.ready = true; return }
 
   // keep the frame rate: lower the finest things first, and only when it is really needed
   // Judge by the usual frame, not the average: one long pause must not make everything worse, and changing quality is itself a pause.
   let last = 0, level = 0, rest = 60, slowRun = 0; const gaps = [], levels = [{}, { fur: 0 }, { ms: 2 }, { lod: 1, sh: 1024 }, { ss: .8 }, { ms: 1, ss: .7 }, { ss: .55 }]; GAME.stalls = [];
+  // where a pause came from: "page" is time this page was busy, "press" is the part spent answering the press. A long gap with neither is the graphics card or the browser.
+  const busy = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) { busy.push([e.startTime, e.startTime + e.duration]); if (busy.length > 40) busy.shift(); for (const s of GAME.stalls.slice(-4)) s.page = Math.round(busy.reduce((a, [x, y]) => a + Math.max(0, Math.min(y, s.to) - Math.max(x, s.to - s.gap)), 0)) } }).observe({ entryTypes: ['longtask'] }) } catch (_) { }
   requestAnimationFrame(function loop(now) {
     const gap = last ? now - last : 16; last = now; requestAnimationFrame(loop); if (document.hidden) return; const t0 = performance.now(); advance(Math.min(.05, gap / 1000)); const t1 = performance.now(); picture(); const t2 = performance.now(); words(Math.min(.05, gap / 1000)); const t3 = performance.now();
-    if ((gap > 40 || t3 - t0 > 30) && GAME.stalls.length < 200) GAME.stalls.push({ at: +tm.toFixed(2), gap: Math.round(gap), life: +(t1 - t0).toFixed(1), picture: +(t2 - t1).toFixed(1), words: +(t3 - t2).toFixed(1), level });
-    if (rest > 0) { rest--; return } if (gap < 250) gaps.push(gap); if (gaps.length >= 75) { const m = gaps.sort((a, b) => a - b)[37]; gaps.length = 0; GAME.ms = +m.toFixed(1); slowRun = m > 20.5 ? slowRun + 1 : 0; if ((slowRun > 1 || m > 34 && slowRun) && level < levels.length - 1) { Object.assign(Q, levels[++level]); R.size(W * dpr, H * dpr, Q); rest = 30; slowRun = 0 } GAME.level = level }
+    if ((gap > 40 || t3 - t0 > 30) && GAME.stalls.length < 200) GAME.stalls.push({ at: +tm.toFixed(2), to: Math.round(now), gap: Math.round(gap), press: +pressed.toFixed(1), page: 0, life: +(t1 - t0).toFixed(1), picture: +(t2 - t1).toFixed(1), words: +(t3 - t2).toFixed(1), level });
+    pressed = 0; if (rest > 0) { rest--; return } if (gap < 250) gaps.push(gap); if (gaps.length >= 75) { const m = gaps.sort((a, b) => a - b)[37]; gaps.length = 0; GAME.ms = +m.toFixed(1); slowRun = m > 20.5 ? slowRun + 1 : 0; if ((slowRun > 1 || m > 34 && slowRun) && level < levels.length - 1) { Object.assign(Q, levels[++level]); R.size(W * dpr, H * dpr, Q); rest = 30; slowRun = 0 } GAME.level = level }
   }); GAME.ready = true
 }
 main().catch(e => { console.error(e); const n = $('no'); n.style.display = 'flex' });

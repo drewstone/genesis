@@ -13,7 +13,7 @@ Open `index.html` in a browser. It is one file, it asks for nothing from the net
 
 A comb above a hornet means she wants the young inside the nest. Jaws mean she has come for your bees. The rings mean she is a scout: if she marks the tree and gets away, she brings others.
 
-You lose when all ten young are taken, or when nine bees in ten are dead. After five days the first frost comes and you have won.
+You lose when all ten young are taken, or when nine bees in ten are dead. You can face the day you lost again. After five days the first frost comes and you have won.
 
 ## What is real
 
@@ -39,9 +39,10 @@ You lose when all ten young are taken, or when nine bees in ten are dead. After 
 ```
 node build.mjs                      # puts src/ and assets/ into index.html
 node making/bot.js judge 1,2,3      # a hand that plays the whole game without a picture
+node making/check.js <tools>        # presses the real page with five kinds of sound card; the day must start every time
 ```
 
-`assets.py` makes the textures and light from the original downloads. `making/shoot.js` takes stills in a real browser, and `making/film.sh` films a game with its own sound. For stepping by hand, open `index.html#step=30` and call `GAME.step(1)` in the console.
+`assets.py` makes the textures and light from the original downloads. `making/shoot.js` takes stills in a real browser, and `making/film.sh` films a game with its own sound. `making/play.sh` makes `poster.png` and `play.mp4`. They need Chrome, playwright-core and ffmpeg. For stepping by hand, open `index.html#step=30` and call `GAME.step(1)` in the console.
 
 `making/sketches/` holds the four games I tried first. `making/moments.md` says why three of them died.
 
