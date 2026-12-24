@@ -225,7 +225,7 @@ function Sim(land, opt) {
       }
       S.recount();
     }
-    if (fT > 9) { fT = -1; S.level = 0; S.warn = 0; S.flood = null; nextFlood = S.t + (wetYears ? 7 : 13) + R() * 11; S.recount(); say('dry', {}); }
+    if (fT > 9) { fT = -1; S.level = 0; S.warn = 0; S.flood = null; nextFlood = S.t + (wetYears ? 8 : 21) + R() * (wetYears ? 8 : 13); S.recount(); say('dry', {}); }
   }
   function grow(who, dt) {
     const hill = land.rem[who.c], thirst = hill < 14 ? 1 : Math.max(.62, 1 - (hill - 14) * .011), sick = S.plague > 0 ? .55 : 1;

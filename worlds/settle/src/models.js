@@ -1,7 +1,7 @@
 /* Everything that stands on the ground, built from code. One unit is 100 m on the map; houses and
    people are drawn about three times life size so they can be seen, as on any illustrated map.
    Each vertex is place, normal, and (material, u, v). The materials are painted in the shader. */
-const MAT = { plaster: 0, thatch: 1, tile: 2, stone: 3, wood: 4, leaf: 5, cloth: 6, lead: 7, fur: 8, slate: 9, dark: 10, lancet: 11, straw: 12, skin: 13, horse: 14, hose: 15, wool: 16, grass: 17 };
+const MAT = { plaster: 0, thatch: 1, tile: 2, stone: 3, wood: 4, leaf: 5, cloth: 6, lead: 7, fur: 8, slate: 9, dark: 10, lancet: 11, straw: 12, skin: 13, horse: 14, hose: 15, wool: 16, grass: 17, reed: 18 };
 const lerp_ = (a, b, t) => a + (b - a) * t;
 function Shape() { this.v = []; }
 Shape.prototype = {
@@ -94,6 +94,8 @@ const MODELS = {
   },
   walker() { const s = new Shape(); MODELS.person(s, 0, 0, 0, false); s.box(.011, 0, .0125, .0132, .072, .0147, MAT.wood); s.blob(-.0125, .043, 0, .0065, .0095, .008, MAT.wool, 6, 0, .1); return s.arr(); },
   rider() { const s = new Shape(); MODELS.horse(s, 0, 0, 1); s.box(-.012, .054, -.0125, .008, .0575, .0125, MAT.cloth); for (const q of [-1, 1]) { s.quad([-.012, .057, q * .0125], [.008, .057, q * .0125], [.006, .036, q * .0142], [-.011, .036, q * .0142], MAT.cloth); s.box(-.003, .03, q * .0155 - .002, .004, .058, q * .0155 + .002, MAT.wool); } MODELS.person(s, -.002, .054, 0, true); return s.arr(); },
+  // reeds stand in the shallows
+  reed() { const s = new Shape(); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = .006 + (i % 4) * .008, x = Math.cos(a) * r * 1.3, z = Math.sin(a) * r, h = .045 + (i * 5 % 7) * .006, l = .006 + (i % 3) * .005, c = Math.cos(a + 1.2) * .0019, d = Math.sin(a + 1.2) * .0019; s.tri([x - c, -.02, z - d], [x + c, -.02, z + d], [x + Math.cos(a) * l, h, z + Math.sin(a) * l], MAT.reed, [0, 0], [1, 0], [.5, 1], [Math.cos(a) * .4, .85, Math.sin(a) * .4]); if (i % 3 === 0) s.box(x + Math.cos(a) * l * .8 - .0016, h * .8, z + Math.sin(a) * l * .8 - .0016, x + Math.cos(a) * l * .8 + .0016, h * 1.04, z + Math.sin(a) * l * .8 + .0016, MAT.wood); } return s.arr(); },
   // a tuft underfoot, for when you come down to walk
   tuft() { const s = new Shape(); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = .004 + (i % 3) * .004, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .013 + (i * 5 % 7) * .0022, l = .005 + (i % 4) * .002, c = Math.cos(a + 1.2) * .0014, d = Math.sin(a + 1.2) * .0014; s.tri([x - c, 0, z - d], [x + c, 0, z + d], [x + Math.cos(a) * l, h, z + Math.sin(a) * l], MAT.grass, [0, 0], [1, 0], [.5, 1], [Math.cos(a) * .25, .95, Math.sin(a) * .25]); } return s.arr(); },
   // a house nobody lives in: walls without a roof, and a rafter or two
