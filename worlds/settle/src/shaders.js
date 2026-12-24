@@ -22,7 +22,7 @@ void main(){
   vec3 L=texture(uLight,uv).rgb; vec2 e2=e*.5; float cx=texture(uLight,uv+vec2(e2.x,0)).g-texture(uLight,uv-vec2(e2.x,0)).g, cy=texture(uLight,uv+vec2(0,e2.y)).g-texture(uLight,uv-vec2(0,e2.y)).g;
   vec3 n0=normalize(vec3(-hx,.16,-hy)); float steep=1.-n0.y;
   vec4 nz=texture(uNoise,px*.11), nf=texture(uNoise,px*.63), nb=texture(uNoise,px*.021), nd=texture(uNoise,px*2.3);
-  vec3 n=normalize(vec3(-hx-cx*.9,.16,-hy-cy*.9));
+  float high=smoothstep(.02,.09,pix); vec3 n=normalize(vec3(-hx-cx*.9,mix(.16,.098,high),-hy-cy*.9));
   float rem=L.b*L.b*6.5, riv=texture(uWater,uv).b*127.5; float ao=mix(.35,1.,L.r*L.r)*(1.-clamp((.5-L.g)*1.1,0.,.45));
   // chalk downland, greener low down
   float low=smoothstep(3.2,.4,rem);
@@ -67,7 +67,7 @@ void main(){
       if(pix<.012&&uStorm>.1){ for(int i=0;i<2;i++){ vec2 g=px/(.052+float(i)*.027)+float(i)*7.3, ci=floor(g); float h=fract(sin(dot(ci,vec2(12.9898,78.233)))*43758.5453), t=fract(uTime*1.25+h); vec2 o2=(vec2(fract(h*57.3),fract(h*131.7))-.5)*.4; ring+=smoothstep(.09,.0,abs(length(fract(g)-.5-o2)-t*.32))*(1.-t); } ring*=uStorm*(1.-smoothstep(.005,.012,pix)); } }
     float chop=(.24+uStorm*.12)*(1.-.62*mud); vec3 wn=normalize(vec3(rip.x*chop+(thread-.5)*mud*.22,1.,rip.y*chop+(thread-.5)*mud*.22)), v=normalize(uEye-vP), rf=reflect(-v,wn); float fr=.055+.945*pow(1.-max(dot(v,wn),0.),4.);
     float weed=smoothstep(.5,.72,texture(uNoise,vec2(dot(px,fd)*.25,dot(px,vec2(-fd.y,fd.x))*1.6)).r); vec3 bed=mix(vec3(.10,.17,.13),vec3(.03,.10,.04),weed*.7); bed=mix(bed,vec3(.012,.062,.068),smoothstep(19.,5.,riv)*.85);
-    vec3 silt=mix(vec3(.140,.094,.046),vec3(.072,.050,.026),smoothstep(0.,.9,deep))*(.86+.28*smoothstep(.36,.64,thread)); bed=mix(bed,vec3(.20,.18,.105),smoothstep(15.5,20.5,riv)*.75*(1.-fl)); bed*=.82+.36*glide; bed=mix(bed,silt,max(mud*.94,uStorm*.35)); vec3 sky=mix(uHaze*1.05,uSky*1.35,clamp(rf.y*1.15,0.,1.)); float cl=smoothstep(.46,.66,texture(uNoise,vP.xz*.012+rf.xz/max(rf.y,.25)*.09+uTime*vec2(.0016,.0005)).r); sky=mix(sky,uSunC*.2+uSky*.6,cl*.34*(1.-uStorm)); sky*=mix(vec3(.8),vec3(.76,.64,.48)*(.92+.16*smoothstep(.34,.66,texture(uNoise,px*.23-fd*uTime*.004).g)),mud); fr=mix(fr,.05+.88*pow(1.-max(dot(v,wn),0.),3.),mud);
+    vec3 silt=mix(vec3(.140,.094,.046),vec3(.072,.050,.026),smoothstep(0.,.9,deep))*(.86+.28*smoothstep(.36,.64,thread))*(1.+.55*smoothstep(.02,.08,pix)); bed=mix(bed,vec3(.20,.18,.105),smoothstep(15.5,20.5,riv)*.75*(1.-fl)); bed*=.82+.36*glide; bed=mix(bed,silt,max(mud*.94,uStorm*.35)); vec3 sky=mix(uHaze*1.05,uSky*1.35,clamp(rf.y*1.15,0.,1.)); float cl=smoothstep(.46,.66,texture(uNoise,vP.xz*.012+rf.xz/max(rf.y,.25)*.09+uTime*vec2(.0016,.0005)).r); sky=mix(sky,uSunC*.2+uSky*.6,cl*.34*(1.-uStorm)); sky*=mix(vec3(.8),vec3(.76,.64,.48)*(.92+.16*smoothstep(.34,.66,texture(uNoise,px*.23-fd*uTime*.004).g)),mud); fr=mix(fr,.05+.88*pow(1.-max(dot(v,wn),0.),3.),mud);
     vec3 wc=lit(bed,vec3(0,1,0),vP,1.,mix(sh,1.,.3))+sky*fr*1.15; wc+=uSunC*pow(max(dot(rf,uSun),0.),220.)*2.2*sh*(1.-uStorm); wc+=uSunC*pow(max(dot(rf,uSun),0.),18.)*.09*sh;
     float foam=smoothstep(.12,.0,abs(deep-.06))*up*(1.-bank)*.16*smoothstep(.5,.75,nd.r)+smoothstep(2.2,.0,abs(riv-20.2))*.14*nd.g*(1.-mud); foam+=mud*(smoothstep(.54,.68,thread)*(.05+1.3*wake)+wake*.09)+ring*.22;
     float thin=(1.-smoothstep(.0,.5,deep))*fl*(1.-bank); col=mix(col,wc+foam*(uSky+uSunC*.25)*vec3(1.,.93,.80),w*(1.-.5*thin)); }
@@ -79,7 +79,9 @@ void main(){ vec2 w=vec2(408.,386.); vec2 uv=aP.xy; vec2 p=uv*w-160.; float h=(t
 GLSL.farF = GLSL.common + `
 in vec3 vP; in float vS; out vec4 o; uniform sampler2D uFar;
 void main(){ vec2 p=vP.xz; if(p.x>.15&&p.y>.15&&p.x<87.85&&p.y<65.85) discard; vec2 uv=(p+160.)/vec2(408.,386.), e=1./vec2(408.,386.); float hx=texture(uFar,uv+vec2(e.x,0)).r-texture(uFar,uv-vec2(e.x,0)).r, hy=texture(uFar,uv+vec2(0,e.y)).r-texture(uFar,uv-vec2(0,e.y)).r;
-  vec3 n=normalize(vec3(-hx*6.8,2.,-hy*6.8)); vec4 a=texture(uNoise,p*.021), b=texture(uNoise,p*.11), f=texture(uNoise,p*.63); vec3 c=mix(vec3(.14,.19,.05),vec3(.33,.30,.125),smoothstep(.35,.7,a.r*.6+b.r*.4)); c*=.82+.36*f.r; c=mix(c,vec3(.045,.07,.022),smoothstep(.56,.62,a.b*.7+b.g*.3)*.9);
+  vec3 n=normalize(vec3(-hx*6.8,2.,-hy*6.8)); vec4 a=texture(uNoise,p*.021), b=texture(uNoise,p*.11), f=texture(uNoise,p*.63); vec3 c=mix(vec3(.14,.19,.05),vec3(.33,.30,.125),smoothstep(.35,.7,a.r*.6+b.r*.4)); c*=.82+.36*f.r; { float wd=smoothstep(.55,.64,a.b*.62+b.g*.26+f.g*.12); c=mix(c,vec3(.085,.115,.038)*(.75+.5*f.g),wd*.5); }
+  // beyond the survey the land falls quiet, so the eye stays in the valley
+  c=mix(c,vec3(.150,.165,.075),.35*smoothstep(0.,14.,vS)); c*=mix(1.,.62,smoothstep(0.,26.,vS));
   vec3 col=lit(c,n,vP,.95,1.); o=vec4(finish(col,vP),1.); }`;
 /* things that stand on the ground. iA: x, z, turn, size. iB: material tint, birth, kind of motion, extra */
 GLSL.thingV = `

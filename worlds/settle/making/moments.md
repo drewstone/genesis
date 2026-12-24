@@ -33,6 +33,7 @@ A line whenever something turned.
 - **Praise for nothing.** "You have made that road useless" came up in games where the player had not drawn a line. The rule only asked whether Wilton's road had stopped paying, not why. Now it has to be your road that did it.
 - **The size I never looked at.** I had tried a wide screen and a phone. A feed on a laptop shows a square between the two, and in that square the suggested road ran off the edge and Wilton was hidden. The camera now works out how far back to stand so that both towns and every dot are in sight, and a test tries seventeen places at three sizes.
 - **The second road.** After the first road nothing told you why you would want another, so people watched. When stone lies idle the dots now come back with a road that pays, and when Wilton stakes a road, sometimes with one that would beat it.
+- **The dullest ten seconds.** I had a slow hand play whole games and laid the pictures side by side. From 1287 to 1302 nothing happened to look at: the camera had gone to show some dots, never come home, and stood over empty ground that looked like stained paper. Now it comes home, and when the valley is quiet and your hand is still it goes down by itself to a cart on a bridge or a street, and any press brings it back. On a phone the same games showed a promise hidden under the buttons and old rings left on the ground.
 - **The dead end I did not take.** I half remembered a great flood in 1309 and wanted it as a fixed event. I could not find a source, so it is not in the game.
 
 ## Did the advice help?

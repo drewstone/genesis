@@ -131,7 +131,7 @@ function Scene(canvas, D) {
   // ---- light: a run of the game is one day, from first light in 1220 to dusk in 1377
   function light(day, storm, sick) {
     const a = Math.PI * lerp(.06, .95, day), lift = lerp(.17, .74, Math.pow(Math.sin(a), .9)), sun = V3.norm([Math.cos(a) * 1.05, lift, .34 + .22 * Math.sin(a)]), hi = ease(.14, .8, Math.sin(a)), eve = day > .5 ? 1 : 0;
-    let c = mix3(eve ? [3.3, 1.42, .48] : [3.0, 1.75, .92], [2.36, 2.12, 1.72], hi), sky = mix3(eve ? [.27, .26, .47] : [.30, .38, .58], [.31, .43, .62], hi), haze = mix3(eve ? [.86, .46, .30] : [.86, .68, .54], [.50, .64, .78], hi), gnd = mix3([.13, .10, .09], [.15, .15, .09], hi);
+    let c = mix3(eve ? [3.3, 1.42, .48] : [3.0, 1.75, .92], [2.40, 2.10, 1.62], hi), sky = mix3(eve ? [.27, .26, .47] : [.30, .38, .58], [.23, .33, .52], hi), haze = mix3(eve ? [.86, .46, .30] : [.86, .68, .54], [.50, .64, .78], hi), gnd = mix3([.13, .10, .09], [.15, .15, .09], hi);
     const end = ease(.93, 1, day); c = mix3(c, [.9, .42, .3], end * .75); sky = mix3(sky, [.17, .2, .37], end * .8); haze = mix3(haze, [.23, .22, .34], end * .8);
     const s = storm * .85; c = mix3(c, [.52, .56, .6], s); sky = mix3(sky, [.36, .41, .46], s); haze = mix3(haze, [.42, .47, .51], s); c = V3.mul(c, 1 - .35 * sick);
     return { sun, c, sky, haze, gnd, dusk: clamp(ease(.72, .97, day) + storm * .5 + sick * .3 + ease(.05, 0, day) * .5, 0, 1) };
