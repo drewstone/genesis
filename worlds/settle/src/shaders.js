@@ -1,0 +1,107 @@
+/* How the ground, the water, the buildings and the light are painted. */
+const GLSL = {};
+GLSL.common = `
+uniform vec3 uSun,uSunC,uSky,uGnd,uHaze,uEye; uniform float uStorm,uTime,uDusk; uniform vec2 uFog;
+uniform sampler2DShadow uShadow; uniform mat4 uShadowM; uniform sampler2D uNoise;
+const vec2 MAP=vec2(88.,66.);
+float shade(vec3 p){ vec4 q=uShadowM*vec4(p,1.); vec3 s=q.xyz*.5+.5; if(any(lessThan(s,vec3(.002)))||any(greaterThan(s,vec3(.998)))) return 1.;
+  const float e=.7/2048.; return (texture(uShadow,s+vec3(-e,-e,0))+texture(uShadow,s+vec3(e,-e,0))+texture(uShadow,s+vec3(-e,e,0))+texture(uShadow,s+vec3(e,e,0)))*.25; }
+float cloud(vec2 p){ float a=texture(uNoise,p*.0052+uTime*vec2(.0016,.0005)).r*.62+texture(uNoise,p*.017+uTime*vec2(.0021,.0002)).r*.38; return smoothstep(.5,.68,a); }
+vec3 lit(vec3 alb,vec3 n,vec3 p,float ao,float sh){ float nl=max(dot(n,uSun),0.); vec3 amb=mix(uGnd,uSky,n.y*.5+.5); return alb*(uSunC*nl*sh*(1.-.6*cloud(p.xz))+amb*ao); }
+vec3 finish(vec3 c,vec3 p){ float d=length(p-uEye); float f=1.-exp(-max(0.,d-uFog.x)*uFog.y); c=mix(c,uHaze,f*.85); c*=.66; c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.); return pow(c,vec3(1./2.2)); }
+float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
+`;
+GLSL.terrainV = `
+layout(location=0) in vec3 aP; uniform mat4 uVP; uniform sampler2D uH; out vec3 vP;
+void main(){ vec2 p=aP.xy*vec2(88.,66.); float h=textureLod(uH,aP.xy,0.).r; vP=vec3(p.x,h-aP.z*1.6,p.y); gl_Position=uVP*vec4(vP,1.); }`;
+GLSL.terrainF = GLSL.common + `
+in vec3 vP; out vec4 o; uniform sampler2D uH,uLight,uWater,uFlow,uParcel,uState,uRoad; uniform float uLevel,uZoom;
+void main(){
+  vec2 uv=vP.xz/MAP, px=vP.xz; float pix=length(fwidth(px));
+  vec2 e=vec2(1./1100.,1./825.); float hx=texture(uH,uv+vec2(e.x,0)).r-texture(uH,uv-vec2(e.x,0)).r, hy=texture(uH,uv+vec2(0,e.y)).r-texture(uH,uv-vec2(0,e.y)).r;
+  vec3 L=texture(uLight,uv).rgb; vec2 e2=e*.5; float cx=texture(uLight,uv+vec2(e2.x,0)).g-texture(uLight,uv-vec2(e2.x,0)).g, cy=texture(uLight,uv+vec2(0,e2.y)).g-texture(uLight,uv-vec2(0,e2.y)).g;
+  vec3 n0=normalize(vec3(-hx,.16,-hy)); float steep=1.-n0.y;
+  vec4 nz=texture(uNoise,px*.11), nf=texture(uNoise,px*.63), nb=texture(uNoise,px*.021), nd=texture(uNoise,px*2.3);
+  vec3 n=normalize(vec3(-hx-cx*.9,.16,-hy-cy*.9));
+  float rem=L.b*L.b*6.5, riv=texture(uWater,uv).b*127.5; float ao=mix(.35,1.,L.r*L.r)*(1.-clamp((.5-L.g)*1.1,0.,.45));
+  // chalk downland, greener low down
+  float low=smoothstep(3.2,.4,rem);
+  vec3 dry=mix(vec3(.165,.195,.075),vec3(.30,.285,.135),smoothstep(.35,.72,nb.r*.6+nz.r*.4)), lush=mix(vec3(.075,.118,.036),vec3(.135,.175,.058),nz.r);
+  vec3 c=mix(dry,lush,clamp(low+.32*smoothstep(.62,.4,nb.g)+.12,0.,1.)); c*=.82+.36*nf.r; c=mix(c,vec3(.62,.58,.45),smoothstep(.16,.42,steep+nf.g*.16-.07)*.55);
+  // the farmed ground: each parcel is one furlong, ploughed in long curved strips
+  ivec2 pt=ivec2(uv*vec2(1100.,825.)); vec2 id=texelFetch(uParcel,pt,0).rg*255.; int pid=int(id.x+.5)*256+int(id.y+.5); vec4 st=texelFetch(uState,ivec2(pid%40,pid/40),0); float kind=floor(st.r*8.+.5), edge=texture(uFlow,uv).b*63.;
+  float a=st.a*3.14159; vec2 dir=vec2(cos(a),sin(a)); float s=dot(px,vec2(-dir.y,dir.x)), t=dot(px,dir); s+=sin(t*1.7+st.b*9.)*.09;
+  float on=st.g*smoothstep(5.,11.,edge+nf.g*5.-2.5);
+  if(kind==2.){ float w=.21, k=s/w, sid=floor(k), f=fract(k), r=h1(sid+st.b*91.), r2=h1(sid*1.7+st.b*37.);
+    float big=h1(floor(st.b*255.)*.37); r=mix(r,big,.55); vec3 crop=r<.3?mix(vec3(.60,.43,.13),vec3(.72,.55,.21),r2):r<.52?mix(vec3(.40,.40,.12),vec3(.5,.46,.17),r2):r<.74?mix(vec3(.13,.235,.045),vec3(.2,.29,.07),r2):mix(vec3(.24,.155,.09),vec3(.33,.225,.14),r2);
+    float near=1.-smoothstep(.04,.16,pix); crop*=1.-near*.34*smoothstep(.38,.5,abs(f-.5)); crop*=.86+.28*nd.r*near+.14*(1.-near); float fur=cos(f*6.2832*3.)*near*.22*(r>.74?1.6:.7); n=normalize(n+vec3(-dir.y,0.,dir.x)*fur);
+    c=mix(c,crop,on*.94); c=mix(c,vec3(.095,.125,.04),st.g*(1.-smoothstep(4.,9.,edge+nf.g*4.))*.55); }
+  else if(kind==3.){ float k=s/.16, f=fract(k); vec3 hay=mix(vec3(.082,.142,.036),vec3(.175,.21,.062),h1(floor(k*.5)*.7+st.b*50.)*.3+nz.g*.35+st.b*.35); hay=mix(hay,vec3(.12,.19,.16),smoothstep(.1,.03,abs(f-.5))*.3*(1.-smoothstep(.02,.07,pix))); c=mix(c,hay,on*.9); }
+  else if(kind==1.){ c=mix(c,vec3(.05,.068,.022)*(.7+.6*nf.r),st.g*smoothstep(0.,4.,edge+nf.g*3.)*.92); }
+  // people's feet: old ways, made roads, the ground of a town
+  vec4 rd=texture(uRoad,uv); vec3 chalk=mix(vec3(.50,.44,.32),vec3(.74,.68,.54),nf.r)*(.8+.3*nd.g);
+  float town=smoothstep(.12,.62,rd.a+nf.g*.3-.15); c=mix(c,mix(vec3(.30,.235,.15),vec3(.43,.35,.235),nf.r)*(.85+.3*nd.r),town*.86);
+  float old=smoothstep(.25,.75,rd.g+nf.g*.34-.17); c=mix(c,vec3(.52,.44,.29)*(.8+.4*nd.r),old*.78);
+  float made=smoothstep(.3,.55,rd.r+nf.g*.2-.1), rut=smoothstep(.86,.96,rd.r); c=mix(c,vec3(.17,.16,.07),smoothstep(.02,.3,rd.r)*(1.-made)*.45); c=mix(c,chalk*(1.-.16*rut),made);
+  float stone=smoothstep(.4,.6,rd.b); c=mix(c,mix(vec3(.60,.57,.50),vec3(.80,.77,.68),step(.5,fract(nd.b*7.))),stone*.85); n=normalize(n+vec3(0,1.,0)*made*.5);
+  // chalk streams, and the flood over real low ground
+  float deep=uLevel-rem+(nf.r-.5)*.1, bank=smoothstep(22.5,19.,riv), fl=smoothstep(.0,.09,deep)*step(.02,uLevel), w=max(bank,fl); float road=max(made,stone); w*=1.-road*smoothstep(1.2,.4,deep-stone*1.8)*(1.-bank);
+  float sh=shade(vP+n0*.05);
+  c*=1.-.42*(1.-w)*max(smoothstep(32.,21.,riv)*.45,smoothstep(-.25,0.,deep)*step(.02,uLevel)*.8); vec3 col=lit(c*(1.-.28*uStorm),n,vP,ao,sh);
+  if(w>.01){
+    vec2 fd=texture(uFlow,uv).rg*2.-1.; vec2 q=px-fd*uTime*.22; vec2 rip=(texture(uNoise,q*.9).rg+texture(uNoise,q*2.3+uTime*.02).gb+texture(uNoise,px*4.1-uTime*vec2(.05,.03)).br)/3.-.5;
+    vec3 wn=normalize(vec3(rip.x*(.5+uStorm*.5),1.,rip.y*(.5+uStorm*.5))), v=normalize(uEye-vP), rf=reflect(-v,wn); float fr=.03+.97*pow(1.-max(dot(v,wn),0.),4.);
+    float weed=smoothstep(.5,.72,texture(uNoise,vec2(dot(px,fd)*.25,dot(px,vec2(-fd.y,fd.x))*1.6)).r); vec3 bed=mix(vec3(.10,.17,.13),vec3(.03,.10,.04),weed*.7); bed=mix(bed,vec3(.012,.085,.105),smoothstep(19.,5.,riv)*.85);
+    vec3 silt=mix(vec3(.17,.155,.095),vec3(.08,.105,.085),smoothstep(0.,1.6,deep)); bed=mix(bed,silt,max(fl*.92,uStorm*.5)); vec3 sky=mix(uHaze,uSky*1.25,clamp(rf.y*1.1,0.,1.));
+    vec3 wc=lit(bed,vec3(0,1,0),vP,1.,mix(sh,1.,.3))+sky*fr*1.15; wc=mix(wc,sky*.75,fl*.26); wc+=uSunC*pow(max(dot(rf,uSun),0.),220.)*2.2*sh*(1.-uStorm); wc+=uSunC*pow(max(dot(rf,uSun),0.),18.)*.09*sh;
+    float foam=smoothstep(.1,.0,abs(deep-.05))*step(.02,uLevel)*(1.-bank)*.35*nd.r+smoothstep(2.2,.0,abs(riv-20.2))*.14*nd.g; col=mix(col,wc+foam*uSky,w); }
+  vec2 b=min(px,MAP-px); o=vec4(finish(col,vP),1.);
+}`;
+GLSL.farV = `
+layout(location=0) in vec3 aP; uniform mat4 uVP; uniform sampler2D uFar; out vec3 vP; out float vS;
+void main(){ vec2 w=vec2(408.,386.); vec2 uv=aP.xy; vec2 p=uv*w-160.; float h=(textureLod(uFar,uv,0.).r*262.+10.-40.)*.026; vec2 q=clamp(p,vec2(0.),vec2(88.,66.)); float d=length(p-q); vS=d; vP=vec3(p.x,h-.35*(1.-smoothstep(0.,2.5,d)),p.y); gl_Position=uVP*vec4(vP,1.); }`;
+GLSL.farF = GLSL.common + `
+in vec3 vP; in float vS; out vec4 o; uniform sampler2D uFar;
+void main(){ vec2 p=vP.xz; if(p.x>.15&&p.y>.15&&p.x<87.85&&p.y<65.85) discard; vec2 uv=(p+160.)/vec2(408.,386.), e=1./vec2(408.,386.); float hx=texture(uFar,uv+vec2(e.x,0)).r-texture(uFar,uv-vec2(e.x,0)).r, hy=texture(uFar,uv+vec2(0,e.y)).r-texture(uFar,uv-vec2(0,e.y)).r;
+  vec3 n=normalize(vec3(-hx*6.8,2.,-hy*6.8)); vec4 a=texture(uNoise,p*.021), b=texture(uNoise,p*.11), f=texture(uNoise,p*.63); vec3 c=mix(vec3(.14,.19,.05),vec3(.33,.30,.125),smoothstep(.35,.7,a.r*.6+b.r*.4)); c*=.82+.36*f.r; c=mix(c,vec3(.045,.07,.022),smoothstep(.56,.62,a.b*.7+b.g*.3)*.9);
+  vec3 col=lit(c,n,vP,.95,1.); o=vec4(finish(col,vP),1.); }`;
+/* things that stand on the ground. iA: x, z, turn, size. iB: material tint, birth, kind of motion, extra */
+GLSL.thingV = `
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aM; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; layout(location=5) in vec4 iC;
+uniform mat4 uVP; uniform sampler2D uH,uState,uRoad; uniform float uTime,uNow; uniform int uMode; out vec3 vP,vN,vM,vL; flat out vec4 vB; out float vY;
+void main(){ vec3 p=aP; float s=iA.w; vec2 at=iA.xz*0.+vec2(iA.x,iA.y); float a=iA.z;
+  if(uMode==1){ vec4 st=texelFetch(uState,ivec2(int(iB.y)%40,int(iB.y)/40),0); float k=floor(st.r*8.+.5); if(iB.z>0.) s*=k==1.?st.g:0.; float t=textureLod(uRoad,at/vec2(88.,66.),0.).a+textureLod(uRoad,at/vec2(88.,66.),0.).r*1.3; s*=1.-smoothstep(.12,.3,t); p.xz+=sin(uTime*1.3+at.x*3.+at.y*2.)*p.y*.035*(1.+iC.x); }
+  if(uMode==2){ float g=clamp((uNow-iB.y)/.5,0.,1.); float q=1.-pow(1.-g,3.)*cos(g*7.); p*=vec3(.7+.3*g,max(.001,q),.7+.3*g); if(iC.y>0.){ float d=clamp(iC.y,0.,1.); p.y*=1.-d; p.xz*=1.+d*.12; } }
+  p*=s*vec3(iC.z>0.?iC.z:1.,1.,1.); float c=cos(a),sn=sin(a); vec3 w=vec3(p.x*c-p.z*sn,p.y,p.x*sn+p.z*c); vN=vec3(aN.x*c-aN.z*sn,aN.y,aN.x*sn+aN.z*c);
+  float h=uMode==3?iC.w:textureLod(uH,at/vec2(88.,66.),0.).r; vP=vec3(at.x+w.x,h+w.y+iC.w*(uMode==3?0.:1.),at.y+w.z); vM=aM; vL=aP; vB=iB; vY=p.y; gl_Position=uVP*vec4(vP,1.); }`;
+GLSL.thingF = GLSL.common + `
+in vec3 vP,vN,vM,vL; flat in vec4 vB; in float vY; out vec4 o; uniform vec3 uTintA,uTintB; uniform float uGlow;
+float line(float x,float w,float px){ return 1.-smoothstep(w,w+px,abs(fract(x-.5)-.5)); }
+void main(){ int m=int(vM.x+.5); vec2 u=vM.yz; float px=length(fwidth(u)); vec3 v=normalize(uEye-vP),n=normalize(vN); if(m!=5&&dot(n,v)<0.) n=-n; float r=vB.x; vec3 c=vec3(.5); float ao=.55+.45*smoothstep(0.,.12,vY), glow=0.; vec4 nz=texture(uNoise,vP.xz*1.7+vP.y*2.1), nf=texture(uNoise,u*3.1+r*7.);
+  if(m==0){ vec3 pl=mix(vec3(.80,.72,.56),vec3(.66,.52,.36),smoothstep(.55,.95,h1(r*31.))); pl*=.86+.22*nf.r; float w=.011, k=1.-smoothstep(.03,.1,px); float b=max(line(u.x/.075,w/.075,px/.075),line(u.y/.095,w/.095,px/.095)); float q=fract(u.x/.15)*.15,d=abs(q-.075-(fract(u.y/.095)*.095-.045)*.8); b=max(b,(1.-smoothstep(.006,.006+px,d))*step(.5,h1(floor(u.x/.15)+r*9.))); c=mix(pl,vec3(.115,.075,.048),b*k*.92+(1.-k)*.22); vec2 g=abs(fract(u/vec2(.075,.095)+vec2(0.,.0))-.5); float win=step(g.x,.2)*step(g.y,.24)*step(.62,h1(floor(u.x/.075)*3.+floor(u.y/.095)*7.+r*53.)); c=mix(c,vec3(.05,.045,.04),win*k); glow=win*step(.25,h1(r*77.+floor(u.x/.075))); }
+  else if(m==1){ c=mix(vec3(.44,.33,.165),vec3(.60,.48,.26),nf.r)*(.8+.35*h1(r*17.)); c*=.86+.2*texture(uNoise,vec2(u.x*9.,u.y*.8)).g; c=mix(c,vec3(.23,.25,.1),smoothstep(.62,.8,nf.g)*.35); }
+  else if(m==2||m==9){ vec3 t=m==2?mix(vec3(.52,.175,.075),vec3(.66,.27,.115),h1(r*13.)):mix(vec3(.30,.31,.33),vec3(.42,.415,.40),h1(r*13.)); float k=1.-smoothstep(.008,.03,px); float row=u.y/.022; float off=mod(floor(row),2.)*.5; t*=1.-k*.32*smoothstep(.6,1.,fract(row)); t*=1.-k*.3*(h1(floor(u.x/.026+off)*3.1+floor(row)*17.)-.4); t*=.84+.3*nf.r; c=t; }
+  else if(m==3||m==11){ c=mix(vec3(.60,.555,.44),vec3(.76,.71,.585),nf.r)*(.92+.16*nz.g); float k=1.-smoothstep(.01,.04,px); c*=1.-k*.13*max(line(u.y/.03,.08,px/.03),line(u.x/.055+mod(floor(u.y/.03),2.)*.5,.05,px/.055)); if(m==11){ vec2 q=vec2(fract(u.x/.085)-.5,u.y); float y=fract(u.y/.17); float a=.17*sqrt(clamp(1.-pow(max(0.,y-.55)/.33,2.),0.,1.)); float wi=step(abs(q.x),a)*step(.2,y)*step(y,.88)*(1.-smoothstep(.05,.14,px)); c=mix(c,vec3(.05,.06,.075),wi*.9); glow=wi*.8; } }
+  else if(m==4){ c=mix(vec3(.23,.155,.09),vec3(.36,.26,.165),nf.r); c*=1.-.25*line(u.y/.02,.1,px/.02)*(1.-smoothstep(.01,.03,px)); }
+  else if(m==5){ float k=texture(uNoise,vL.xy*3.+vL.z*2.3+r*5.).r, k2=texture(uNoise,vL.zy*7.+r).g; vec3 a=mix(vec3(.055,.10,.022),vec3(.15,.205,.045),k); a=mix(a,vec3(.21,.19,.05),step(.86,h1(r*41.))*.6); if(vB.w>1.5) a=mix(a,vec3(.2,.25,.15),.55); c=a*(.62+.75*smoothstep(.02,.3,vL.y))*(.75+.5*k2); n=normalize(n+(vec3(k,k2,1.-k)-.5)*1.3); if(dot(normalize(vN),v)<.34&&k2>.52) discard; float bl=pow(max(dot(-v,uSun),0.),3.); c*=1.+bl*.8; }
+  else if(m==6){ c=vB.w>.5?uTintB:uTintA; c*=.8+.3*nf.r+.25*(h1(r*9.)-.5); }
+  else if(m==7) c=vec3(.40,.43,.45)*(.85+.25*nf.r)*(1.-.18*line(u.x/.05,.06,px/.05));
+  else if(m==8) c=h1(r*3.)<.72?vec3(.78,.73,.62)*(.8+.3*nf.r):vec3(.27,.17,.1);
+  else if(m==10) c=vec3(.075,.055,.042); else if(m==13) c=vec3(.62,.41,.29);
+  vec3 col=lit(c*(1.-.22*uStorm),n,vP,ao,shade(vP+n*.03)); if(m==5) col+=c*uSunC*.12*max(0.,dot(-v,uSun)); col+=glow*uDusk*uGlow*vec3(2.6,1.35,.42)*(.7+.3*sin(uTime*3.+r*40.)); o=vec4(finish(col,vP),1.); }`;
+GLSL.depthF = `out vec4 o; void main(){ o=vec4(1.); }`;
+/* capsules painted into the road map: x0 y0 x1 y1, width, channel */
+GLSL.roadV = `layout(location=0) in vec3 aP; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; out vec2 vQ; flat out vec4 vA; flat out vec4 vB;
+void main(){ vec2 a=iA.xy,b=iA.zw,d=b-a; float l=length(d); d=l>1e-5?d/l:vec2(1,0); vec2 n=vec2(-d.y,d.x); vec2 q=mix(a-d*iB.x,b+d*iB.x,aP.x*.5+.5)+n*aP.y*iB.x; vQ=q; vA=iA; vB=iB; gl_Position=vec4(q/vec2(88.,66.)*2.-1.,0.,1.); }`;
+GLSL.roadF = `in vec2 vQ; flat in vec4 vA; flat in vec4 vB; out vec4 o; void main(){ vec2 pa=vQ-vA.xy,ba=vA.zw-vA.xy; float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-6),0.,1.); float d=length(pa-ba*h)/vB.x; float k=(1.-smoothstep(.0,1.,d))*vB.z; k=mix(k,min(1.,k*1.6),.5); int c=int(vB.y+.5); o=vec4(c==0?k:0.,c==1?k:0.,c==2?k:0.,c==3?k:0.); }`;
+/* ribbons lying on the ground: your hand's line, and the way the country would go */
+GLSL.ribbonV = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aM; uniform mat4 uVP; out vec3 vM; out vec3 vC; out vec3 vP; void main(){ vP=aP; vM=aM; vC=aN; gl_Position=uVP*vec4(aP,1.); gl_Position.z-=.0025*gl_Position.w; }`;
+GLSL.ribbonF = `in vec3 vM,vC,vP; out vec4 o; uniform float uTime; void main(){ float e=1.-smoothstep(.55,1.,abs(vM.y)); float k=vM.z; float a; if(k<.5) a=e*.95; else if(k<1.5) a=e*(.22+.62*smoothstep(.35,.0,abs(fract(vM.x*.55-uTime*1.1)-.5))); else a=e*.5*step(.5,fract(vM.x*2.4)); o=vec4(vC*a,a*.85); }`;
+GLSL.puffV = `layout(location=0) in vec3 aP; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; uniform mat4 uVP; uniform vec3 uRight,uUp; out vec2 vU; flat out vec4 vB; void main(){ vU=aP.xy; vB=iB; vec3 p=iA.xyz+(uRight*aP.x+uUp*aP.y)*iA.w; gl_Position=uVP*vec4(p,1.); }`;
+GLSL.puffF = `in vec2 vU; flat in vec4 vB; out vec4 o; void main(){ float d=length(vU); float a=smoothstep(1.,.1,d)*vB.a; o=vec4(vB.rgb*a,a); }`;
+GLSL.fullV = `layout(location=0) in vec3 aP; out vec2 vU; void main(){ vU=aP.xy*.5+.5; gl_Position=vec4(aP.xy,0.,1.); }`;
+GLSL.blurF = `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uD; void main(){ vec4 c=texture(uT,vU)*.227; c+=(texture(uT,vU+uD*1.385)+texture(uT,vU-uD*1.385))*.316; c+=(texture(uT,vU+uD*3.23)+texture(uT,vU-uD*3.23))*.0703; o=c; }`;
+GLSL.postF = `in vec2 vU; out vec4 o; uniform sampler2D uT,uB,uNoise; uniform float uRain,uTime,uTilt,uAspect,uFade,uSick; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float drops(vec2 u,float s,float v){ u*=s; u.x+=u.y*.12; u.y+=uTime*v; vec2 i=floor(u*vec2(1.,.09)),f=fract(u*vec2(1.,.09)); float r=h(i); return smoothstep(.1,.0,abs(f.x-.2-r*.6))*smoothstep(.0,.3,f.y)*smoothstep(1.,.55,f.y)*step(.55,r); }
+void main(){ vec3 c=texture(uT,vU).rgb,b=texture(uB,vU).rgb; float k=smoothstep(.27,.62,abs(vU.y-.47))*uTilt; c=mix(c,b,k); c+=pow(b,vec3(3.2))*.2; if(uRain>.01){ vec2 q=vU*vec2(uAspect,1.); float d=drops(q,70.,26.)*.5+drops(q+3.1,120.,38.)*.35; c=mix(c,vec3(.72,.77,.82),d*uRain*.5); }
+ float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.09-.45*uSick); c=mix(c,c*vec3(.86,.95,.98),uSick); vec2 v=vU-.5; c*=1.-dot(v,v)*.62; c+=(h(vU*917.+fract(uTime))-.5)*.012; o=vec4(c*uFade,1.); }`;

@@ -106,12 +106,14 @@ function Sim(land, opt) {
       if (x < 1 || y < 1 || x > W * U - 1 || y > H * U - 1) continue;
       out.push({ x, y, a: a + (((j % 2) + 2) % 2 ? 0 : Math.PI) + (R() - .5) * .12, c: cellOf(x, y), v: R(), used: false, z: 0 });
     }
-    who.lots = out;
+    // the green: one block near the middle is kept for the church
+    const gu = 1.7, gv = 1.87; who.green = [who.x + gu * ca - gv * sa, who.y + gu * sa + gv * ca];
+    who.lots = out.filter(l => { const dx = l.x - who.green[0], dy = l.y - who.green[1]; return Math.abs(dx * ca + dy * sa) > 1.08 || Math.abs(-dx * sa + dy * ca) > .5; });
   }
   const wet = S.wet = opt.water || ((x, y) => land.river[cellOf(x, y)] === 2);  // the page passes the fine river
   function rank(who) {
     for (const l of who.lots) { const c = l.c, d = Math.hypot(px[c] - l.x, py[c] - l.y);
-      l.z = who.D[c] * .35 + Math.hypot(l.x - who.x, l.y - who.y) * 6 + l.v * 7 + (land.rem[c] < .5 ? 5 : 0);
+      l.z = who.D[c] * .35 + Math.hypot(l.x - who.x, l.y - who.y) * 8 + l.v * 6 + (land.rem[c] < .4 ? 3 : 0);
       if (wet(l.x, l.y) || (road[c] > 1 && d < .17 && l.x !== who.x)) l.z = 1e9; }
     who.lots.sort((p, q) => p.z - q.z);
   }
@@ -154,6 +156,7 @@ function Sim(land, opt) {
   S.busy = [];
   S.lay = function (who, pts) {                                         // builders set off; the road opens when they finish
     const cells = S.cells(pts), r = S.reach(cells, who.stone), n = r.cells.length; if (n < 2 || r.cost < .3) return null; who.stone -= r.cost;
+    if (!r.whole) { const on = new Set(r.cells); let k = 0; while (k < pts.length && on.has(cellOf(pts[k][0], pts[k][1]))) k++; pts = pts.slice(0, Math.max(2, k)); }
     const line = { pts, cells: r.cells, whole: r.whole, level: r.raise ? 3 : 2, who: who === S.you ? 1 : 2, t: S.t, done: 0 }; S.lines.push(line); S.busy.push(line); centre(pts, r.cells); say('lay', { line, who: line.who }); return line;
   };
   function builders(dt) {
@@ -162,7 +165,7 @@ function Sim(land, opt) {
   }
   S.settle = function (x, y) {
     const c = cellOf(x, y); if (wet(x, y) || Math.hypot(x - S.them.x, y - S.them.y) < 14) return false;
-    let turn = 0, best = 9; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI, q = cellOf(x + Math.cos(a) * 2, y + Math.sin(a) * 2), d = Math.abs(land.z[q] - land.z[c]); if (d < best) { best = d; turn = a; } }
+    let turn = 0, best = 1e9; for (let q = 0; q < N; q++) if (road[q]) { const d = Math.hypot(px[q] - x, py[q] - y); if (d > .8 && d < best) { best = d; turn = Math.atan2(py[q] - y, px[q] - x); } }   // the main street looks towards the nearest road
     S.you = town(x, y, 6, turn); S.you.stone = opt.stone; S.you.houses.push({ x, y, a: turn, c, t: S.t, v: .1, first: true }); S.recount(); say('settle', {}); return true;
   };
 
@@ -212,7 +215,7 @@ function Sim(land, opt) {
   }
   function grow(who, dt) {
     const hill = land.rem[who.c], thirst = hill < 14 ? 1 : Math.max(.62, 1 - (hill - 14) * .011), sick = S.plague > 0 ? .55 : 1;
-    const target = who.income * HEADS * thirst * sick, k = target > who.pop ? .075 : S.plague > 0 ? .16 : .05; who.thirst = thirst; who.pop = Math.max(0, who.pop + (target - who.pop) * k * dt); who.best = Math.max(who.best, who.pop);
+    const target = who.income * HEADS * thirst * sick, k = target > who.pop ? .08 * Math.min(1, (who.pop + 18) / 260) : S.plague > 0 ? .16 : .05; who.thirst = thirst; who.pop = Math.max(0, who.pop + (target - who.pop) * k * dt); who.best = Math.max(who.best, who.pop);
     who.stone = Math.min(60, who.stone + dt * (who === S.you ? .5 + .05 * who.income : .4 + .028 * who.income)); who.hurt = Math.max(0, (who.hurt || 0) - dt * .04);
     const want = Math.ceil(who.pop / HOUSE); let quick = 3;
     while (who.houses.length < want && quick--) { const l = who.lots.find(q => !q.used && q.z < 1e8); if (!l) break; l.used = true; who.houses.push({ x: l.x, y: l.y, a: l.a, c: l.c, t: S.t, v: l.v, lot: l }); }
