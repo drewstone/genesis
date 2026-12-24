@@ -8,7 +8,10 @@ float shade(vec3 p){ vec4 q=uShadowM*vec4(p,1.); vec3 s=q.xyz*.5+.5; if(any(less
   const float e=.7/2048.; return (texture(uShadow,s+vec3(-e,-e,0))+texture(uShadow,s+vec3(e,-e,0))+texture(uShadow,s+vec3(-e,e,0))+texture(uShadow,s+vec3(e,e,0)))*.25; }
 float cloud(vec2 p){ float a=texture(uNoise,p*.0052+uTime*vec2(.0016,.0005)).r*.62+texture(uNoise,p*.017+uTime*vec2(.0021,.0002)).r*.38; return smoothstep(.5,.68,a); }
 vec3 lit(vec3 alb,vec3 n,vec3 p,float ao,float sh){ float nl=max(dot(n,uSun),0.); vec3 amb=mix(uGnd,uSky,n.y*.5+.5); return alb*(uSunC*nl*sh*(1.-.6*cloud(p.xz))+amb*ao); }
-vec3 finish(vec3 c,vec3 p){ float d=length(p-uEye); float f=1.-exp(-max(0.,d-uFog.x)*uFog.y); c=mix(c,uHaze,f*.72); c*=.66; c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.); return pow(c,vec3(1./2.2)); }
+// from high up, morning mist lies over the edge of the survey, so the land never stops at a line
+vec3 finish(vec3 c,vec3 p){ float d=length(p-uEye); float f=1.-exp(-max(0.,d-uFog.x)*uFog.y); c=mix(c,uHaze,f*.72);
+  float e=min(min(p.x,88.-p.x),min(p.z,66.-p.z)), up=smoothstep(12.,34.,uEye.y); if(up>0.&&e<12.){ float n=texture(uNoise,p.xz*.011+uTime*.0006).r*.55+texture(uNoise,p.xz*.043-uTime*.0009).g*.45; float m=smoothstep(6.5,-1.,e+(n-.5)*13.)*mix(1.,.8,smoothstep(4.,44.,-e)); c=mix(c,mix(uHaze*vec3(.86,1.,.92),uSky*1.3,.35)*(.05+.40*n*n+.10*n),m*up*.86); }
+  c*=.66; c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.); return pow(c,vec3(1./2.2)); }
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 `;
 GLSL.terrainV = `
@@ -78,7 +81,7 @@ layout(location=0) in vec3 aP; uniform mat4 uVP; uniform sampler2D uFar; out vec
 void main(){ vec2 w=vec2(408.,386.); vec2 uv=aP.xy; vec2 p=uv*w-160.; float h=(textureLod(uFar,uv,0.).r*262.+10.-40.)*.026; vec2 q=clamp(p,vec2(0.),vec2(88.,66.)); float d=length(p-q); vS=d; vP=vec3(p.x,h-.35*(1.-smoothstep(0.,2.5,d)),p.y); gl_Position=uVP*vec4(vP,1.); }`;
 GLSL.farF = GLSL.common + `
 in vec3 vP; in float vS; out vec4 o; uniform sampler2D uFar;
-void main(){ vec2 p=vP.xz; if(p.x>.15&&p.y>.15&&p.x<87.85&&p.y<65.85) discard; vec2 uv=(p+160.)/vec2(408.,386.), e=1./vec2(408.,386.); float hx=texture(uFar,uv+vec2(e.x,0)).r-texture(uFar,uv-vec2(e.x,0)).r, hy=texture(uFar,uv+vec2(0,e.y)).r-texture(uFar,uv-vec2(0,e.y)).r;
+void main(){ vec2 p=vP.xz; if(p.x>1.2&&p.y>1.2&&p.x<86.8&&p.y<64.8) discard; vec2 uv=(p+160.)/vec2(408.,386.), e=1./vec2(408.,386.); float hx=texture(uFar,uv+vec2(e.x,0)).r-texture(uFar,uv-vec2(e.x,0)).r, hy=texture(uFar,uv+vec2(0,e.y)).r-texture(uFar,uv-vec2(0,e.y)).r;
   vec3 n=normalize(vec3(-hx*6.8,2.,-hy*6.8)); vec4 a=texture(uNoise,p*.021), b=texture(uNoise,p*.11), f=texture(uNoise,p*.63); vec3 c=mix(vec3(.14,.19,.05),vec3(.33,.30,.125),smoothstep(.35,.7,a.r*.6+b.r*.4)); c*=.82+.36*f.r; { float wd=smoothstep(.55,.64,a.b*.62+b.g*.26+f.g*.12); c=mix(c,vec3(.085,.115,.038)*(.75+.5*f.g),wd*.5); }
   // beyond the survey the land falls quiet, so the eye stays in the valley
   c=mix(c,vec3(.150,.165,.075),.35*smoothstep(0.,14.,vS)); c*=mix(1.,.62,smoothstep(0.,26.,vS));
@@ -105,7 +108,8 @@ in vec3 vP,vN,vM,vL; flat in vec4 vB; in float vY; flat in float vW; out vec4 o;
 uniform sampler2D uLight,uRoad; uniform float uLevel; uniform mat4 uVP;
 #endif
 float line(float x,float w,float px){ return 1.-smoothstep(w,w+px,abs(fract(x-.5)-.5)); }
-void main(){ if(uPeek.w>0.){ vec3 a=uPeek.xyz-uEye,q=vP-uEye; float t=dot(q,a)/dot(a,a); if(t<.9){ float k=length(q-a*t)/(.12+.2*t); if(k<.75+.5*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)) discard; } }   // nothing may stand between you and whoever you walk with
+void main(){ vec3 q=vP-uEye; float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453); bool leaves=int(vM.x+.5)==5; if(leaves&&length(q)<.35+.9*grain) discard;
+  if(uPeek.w>0.){ vec3 a=uPeek.xyz-uEye; float t=dot(q,a)/dot(a,a); if(t<(leaves?.97:.9)){ float k=length(q-a*t)/((.12+.2*t)*(leaves?2.2:1.)); if(k<.75+.5*grain) discard; } }   // nothing may stand between you and whoever you are watching, and no wood may fill the lens
 #ifdef MIRROR
   // the same thing upside down under the water it stands in, seen only where that water is really open to the eye
   if(vP.y>vW-.0004||vW<-5.) discard; float tw=(vW-uEye.y)/(vP.y-uEye.y); vec3 on=uEye+(vP-uEye)*tw; vec2 ou=on.xz/MAP; float ob=texture(uLight,ou).b, od=uLevel-ob*ob*6.5; vec4 orr=texture(uRoad,ou); if(od<.06||(max(orr.r,orr.b)>.45&&od<.8)) discard;

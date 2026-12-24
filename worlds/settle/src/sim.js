@@ -153,10 +153,35 @@ function Sim(land, opt) {
   // a stroke laid mostly along a made road raises it; anything else builds
   S.raising = cells => { let on = 0; for (const c of cells) if (road[c] === 2) on++; return cells.length > 2 && on > cells.length * .7; };
   S.reach = function (cells, stone) { const raise = S.raising(cells); let cost = 0, n = 0; for (const c of cells) { const p = S.price(c, raise); if (cost + p > stone + 1e-6) break; cost += p; n++; } while (n && n < cells.length && land.river[cells[n - 1]] === 2) cost -= S.price(cells[--n], raise); return { cells: cells.slice(0, n), cost, raise, whole: n === cells.length }; };
+  /* What a hand meant. Nobody traces a line exactly, and a near miss used to build a second road, or
+     a second bridge, beside the first. So the road takes the easiest way within reach of the stroke:
+     along the dots (`want`) or a road already there when one is that near, and on open ground just as
+     it was drawn. Gives the cells and one point for each. */
+  S.follow = function (pts, want, reach) {
+    const near = new Map(), n = Math.ceil(reach / U), e = pts[pts.length - 1], dots = new Set(want || []), made = c => dots.has(c) || road[c] > 1;
+    const see = (x, y) => { const cx = Math.floor(x / U), cy = Math.floor(y / U); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const qx = cx + i, qy = cy + j; if (qx < 0 || qy < 0 || qx >= W || qy >= H) continue; const d = Math.hypot((qx + .5) * U - x, (qy + .5) * U - y), c = qy * W + qx, o = near.get(c); if ((d < reach || (!i && !j)) && (!o || d < o[0])) near.set(c, [d, x, y]); } };
+    for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)], m = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / .2)); for (let k = 0; k < m; k++) see(p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m); }
+    const hold = p => { let best = cellOf(p[0], p[1]), bd = reach; if (!want) return best; for (const c of [want[0], want[want.length - 1]]) { const d = Math.hypot(px[c] - p[0], py[c] - p[1]) / 1.6; if (d < bd) { bd = d; best = c; } } if (bd < reach) return best; for (const c of want) { const d = Math.hypot(px[c] - p[0], py[c] - p[1]); if (d < bd) { bd = d; best = c; } } return best; };
+    const a = hold(pts[0]), b = hold(e); for (const c of dots) if (!near.has(c) && (Math.hypot(px[c] - e[0], py[c] - e[1]) < reach * 1.7 || Math.hypot(px[c] - pts[0][0], py[c] - pts[0][1]) < reach * 1.7)) near.set(c, [0, px[c], py[c]]);
+    let crossing = false; for (const c of near.keys()) if (land.river[c] === 2 && made(c)) crossing = true;
+    const D = new Map([[a, 0]]), P = new Map(), shut = new Set(), open = [[0, a]];
+    while (open.length) {
+      let m = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i; const [d, c] = open[m]; open[m] = open[open.length - 1]; open.pop(); if (shut.has(c)) continue; shut.add(c); if (c === b) break;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const x = c % W + i; if ((!i && !j) || x < 0 || x >= W) continue; const q = c + j * W + i, o = near.get(q); if (!o || shut.has(q)) continue; const v = d + (i && j ? 1.414 : 1) * (dots.has(q) ? .2 : made(q) ? .25 : 1 + o[0] / U * .9) + (crossing && land.river[q] === 2 && !made(q) ? 4 : 0); if (v < (D.has(q) ? D.get(q) : 1e9)) { D.set(q, v); P.set(q, c); open.push([v, q]); } }
+    }
+    if (!shut.has(b) || a === b) { const cells = S.cells(pts); return { cells, pts: cells.map(c => [px[c], py[c]]) }; }
+    const cells = [b]; while (cells[0] !== a) cells.unshift(P.get(cells[0]));
+    let line = cells.map(c => { if (made(c)) return [px[c], py[c]]; const o = near.get(c); return [o[1] * .75 + (c % W + .5) * U * .25, o[2] * .75 + (((c / W) | 0) + .5) * U * .25]; });
+    for (let r = 0; r < 2; r++) line = line.map((q, i) => i && i < line.length - 1 ? [(line[i - 1][0] + 2 * q[0] + line[i + 1][0]) / 4, (line[i - 1][1] + 2 * q[1] + line[i + 1][1]) / 4] : q);
+    return { cells, pts: line };
+  };
+  const beside = (c, f) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = c + j * W + i; if ((i || j) && q >= 0 && q < N && f(q)) return true; } return false; };
   S.busy = [];
-  S.lay = function (who, pts) {                                         // builders set off; the road opens when they finish
-    const cells = S.cells(pts), r = S.reach(cells, who.stone), n = r.cells.length; if (n < 2 || r.cost < .3) return null; who.stone -= r.cost; let ahead = [];
-    if (!r.whole) { const on = new Set(r.cells); let k = 0; while (k < pts.length && on.has(cellOf(pts[k][0], pts[k][1]))) k++; ahead = pts.slice(Math.max(2, k)); pts = pts.slice(0, Math.max(2, k)); }
+  S.lay = function (who, pts, given) {                                  // builders set off; the road opens when they finish. `given` has a cell for each point
+    const cells = given || S.cells(pts), r = S.reach(cells, who.stone), n = r.cells.length; if (n < 2 || r.cost < .3) return null; who.stone -= r.cost; let ahead = [];
+    if (r.raise) for (const c of r.cells.slice()) if (land.river[c] === 2) beside(c, q => { if (land.river[q] === 2 && road[q] === 2 && !r.cells.includes(q)) r.cells.push(q); });   // the whole bridge, not a strip of it
+    if (!r.whole && given) { ahead = pts.slice(Math.max(2, n)); pts = pts.slice(0, Math.max(2, n)); }
+    else if (!r.whole) { const on = new Set(r.cells); let k = 0; while (k < pts.length && on.has(cellOf(pts[k][0], pts[k][1]))) k++; ahead = pts.slice(Math.max(2, k)); pts = pts.slice(0, Math.max(2, k)); }
     const a = pts[pts.length - 2], b = pts[pts.length - 1]; if (wet(b[0], b[1])) {                     // nobody builds half a bridge: carry the last span to the bank
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, on = []; let q = b, dry = 0, d = 0; while (d < 1.7 && dry < 3) { let t = ahead[0]; if (t && Math.hypot(t[0] - q[0], t[1] - q[1]) < .1) { ahead.shift(); t = ahead[0]; } const m = t ? Math.hypot(t[0] - q[0], t[1] - q[1]) : 1, u = t ? [(t[0] - q[0]) / m, (t[1] - q[1]) / m] : [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; q = [q[0] + u[0] * .1, q[1] + u[1] * .1]; d += .1; on.push(q); dry = wet(q[0], q[1]) ? 0 : dry + 1; }
       if (dry >= 3) { pts = pts.concat(on); const have = new Set(r.cells); for (const c of S.cells([b].concat(on))) if (!have.has(c)) r.cells.push(c); } }
@@ -225,7 +250,7 @@ function Sim(land, opt) {
     if (Math.floor(was * 5) !== Math.floor(S.level * 5)) {
       if (S.level > was) {
         for (const who of [S.you, S.them]) if (who) for (let i = who.houses.length - 1; i > 0; i--) { const h = who.houses[i]; if (land.rem[h.c] < S.level - .35 && R() < .3) { who.houses.splice(i, 1); h.lot && (h.lot.used = false); who.pop = Math.max(6, who.pop - HOUSE); who.lost++; say('drown', { x: h.x, y: h.y, a: h.a, v: h.v, who: who === S.you ? 1 : 2 }); } }
-        for (let c = 0; c < N; c++) if (land.river[c] === 2 && road[c] === 2 && S.level > 1.05 && R() < .11 * S.level) { road[c] = 0; const who = owner[c] === 1 ? S.you : S.them; who.hurt = 2; say('swept', { c, x: px[c], y: py[c], who: owner[c] }); }
+        for (let c = 0; c < N; c++) if (land.river[c] === 2 && road[c] === 2 && S.level > 1.05 && R() < .11 * S.level && !beside(c, q => road[q] === 3)) { road[c] = 0; const who = owner[c] === 1 ? S.you : S.them; who.hurt = 2; say('swept', { c, x: px[c], y: py[c], who: owner[c] }); }
       }
       S.recount();
     }
@@ -243,11 +268,11 @@ function Sim(land, opt) {
     if (S.over) return; if (!S.you) return; S.t += dt; S.year = START + S.t * opt.pace;
     water(dt); builders(dt); grow(S.them, dt); grow(S.you, dt); S.sarum.pop = Math.max(12, S.sarum.pop - dt * 5);
     if (!wetYears && S.year >= 1315 && S.year < 1318) { wetYears = true; if (fT < 0) nextFlood = Math.min(nextFlood, S.t + 3); say('wet', {}); } if (wetYears && S.year > 1318) wetYears = false;
-    if (S.year >= 1348 && !S.sick) { S.sick = true; S.plague = 1; say('plague', {}); } if (S.plague > 0) S.plague = Math.max(0, S.plague - dt / 4.5);
+    if (S.year >= 1348 && !S.sick) { S.sick = true; S.plague = 1; say('plague', {}); } if (S.plague > 0 && !(S.plague = Math.max(0, S.plague - dt / 4.5))) say('healed', {});
     // Wilton stakes a road out in the open, then digs it a few seconds later, unless you have made it pointless
     if (S.plan) { if (S.t >= S.plan.at && fT < 0) { const p = S.plan; S.plan = null; thinkAt = S.t + opt.rival * (.7 + R() * .5); const r = S.reach(p.cells, S.them.stone), now = S.share(S.you.D, S.them.D), w = p.raise ? null : S.what(r.cells), gain = p.raise ? 1 : w.it - now.it;
       // only a road of yours, opened since they staked it, can take the credit
-      if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to, yours: S.opened >= p.from }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
+      if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to, yours: S.opened >= p.from, pts: p.pts }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
     else if (mind && fT < 0) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const v = s.value; S.plan = { cells: v.cells, pts: smooth(v.cells), to: v.to, gain: v.gain, raise: v.raise, from: S.t, at: S.t + (v.gain > 0 ? 5.5 : 1.5) }; say('stake', { to: v.to, gain: v.gain, raise: !!v.raise }); } } }
     else if (S.t > thinkAt && fT < 0) { thinkAt = S.t + 4; mind = S.thinking(S.them); }
     if (S.t > 35 && S.you.pop < 14) { S.over = 'gone'; say('over', {}); }

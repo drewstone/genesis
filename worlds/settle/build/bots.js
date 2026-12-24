@@ -22,7 +22,7 @@ function play(site, how, seed) {
     if (how === 'good') { next = S.t + 6 + R() * 4; const b = S.think(S.you); if (b && S.lay(S.you, S.smooth(b.cells))) { laid++; if (b.raise) raised++; } }
     if (how === 'clumsy') {                                         // the right idea most of the time, a shaky line, and slow about it
       next = S.t + 9 + R() * 7; const b = R() < .7 && S.think(S.you), g = S.gates.concat(S.villages)[(R() * 19) | 0], far = 6 + R() * 14, l = Math.hypot(g.x - p.x, g.y - p.y), k = Math.min(1, far / l), way = b ? S.smooth(b.cells) : Array.from({ length: 12 }, (_, i) => [p.x + (g.x - p.x) * k * i / 11, p.y + (g.y - p.y) * k * i / 11]);
-      let wx = 0, wy = 0; const pts = way.filter((_, i) => i % 3 === 0 || i === way.length - 1).map((q, i) => { if (!i) return q; wx = wx * .6 + (R() - .5) * .9; wy = wy * .6 + (R() - .5) * .9; return [q[0] + wx, q[1] + wy]; }); if (S.lay(S.you, pts)) { laid++; if (b && b.raise) raised++; }
+      let wx = 0, wy = 0; const pts = way.filter((_, i) => i % 3 === 0 || i === way.length - 1).map((q, i) => { if (!i) return q; wx = wx * .6 + (R() - .5) * .9; wy = wy * .6 + (R() - .5) * .9; return [q[0] + wx, q[1] + wy]; }), f = S.follow(pts, b && b.cells, .95); if (S.lay(S.you, f.pts, f.cells)) { laid++; if (b && b.raise) raised++; }
     }
     if (how === 'random') { next = S.t + 7; const g = S.gates.concat(S.villages)[(R() * 19) | 0], pts = []; for (let i = 0; i <= 20; i++) pts.push([p.x + (g.x - p.x) * i / 20, p.y + (g.y - p.y) * i / 20]); if (S.lay(S.you, pts)) laid++; }
   }

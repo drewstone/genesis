@@ -214,10 +214,35 @@ function Sim(land, opt) {
   // a stroke laid mostly along a made road raises it; anything else builds
   S.raising = cells => { let on = 0; for (const c of cells) if (road[c] === 2) on++; return cells.length > 2 && on > cells.length * .7; };
   S.reach = function (cells, stone) { const raise = S.raising(cells); let cost = 0, n = 0; for (const c of cells) { const p = S.price(c, raise); if (cost + p > stone + 1e-6) break; cost += p; n++; } while (n && n < cells.length && land.river[cells[n - 1]] === 2) cost -= S.price(cells[--n], raise); return { cells: cells.slice(0, n), cost, raise, whole: n === cells.length }; };
+  /* What a hand meant. Nobody traces a line exactly, and a near miss used to build a second road, or
+     a second bridge, beside the first. So the road takes the easiest way within reach of the stroke:
+     along the dots (`want`) or a road already there when one is that near, and on open ground just as
+     it was drawn. Gives the cells and one point for each. */
+  S.follow = function (pts, want, reach) {
+    const near = new Map(), n = Math.ceil(reach / U), e = pts[pts.length - 1], dots = new Set(want || []), made = c => dots.has(c) || road[c] > 1;
+    const see = (x, y) => { const cx = Math.floor(x / U), cy = Math.floor(y / U); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const qx = cx + i, qy = cy + j; if (qx < 0 || qy < 0 || qx >= W || qy >= H) continue; const d = Math.hypot((qx + .5) * U - x, (qy + .5) * U - y), c = qy * W + qx, o = near.get(c); if ((d < reach || (!i && !j)) && (!o || d < o[0])) near.set(c, [d, x, y]); } };
+    for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)], m = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / .2)); for (let k = 0; k < m; k++) see(p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m); }
+    const hold = p => { let best = cellOf(p[0], p[1]), bd = reach; if (!want) return best; for (const c of [want[0], want[want.length - 1]]) { const d = Math.hypot(px[c] - p[0], py[c] - p[1]) / 1.6; if (d < bd) { bd = d; best = c; } } if (bd < reach) return best; for (const c of want) { const d = Math.hypot(px[c] - p[0], py[c] - p[1]); if (d < bd) { bd = d; best = c; } } return best; };
+    const a = hold(pts[0]), b = hold(e); for (const c of dots) if (!near.has(c) && (Math.hypot(px[c] - e[0], py[c] - e[1]) < reach * 1.7 || Math.hypot(px[c] - pts[0][0], py[c] - pts[0][1]) < reach * 1.7)) near.set(c, [0, px[c], py[c]]);
+    let crossing = false; for (const c of near.keys()) if (land.river[c] === 2 && made(c)) crossing = true;
+    const D = new Map([[a, 0]]), P = new Map(), shut = new Set(), open = [[0, a]];
+    while (open.length) {
+      let m = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i; const [d, c] = open[m]; open[m] = open[open.length - 1]; open.pop(); if (shut.has(c)) continue; shut.add(c); if (c === b) break;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const x = c % W + i; if ((!i && !j) || x < 0 || x >= W) continue; const q = c + j * W + i, o = near.get(q); if (!o || shut.has(q)) continue; const v = d + (i && j ? 1.414 : 1) * (dots.has(q) ? .2 : made(q) ? .25 : 1 + o[0] / U * .9) + (crossing && land.river[q] === 2 && !made(q) ? 4 : 0); if (v < (D.has(q) ? D.get(q) : 1e9)) { D.set(q, v); P.set(q, c); open.push([v, q]); } }
+    }
+    if (!shut.has(b) || a === b) { const cells = S.cells(pts); return { cells, pts: cells.map(c => [px[c], py[c]]) }; }
+    const cells = [b]; while (cells[0] !== a) cells.unshift(P.get(cells[0]));
+    let line = cells.map(c => { if (made(c)) return [px[c], py[c]]; const o = near.get(c); return [o[1] * .75 + (c % W + .5) * U * .25, o[2] * .75 + (((c / W) | 0) + .5) * U * .25]; });
+    for (let r = 0; r < 2; r++) line = line.map((q, i) => i && i < line.length - 1 ? [(line[i - 1][0] + 2 * q[0] + line[i + 1][0]) / 4, (line[i - 1][1] + 2 * q[1] + line[i + 1][1]) / 4] : q);
+    return { cells, pts: line };
+  };
+  const beside = (c, f) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = c + j * W + i; if ((i || j) && q >= 0 && q < N && f(q)) return true; } return false; };
   S.busy = [];
-  S.lay = function (who, pts) {                                         // builders set off; the road opens when they finish
-    const cells = S.cells(pts), r = S.reach(cells, who.stone), n = r.cells.length; if (n < 2 || r.cost < .3) return null; who.stone -= r.cost; let ahead = [];
-    if (!r.whole) { const on = new Set(r.cells); let k = 0; while (k < pts.length && on.has(cellOf(pts[k][0], pts[k][1]))) k++; ahead = pts.slice(Math.max(2, k)); pts = pts.slice(0, Math.max(2, k)); }
+  S.lay = function (who, pts, given) {                                  // builders set off; the road opens when they finish. `given` has a cell for each point
+    const cells = given || S.cells(pts), r = S.reach(cells, who.stone), n = r.cells.length; if (n < 2 || r.cost < .3) return null; who.stone -= r.cost; let ahead = [];
+    if (r.raise) for (const c of r.cells.slice()) if (land.river[c] === 2) beside(c, q => { if (land.river[q] === 2 && road[q] === 2 && !r.cells.includes(q)) r.cells.push(q); });   // the whole bridge, not a strip of it
+    if (!r.whole && given) { ahead = pts.slice(Math.max(2, n)); pts = pts.slice(0, Math.max(2, n)); }
+    else if (!r.whole) { const on = new Set(r.cells); let k = 0; while (k < pts.length && on.has(cellOf(pts[k][0], pts[k][1]))) k++; ahead = pts.slice(Math.max(2, k)); pts = pts.slice(0, Math.max(2, k)); }
     const a = pts[pts.length - 2], b = pts[pts.length - 1]; if (wet(b[0], b[1])) {                     // nobody builds half a bridge: carry the last span to the bank
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, on = []; let q = b, dry = 0, d = 0; while (d < 1.7 && dry < 3) { let t = ahead[0]; if (t && Math.hypot(t[0] - q[0], t[1] - q[1]) < .1) { ahead.shift(); t = ahead[0]; } const m = t ? Math.hypot(t[0] - q[0], t[1] - q[1]) : 1, u = t ? [(t[0] - q[0]) / m, (t[1] - q[1]) / m] : [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; q = [q[0] + u[0] * .1, q[1] + u[1] * .1]; d += .1; on.push(q); dry = wet(q[0], q[1]) ? 0 : dry + 1; }
       if (dry >= 3) { pts = pts.concat(on); const have = new Set(r.cells); for (const c of S.cells([b].concat(on))) if (!have.has(c)) r.cells.push(c); } }
@@ -286,7 +311,7 @@ function Sim(land, opt) {
     if (Math.floor(was * 5) !== Math.floor(S.level * 5)) {
       if (S.level > was) {
         for (const who of [S.you, S.them]) if (who) for (let i = who.houses.length - 1; i > 0; i--) { const h = who.houses[i]; if (land.rem[h.c] < S.level - .35 && R() < .3) { who.houses.splice(i, 1); h.lot && (h.lot.used = false); who.pop = Math.max(6, who.pop - HOUSE); who.lost++; say('drown', { x: h.x, y: h.y, a: h.a, v: h.v, who: who === S.you ? 1 : 2 }); } }
-        for (let c = 0; c < N; c++) if (land.river[c] === 2 && road[c] === 2 && S.level > 1.05 && R() < .11 * S.level) { road[c] = 0; const who = owner[c] === 1 ? S.you : S.them; who.hurt = 2; say('swept', { c, x: px[c], y: py[c], who: owner[c] }); }
+        for (let c = 0; c < N; c++) if (land.river[c] === 2 && road[c] === 2 && S.level > 1.05 && R() < .11 * S.level && !beside(c, q => road[q] === 3)) { road[c] = 0; const who = owner[c] === 1 ? S.you : S.them; who.hurt = 2; say('swept', { c, x: px[c], y: py[c], who: owner[c] }); }
       }
       S.recount();
     }
@@ -304,11 +329,11 @@ function Sim(land, opt) {
     if (S.over) return; if (!S.you) return; S.t += dt; S.year = START + S.t * opt.pace;
     water(dt); builders(dt); grow(S.them, dt); grow(S.you, dt); S.sarum.pop = Math.max(12, S.sarum.pop - dt * 5);
     if (!wetYears && S.year >= 1315 && S.year < 1318) { wetYears = true; if (fT < 0) nextFlood = Math.min(nextFlood, S.t + 3); say('wet', {}); } if (wetYears && S.year > 1318) wetYears = false;
-    if (S.year >= 1348 && !S.sick) { S.sick = true; S.plague = 1; say('plague', {}); } if (S.plague > 0) S.plague = Math.max(0, S.plague - dt / 4.5);
+    if (S.year >= 1348 && !S.sick) { S.sick = true; S.plague = 1; say('plague', {}); } if (S.plague > 0 && !(S.plague = Math.max(0, S.plague - dt / 4.5))) say('healed', {});
     // Wilton stakes a road out in the open, then digs it a few seconds later, unless you have made it pointless
     if (S.plan) { if (S.t >= S.plan.at && fT < 0) { const p = S.plan; S.plan = null; thinkAt = S.t + opt.rival * (.7 + R() * .5); const r = S.reach(p.cells, S.them.stone), now = S.share(S.you.D, S.them.D), w = p.raise ? null : S.what(r.cells), gain = p.raise ? 1 : w.it - now.it;
       // only a road of yours, opened since they staked it, can take the credit
-      if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to, yours: S.opened >= p.from }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
+      if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to, yours: S.opened >= p.from, pts: p.pts }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
     else if (mind && fT < 0) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const v = s.value; S.plan = { cells: v.cells, pts: smooth(v.cells), to: v.to, gain: v.gain, raise: v.raise, from: S.t, at: S.t + (v.gain > 0 ? 5.5 : 1.5) }; say('stake', { to: v.to, gain: v.gain, raise: !!v.raise }); } } }
     else if (S.t > thinkAt && fT < 0) { thinkAt = S.t + 4; mind = S.thinking(S.them); }
     if (S.t > 35 && S.you.pop < 14) { S.over = 'gone'; say('over', {}); }
@@ -499,7 +524,10 @@ float shade(vec3 p){ vec4 q=uShadowM*vec4(p,1.); vec3 s=q.xyz*.5+.5; if(any(less
   const float e=.7/2048.; return (texture(uShadow,s+vec3(-e,-e,0))+texture(uShadow,s+vec3(e,-e,0))+texture(uShadow,s+vec3(-e,e,0))+texture(uShadow,s+vec3(e,e,0)))*.25; }
 float cloud(vec2 p){ float a=texture(uNoise,p*.0052+uTime*vec2(.0016,.0005)).r*.62+texture(uNoise,p*.017+uTime*vec2(.0021,.0002)).r*.38; return smoothstep(.5,.68,a); }
 vec3 lit(vec3 alb,vec3 n,vec3 p,float ao,float sh){ float nl=max(dot(n,uSun),0.); vec3 amb=mix(uGnd,uSky,n.y*.5+.5); return alb*(uSunC*nl*sh*(1.-.6*cloud(p.xz))+amb*ao); }
-vec3 finish(vec3 c,vec3 p){ float d=length(p-uEye); float f=1.-exp(-max(0.,d-uFog.x)*uFog.y); c=mix(c,uHaze,f*.72); c*=.66; c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.); return pow(c,vec3(1./2.2)); }
+// from high up, morning mist lies over the edge of the survey, so the land never stops at a line
+vec3 finish(vec3 c,vec3 p){ float d=length(p-uEye); float f=1.-exp(-max(0.,d-uFog.x)*uFog.y); c=mix(c,uHaze,f*.72);
+  float e=min(min(p.x,88.-p.x),min(p.z,66.-p.z)), up=smoothstep(12.,34.,uEye.y); if(up>0.&&e<12.){ float n=texture(uNoise,p.xz*.011+uTime*.0006).r*.55+texture(uNoise,p.xz*.043-uTime*.0009).g*.45; float m=smoothstep(6.5,-1.,e+(n-.5)*13.)*mix(1.,.8,smoothstep(4.,44.,-e)); c=mix(c,mix(uHaze*vec3(.86,1.,.92),uSky*1.3,.35)*(.05+.40*n*n+.10*n),m*up*.86); }
+  c*=.66; c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.); return pow(c,vec3(1./2.2)); }
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 `;
 GLSL.terrainV = `
@@ -569,7 +597,7 @@ layout(location=0) in vec3 aP; uniform mat4 uVP; uniform sampler2D uFar; out vec
 void main(){ vec2 w=vec2(408.,386.); vec2 uv=aP.xy; vec2 p=uv*w-160.; float h=(textureLod(uFar,uv,0.).r*262.+10.-40.)*.026; vec2 q=clamp(p,vec2(0.),vec2(88.,66.)); float d=length(p-q); vS=d; vP=vec3(p.x,h-.35*(1.-smoothstep(0.,2.5,d)),p.y); gl_Position=uVP*vec4(vP,1.); }`;
 GLSL.farF = GLSL.common + `
 in vec3 vP; in float vS; out vec4 o; uniform sampler2D uFar;
-void main(){ vec2 p=vP.xz; if(p.x>.15&&p.y>.15&&p.x<87.85&&p.y<65.85) discard; vec2 uv=(p+160.)/vec2(408.,386.), e=1./vec2(408.,386.); float hx=texture(uFar,uv+vec2(e.x,0)).r-texture(uFar,uv-vec2(e.x,0)).r, hy=texture(uFar,uv+vec2(0,e.y)).r-texture(uFar,uv-vec2(0,e.y)).r;
+void main(){ vec2 p=vP.xz; if(p.x>1.2&&p.y>1.2&&p.x<86.8&&p.y<64.8) discard; vec2 uv=(p+160.)/vec2(408.,386.), e=1./vec2(408.,386.); float hx=texture(uFar,uv+vec2(e.x,0)).r-texture(uFar,uv-vec2(e.x,0)).r, hy=texture(uFar,uv+vec2(0,e.y)).r-texture(uFar,uv-vec2(0,e.y)).r;
   vec3 n=normalize(vec3(-hx*6.8,2.,-hy*6.8)); vec4 a=texture(uNoise,p*.021), b=texture(uNoise,p*.11), f=texture(uNoise,p*.63); vec3 c=mix(vec3(.14,.19,.05),vec3(.33,.30,.125),smoothstep(.35,.7,a.r*.6+b.r*.4)); c*=.82+.36*f.r; { float wd=smoothstep(.55,.64,a.b*.62+b.g*.26+f.g*.12); c=mix(c,vec3(.085,.115,.038)*(.75+.5*f.g),wd*.5); }
   // beyond the survey the land falls quiet, so the eye stays in the valley
   c=mix(c,vec3(.150,.165,.075),.35*smoothstep(0.,14.,vS)); c*=mix(1.,.62,smoothstep(0.,26.,vS));
@@ -596,7 +624,8 @@ in vec3 vP,vN,vM,vL; flat in vec4 vB; in float vY; flat in float vW; out vec4 o;
 uniform sampler2D uLight,uRoad; uniform float uLevel; uniform mat4 uVP;
 #endif
 float line(float x,float w,float px){ return 1.-smoothstep(w,w+px,abs(fract(x-.5)-.5)); }
-void main(){ if(uPeek.w>0.){ vec3 a=uPeek.xyz-uEye,q=vP-uEye; float t=dot(q,a)/dot(a,a); if(t<.9){ float k=length(q-a*t)/(.12+.2*t); if(k<.75+.5*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)) discard; } }   // nothing may stand between you and whoever you walk with
+void main(){ vec3 q=vP-uEye; float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453); bool leaves=int(vM.x+.5)==5; if(leaves&&length(q)<.35+.9*grain) discard;
+  if(uPeek.w>0.){ vec3 a=uPeek.xyz-uEye; float t=dot(q,a)/dot(a,a); if(t<(leaves?.97:.9)){ float k=length(q-a*t)/((.12+.2*t)*(leaves?2.2:1.)); if(k<.75+.5*grain) discard; } }   // nothing may stand between you and whoever you are watching, and no wood may fill the lens
 #ifdef MIRROR
   // the same thing upside down under the water it stands in, seen only where that water is really open to the eye
   if(vP.y>vW-.0004||vW<-5.) discard; float tw=(vW-uEye.y)/(vP.y-uEye.y); vec3 on=uEye+(vP-uEye)*tw; vec2 ou=on.xz/MAP; float ob=texture(uLight,ou).b, od=uLevel-ob*ob*6.5; vec4 orr=texture(uRoad,ou); if(od<.06||(max(orr.r,orr.b)>.45&&od<.8)) discard;
@@ -888,9 +917,9 @@ function Sound() {
   }
   const A = {
     // with `seconds`, time is stepped by the page and the whole sound can be rendered to a file
-    offline(seconds) { off = true; cap = seconds; T = 0; ctx = new OfflineAudioContext(2, seconds * 44100, 44100); build(); },
+    offline(seconds) { off = true; cap = seconds; T = lastCoin = lastLark = 0; nextBar = .1; ctx = new OfflineAudioContext(2, seconds * 44100, 44100); build(); },
     async render() { return ctx.startRendering(); },
-    wake() { if (off || ctx) { if (ctx && ctx.state === 'suspended') ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); build(); } catch (e) { ctx = null; } },
+    wake() { if (off || ctx) { if (!off && ctx.state === 'suspended') ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); build(); } catch (e) { ctx = null; } },
     // a page that has scrolled away stops being drawn but would go on being heard
     sleep() { if (!off && ctx && ctx.state === 'running') { ctx.suspend(); A.slept = true; } }, rise() { if (A.slept && ctx) { A.slept = false; ctx.resume(); } }, about: () => ctx && { state: ctx.state, rate: ctx.sampleRate },
     start() { on = true; bar = 0; if (ctx) nextBar = now() + .6; }, mute() { muted = !muted; if (out) out.gain.setTargetAtTime(muted ? 0 : .9, now(), .05); return muted; },
@@ -929,7 +958,7 @@ let S, mode = 'title', draft = null, name = '', day = 0, fade = 0, runs = 0, win
 const TRUE = { city: [64.7, 39.4], church: [63, 43.6], bridge: [63.85, 48.15] };       // market place, cathedral, and the bishop's bridge of 1244
 const after = (t, f) => later.push([t, f]), PN = VALLEY.PAIRS.length;
 
-function fresh() { S = VALLEY.Sim(land, { seed: seed + runs * 77, water: Z.water, rival: Math.max(4.5, 6.8 - wins * .8), stone: 30 }); Z.begin(S); draft = null; day = 0; endT = 0; said = {}; name = ''; stakes = null; follow = null; guide = asking = foe = asked = null; askAt = idle = quiet = strolls = 0; aside = false; lost = []; visit = null; hang = 0; waves = []; wonWas = []; later = []; Z.storm = Z.sick = 0; }
+function fresh() { S = VALLEY.Sim(land, { seed: seed + runs * 77, water: Z.water, rival: Math.max(4.5, 6.8 - wins * .8), stone: 30 }); Z.begin(S); draft = null; day = 0; endT = 0; said = {}; name = ''; stakes = null; follow = null; guide = asking = foe = asked = null; askAt = idle = quiet = strolls = 0; aside = false; lost = []; given = []; visit = null; hang = 0; waves = []; wonWas = []; later = []; Z.storm = Z.sick = 0; }
 
 // ---------- words: one line at a time, only when it helps
 const lineEl = $('#line'); let queue = [], shown = 0, holdFor = 0;
@@ -949,13 +978,14 @@ function christen(x, y) {
 }
 
 // ---------- labels that belong to places. A bigger town has bigger letters, as on any map.
+let foot = 0, footW = 0;                                                        // how far down and out the words of promise reach
 const tags = {}; function tag(id, x, y, lift, text, cls, show, size) {
   let e = tags[id]; if (!e) { e = tags[id] = document.createElement('div'); e.className = 'tag ' + (cls || ''); $('#tags').append(e); e.h = ''; }
   // clear of the year, and of the line of promise under it
   const p = Z.screen(x, y, lift), small = cv.clientWidth <= 640; if (cls === 'gate' && Math.abs(p[0] - .5) < (small ? .46 : .3)) p[1] = Math.max(p[1], (draft ? small ? 116 : 108 : small ? 64 : 76) / cv.clientHeight);
   const on = show && p[2] && p[0] > -.05 && p[0] < 1.05 && p[1] > .02 && p[1] < 1; e.style.opacity = on ? 1 : 0; e.on = on; if (!on) return;
   if (e.h !== text) { e.textContent = text; e.h = text; e.half = 0; } if (size && Math.abs(size - (e.fs || 0)) > .6) { e.fs = size; e.style.fontSize = size.toFixed(1) + 'px'; e.half = 0; }
-  if (!e.half) e.half = e.offsetWidth / 2; const w = cv.clientWidth, half = e.half; let px = p[0] * w; px = Math.min(w - half - (small && p[1] * cv.clientHeight < 122 ? 58 : 8), Math.max(half + 8, px)); let py = p[1] * cv.clientHeight; if (cls === 'gate' && px > w - 120) py = Math.min(py, cv.clientHeight - 46); e.X = px; e.Y = py;
+  if (!e.half) e.half = e.offsetWidth / 2; const w = cv.clientWidth, half = e.half; let px = p[0] * w; px = Math.min(w - half - (small && p[1] * cv.clientHeight < 122 ? 58 : 8), Math.max(half + 8, px)); let py = p[1] * cv.clientHeight; if (cls === 'gate' && px > w - 120) py = Math.min(py, cv.clientHeight - 46); const tall_ = e.fs || (cls && cls.startsWith('town') ? 20 : 15); if (foot && py - tall_ < foot && Math.abs(px - w / 2) < half + footW) py = foot + tall_ + 4; e.X = px; e.Y = py;
   // a far place gives way to the town it runs into
   if (cls === 'gate' && !e.classList.contains('hot')) { const t = tags.wilton; if (t && t.on && Math.abs(t.X - px) < half + t.half + 5 && py > t.Y - (t.fs || 20) - 6 && py < t.Y + 18) { e.style.opacity = 0; e.on = false; } }
   e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
@@ -992,8 +1022,8 @@ function down(e) {
   // a first finger means every earlier one has gone, whether or not we were told
   if (e.isPrimary && ptr.size) { ptr.clear(); pinch = null; draft = null; tapAt = null; }
   const p = rel(e); ptr.set(e.pointerId, p); if (ptr.size === 2) { draft = null; tapAt = null; const [a, b] = [...ptr.values()]; pinch = { l: Math.hypot(a[0] - b[0], (a[1] - b[1]) * cv.clientHeight / cv.clientWidth), d: Z.cam.d, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; }
-  if (ptr.size > 2 || (e.button && e.button > 0)) return; if (visit) { const s = under(e, true); rise(6); tapAt = null; if (s) draft = { pts: [s], what: null, r: null, dirty: false }; return; } tapAt = { p, moved: 0, touch: e.pointerType === 'touch' }; vel = [0, 0];
-  if (mode === 'play' && !follow) { const s = under(e, tapAt.touch); if (s) { draft = { pts: [s], what: null, r: null, dirty: false }; tapAt.road = true; if (auto) auto.k = Math.max(auto.k, 6); } }
+  if (ptr.size > 2 || (e.button && e.button > 0)) return; if (visit) { const s = under(e, true); rise(6); tapAt = null; if (s) draft = { pts: [s], what: null, r: null, dirty: false, touch: e.pointerType === 'touch' }; return; } tapAt = { p, moved: 0, touch: e.pointerType === 'touch' }; vel = [0, 0];
+  if (mode === 'play' && !follow) { const s = under(e, tapAt.touch); if (s) { draft = { pts: [s], what: null, r: null, dirty: false, touch: tapAt.touch }; tapAt.road = true; if (auto) auto.k = Math.max(auto.k, 6); } }
 }
 function move(e) {
   const p = rel(e); cursor = e.pointerType === 'mouse' ? p : null; if (!ptr.has(e.pointerId)) return; const was = ptr.get(e.pointerId); ptr.set(e.pointerId, p); if (tapAt) tapAt.moved = Math.max(tapAt.moved, Math.hypot((p[0] - tapAt.p[0]) * cv.clientWidth, (p[1] - tapAt.p[1]) * cv.clientHeight));
@@ -1013,15 +1043,15 @@ const round = pts => { let p = pts; for (let r = 0; r < 2; r++) p = p.flatMap((q
 function changes(w) { const out = []; VALLEY.PAIRS.forEach((p, i) => { if (S.won[i] === w.won[i]) return; const c = Z.way(w.won[i] ? w.P[0] : w.P[1], S.gates[p[0]].c, S.gates[p[1]].c); let s = []; for (let q = 0; q < c.length; q += 2) s.push([S.px[c[q]], S.py[c[q]]]); for (let r = 0; r < 2; r++) s = s.map((q, j) => j && j < s.length - 1 ? [(s[j - 1][0] + 2 * q[0] + s[j + 1][0]) / 4, (s[j - 1][1] + 2 * q[1] + s[j + 1][1]) / 4] : q); out.push({ pts: s, won: w.won[i], w: p[2], i }); }); return out; }
 function consider() {                                                                      // what would this road do?
   if (!draft || !draft.dirty || draft.pts.length < 2) return; draft.dirty = false; const e = draft.pts[draft.pts.length - 1], s = snap(e[0], e[1], Math.max(.5, perPx() * 13)), end = s && Math.hypot(s[0] - draft.pts[0][0], s[1] - draft.pts[0][1]) > .8 ? s : null;
-  draft.line = round(end ? draft.pts.concat([end]) : draft.pts); draft.cells = S.cells(draft.line); draft.r = S.reach(draft.cells, S.you.stone); draft.what = S.what(draft.r.cells, draft.r.raise); draft.turns = changes(draft.what);
+  const f = S.follow(round(end ? draft.pts.concat([end]) : draft.pts), guide && guide.cells, clamp(perPx() * (draft.touch ? 24 : 16), .5, 1.6)); draft.line = f.pts; draft.cells = f.cells; draft.r = S.reach(draft.cells, S.you.stone); draft.what = S.what(draft.r.cells, draft.r.raise); draft.turns = changes(draft.what);
   const lv = draft.r.raise ? 3 : 2, on = new Set(draft.r.cells), wet = S.mark - S.deck(lv); draft.runs = []; draft.wet = 0; let run = null;   // where the last flood would have covered it
-  draft.line.forEach((p, i) => { const c = S.cellOf(p[0], p[1]), k = !on.has(c) ? 2 : S.mark && lv < 3 && (land.river[c] === 2 ? S.mark > 1.05 : land.rem[c] < wet) ? 1 : 0; if (k === 1) draft.wet++; if (!run || run.k !== k) { const n = { k, pts: run ? [run.pts[run.pts.length - 1]] : [] }; draft.runs.push(n); run = n; } run.pts.push(p); });
+  draft.line.forEach((p, i) => { const c = draft.cells[i], k = !on.has(c) ? 2 : S.mark && lv < 3 && (land.river[c] === 2 ? S.mark > 1.05 : land.rem[c] < wet) ? 1 : 0; if (k === 1) draft.wet++; if (!run || run.k !== k) { const n = { k, pts: run ? [run.pts[run.pts.length - 1]] : [] }; draft.runs.push(n); run = n; } run.pts.push(p); });
   const n = draft.turns.filter(t => t.won).length; if (n > (draft.n || 0)) snd.pluck(n * 2); draft.n = n;
 }
 function upp(e) {
   const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; if (e.type === 'pointercancel') { draft = null; tapAt = null; vel = [0, 0]; return; }
   const tapped = tapAt && tapAt.moved < 7 && p; if (tapped) { draft = null; vel = [0, 0]; if (mode === 'place') { const q = Z.pick(...p); if (q) place(q); } else if (mode === 'play') { if (follow) unfollow(); else if (atDoor(e, tapAt.touch)) tell('Drag from your door to lay a road.', 2.6, true); else walkWith(p, tapAt.touch); } tapAt = null; return; }
-  if (draft) { consider(); if (draft.r && draft.line && draft.line.length > 2) { const raise = draft.r.raise, l = S.lay(S.you, draft.line); if (l) { snd.dig(); if (guide || asking || said.guide === 1) { hush(); said.guide = 2; } guide = asking = null; idle = 0; lost = lost.filter(b => !l.cells.some(c => Math.hypot(S.px[c] - b.x, S.py[c] - b.y) < 1.3)); if (!l.whole) once('short', 'The stone ran out. Carry the road on when more comes in.'); if (raise) once('raised', 'Stone, standing clear of the river. It will hold.'); } else if (S.you.stone < 3) tell('Not enough stone yet.', 1.8, true); } draft = null; } tapAt = null;
+  if (draft) { consider(); if (draft.r && draft.line && draft.line.length > 2) { const raise = draft.r.raise, l = S.lay(S.you, draft.line, draft.cells); if (l) { snd.dig(); if (guide || asking || said.guide === 1) { hush(); said.guide = 2; } guide = asking = null; idle = 0; lost = lost.filter(b => !l.cells.some(c => Math.hypot(S.px[c] - b.x, S.py[c] - b.y) < 1.3)); if (!l.whole) once('short', 'The stone ran out. Carry the road on when more comes in.'); if (raise) once('raised', 'Stone, standing clear of the river. It will hold.'); } else if (S.you.stone < 3) tell('Not enough stone yet.', 1.8, true); } draft = null; } tapAt = null;
 }
 // Where to stand so that all of these are in sight, between the year at the top and the stone at the foot, and no further off than that.
 function frame(pts, k, near) {
@@ -1035,10 +1065,10 @@ function both(q) { auto = frame([[S.them.x, S.them.y], q]); }
 function place(q) { if (!S.settle(q[0], q[1])) { tell(Z.water(q[0], q[1]) ? 'That is the river.' : 'Too close to Wilton. They would not have it.', 2.2, true); return; } name = christen(q[0], q[1]); wonWas = Array.from(S.won); mode = 'play'; both(q); look({ now: 1, x: q[0], y: q[1], d: 5, hold: 3.5, k: 2, pace: .3, yaw: base() - .25 }); snd.hammer(1); snd.pluck(3); tell(`You call it ${name}. Nobody comes. The road runs through Wilton.`, 3.4, true); guide = null; asking = S.thinking(S.you); }
 // a new town is shown one road that would pay, so the first stone is not wasted. After that you are on your own.
 // Later the dots come back when stone lies idle, or when there is a road that would beat the one Wilton has staked.
-let guide = null, asking = null, askAt = 0, idle = 0, foe = null, asked = null, lost = []; const mineYet = () => S.lines.some(l => l.who === 1);
+let guide = null, asking = null, askAt = 0, idle = 0, foe = null, asked = null, lost = [], given = []; const mineYet = () => S.lines.some(l => l.who === 1);
 const placeName = (x, y) => S.villages.concat([Object.assign({ n: 'Old Sarum' }, S.sarum), Object.assign({ n: 'Wilton' }, S.them)]).sort((p, r) => Math.hypot(p.x - x, p.y - y) - Math.hypot(r.x - x, r.y - y))[0].n;
 // bring the whole of a road into sight, with both towns, unless it already is
-function showWay(pts, always) { const all = pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1), seen = !visit && !auto && (mineYet() ? all : all.concat([[S.them.x, S.them.y], [S.you.x, S.you.y]])).every(p => { const q = Z.screen(p[0], p[1], 0); return q[2] && q[0] > .03 && q[0] < .97 && q[1] > .08 && q[1] < .9; }); if (seen && !always) return; const f = frame(all.concat([[S.you.x, S.you.y], [S.them.x, S.them.y]]), 1.3); if (visit) view = f; else if (!draft && !ptr.size && !follow) auto = f; else return; aside = mineYet(); }
+function showWay(pts, always) { const all = pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1), seen = !visit && !auto && (mineYet() ? all : all.concat([[S.them.x, S.them.y], [S.you.x, S.you.y]])).every(p => { const q = Z.screen(p[0], p[1], 0); return q[2] && q[0] > .03 && q[0] < .97 && q[1] > .08 && q[1] < .9 && !(q[0] * cv.clientWidth > cv.clientWidth - 66 && q[1] * cv.clientHeight < 104); }); if (seen && !always) return; const f = frame(all.concat([[S.you.x, S.you.y], [S.them.x, S.them.y]]), 1.3); if (visit) view = f; else if (!draft && !ptr.size && !follow) auto = f; else return; aside = mineYet(); }
 // the camera went aside to show some dots: when they are gone, and your hand is off the map, it goes home
 let aside = false, quiet = 0, strolls = 0;
 function tidy(dt) {
@@ -1056,7 +1086,8 @@ function again_() {                                                             
   if (guide && guide.stamp !== S.stamp) { const w = S.what(guide.cells, guide.raise); guide.stamp = S.stamp; guide.turns = changes(w); if (!guide.raise && !guide.foe && !promise(null, w, guide.turns)) guide = null; }
   if (S.level > .05 || S.warn > .7) { asking = null; if (!guide || !guide.foe) guide = null; return; }
   if (asking) { const q = asking.next(); if (!q.done) return; asking = null; const b = q.value; askAt = S.t + 9; if (foe && (!b || !b.beats || S.plan !== foe)) return; if (!b || (!b.raise && !b.beats && b.gain < 1.4)) return; const w = S.what(b.cells, b.raise), turns = changes(w), pts = S.smooth(b.cells), say = b.raise ? null : promise(b, w, turns); if (!b.raise && !b.beats && !say) return;
-    guide = { pts, cells: b.cells, raise: b.raise, turns, foe, stamp: S.stamp, t: S.t }; showWay(pts); tell(foe ? 'There is still time. A road along the dots would make Wilton’s stakes useless.' : b.raise ? 'You have stone to spare. Draw along the dots to raise that road before the river comes back.' : `You have stone to spare. A road along the dots would ${say}.`, foe ? 5 : 6, true); return; }
+    const kind = foe ? 'foe' : b.raise ? 'raise' : 'road', before = given.filter(g => g.kind === kind).length, fresh_ = b.cells.filter(c => S.price(c, b.raise) > 0); if (before > 2 || given.some(g => fresh_.filter(c => g.on.has(c)).length > fresh_.length * .5)) { askAt = S.t + 14; return; } given.push({ kind, on: new Set(b.cells) });
+    guide = { pts, cells: b.cells, raise: b.raise, turns, foe, stamp: S.stamp, t: S.t }; showWay(pts); const also = say ? ` It would ${say}, too.` : ''; tell(foe ? ['There is still time. A road along the dots would make Wilton’s stakes useless.', `You can beat Wilton to this one as well, along the dots.${also}`, `Wilton is staking again. The dots would leave it nothing to dig for.${also}`][before] : b.raise ? ['You have stone to spare. Draw along the dots to raise that road before the river comes back.', 'This stretch is still timber. Raise it along the dots while the river is low.', 'One more crossing the river could take. The dots show which.'][before] : [`You have stone to spare. A road along the dots would ${say}.`, `The dots would ${say}.`, `There is one more road worth the stone. It would ${say}.`][before], foe ? 5 : 6, true); return; }
   if (draft || follow || visit || ptr.size || S.busy.some(l => l.who === 1)) return;
   if (p && asked !== p && S.you.stone > 9 && idle > 2) { asked = foe = p; asking = S.thinking(S.you, 0, p.cells); } else if (!p && !guide && idle > 12 && S.you.stone > 25 && S.t > askAt) { foe = null; asking = S.thinking(S.you, 0, null, true); }
 }
@@ -1099,13 +1130,13 @@ function hear() {
   for (const e of S.events) {
     if (e.k === 'turn') turned(); if (e.k === 'turn' && S.t > 1) { if (e.up > e.down) { if (e.up > 2) snd.turn(e.up); if (!said.first && !inFlood() && S.lines.some(l => l.who === 1 && l.done >= l.cells.length)) { said.first = 1; tell('Look at the carts. They are turning to you.', 3.6, true); once('second', 'Roads cost stone. Travellers bring you more.', 3.6); } } else if (e.down > 2) { snd.lose(); } }
     if (e.k === 'stake') { if (e.gain > 0) { snd.drum(); const p = S.plan, w = S.what(S.reach(p.cells, S.them.stone).cells); stakes = { turns: changes(w), plan: p }; once('stake', 'Red stakes: Wilton will dig there soon. Get in first, or make it useless.', 5, true); } }
-    if (e.k === 'foiled' && e.yours) { snd.turn(6); tell(`Wilton pulls up its stakes. You have made that road useless.`, 3, true); }
+    if (e.k === 'foiled' && e.yours) { snd.turn(6); for (let i = 0; i < e.pts.length; i += 3) Z.puff(e.pts[i][0], e.pts[i][1], .05, .3, [.62, .22, .14], .7, 1.5, .4); tell(`Wilton pulls up its stakes. You have made that road useless.`, 4, true); }
     if (e.k === 'rival' && e.gain > 2.9) { snd.drum(); if (said.stake > 1) tell(`Wilton digs its road towards ${e.to}.`, 2.2); said.stake = 2; }
     if (e.k === 'flood') { snd.flood(e.peak); hush(); }
     if (e.k === 'swept') { snd.crash(); for (let i = 0; i < 12; i++) Z.puff(e.x + (Math.random() - .5) * .5, e.y + (Math.random() - .5) * .5, .05, .12, [.85, .88, .9], .6, 1.4, .3); if (e.who === 1) { said.swept = 1; if (!lost.some(b => Math.hypot(b.x - e.x, b.y - e.y) < 1.3)) { lost.push({ x: e.x, y: e.y, c: e.c, t: S.t }); if (lost.length > 2) lost.shift(); } if (S.flood && !S.flood.took) { S.flood.took = 1; const n = placeName(e.x, e.y); tell(`The river has taken your timber bridge near ${n}. Draw it again, or raise it in stone.`, 5.5, true); after(visit ? Math.max(.2, visit.hold - visit.t) : .1, () => look({ now: 1, x: e.x, y: e.y, d: 6.5, hold: 4, k: 2, pace: .35, yaw: base() + .4 })); } } else once('theirs', 'Their bridge is gone. For now the road is open to you.', 3.4); }
     if (e.k === 'drown') { Z.lost(Object.assign({ drown: 1 }, e)); if (e.who === 1) once('drown', 'Low ground drowns.', 2.6); } if (e.k === 'leave') { Z.lost(e); if (e.who === 2 && S.them.pop < 700) once('thin', 'Doors are shut in Wilton. Its fields are going back to grass.', 4); if (e.who === 1 && S.t > 20) once('thinyou', 'Families are leaving. The road is slipping away from you.', 3.4); }
     if (e.k === 'dry') { once('line', 'The flood has left its line on the ground. A road drawn below it shows blue.', 5) || once('stone', 'Draw along a road you have made to raise it in stone. The river cannot take stone.', 5); }
-    if (e.k === 'wet') tell('1315. It rains all summer, and the next, and the next.', 4.5, true); if (e.k === 'plague') { tell('1348. The pestilence comes in with the carts.', 5, true); snd.toll(); } if (e.k === 'over') finish();
+    if (e.k === 'wet') tell('1315. It rains all summer, and the next, and the next.', 4.5, true); if (e.k === 'plague') { tell('1348. The pestilence comes in with the carts.', 5, true); snd.toll(); } if (e.k === 'healed') tell('It took the same share of both towns. The roads decide which one fills again.', 5, true); if (e.k === 'over') finish();
     if (e.k === 'open' && e.who === 1) snd.hammer(.6);
   } S.events.length = 0; if (!S.you) return; if (lost.length) lost = lost.filter(b => !S.road[b.c] && S.t - b.t < 24); if (S.flood && inFlood()) highWater(S.flood);
   if (S.warn > .25 && once('rain', 'Rain on the hills. The river will rise.', 3.6, true)) said.rain = 1; if (S.t > 6 && S.you.thirst < .9) once('dry', 'The wells are deep up here, and often dry.', 4);
@@ -1151,8 +1182,9 @@ function marks() {
   if (Z.cam.d > 14) for (const w of waves) { const k = w.t / 2.4, n = w.pts.length, h = Math.min(n, k * 1.5 * n | 0), l = Math.max(0, (k * 1.5 - .34) * n | 0), col = w.won ? GOLD : RED; if (k > .25 && k < 1) Z.ribbon(w.pts, (.09 + w.w * .012) * wide * (1 - k), col, 1); if (h - l > 1) Z.ribbon(w.pts.slice(l, h), (.17 + w.w * .022) * wide, w.won ? [1, .9, .55] : [1, .4, .28], 0); }
   if (mode === 'truth') Z.ring(TRUE.bridge[0], TRUE.bridge[1], .8 + .05 * Math.sin(Z.now * 2.4), .05, [1, .82, .4], 0);
 }
-function advice() { const w = draft && draft.what, e = $('#would'); if (follow && mode === 'play') { const t = 'Tap anywhere to go back up'; if (e.t !== t) { e.t = t; e.textContent = t; } e.className = 'on'; return; } if (!w || !draft.r) { e.className = ''; return; } const up = draft.turns.filter(t => t.won).sort((a, b) => b.w - a.w), dn = draft.turns.filter(t => !t.won), vs = S.villages.filter((v, i) => w.won[PN + i] && !S.won[PN + i]).map(v => v.n);
-  let t = draft.r.raise ? 'Raise this road in stone' : up.length ? `${pairName(up[0].i)}${up.length > 1 ? ` and ${up.length - 1} more road${up.length > 2 ? 's' : ''}` : ''} would turn to you` : dn.length ? `This would hand ${pairName(dn[0].i)} to Wilton` : vs.length ? `${vs.slice(0, 2).join(' and ')} would come to you` : draft.r.whole ? 'Nobody would turn for this yet' : 'Nobody would turn for this yet'; if (!draft.r.whole) { const left = draft.cells.slice(draft.r.cells.length).some(c => land.river[c] === 2 && S.price(c, draft.r.raise) > 0), s = draft.r.cells.length < 2 ? 'Not enough stone yet' : `Your stone reaches only as far as the ring${left ? ', short of the bridge' : ''}`; t = draft.r.raise || draft.r.cells.length < 2 || !(up.length || vs.length || dn.length) ? s : t + '. ' + s; } if (draft.wet > 2) t += '. The last flood would have covered the blue'; if (e.t !== t) { e.t = t; e.textContent = t; } e.className = 'on' + (up.length || vs.length ? ' good' : dn.length ? ' bad' : ''); }
+const beats = () => { if (!guide || !guide.foe || !draft.r.whole) return false; const on = new Set(draft.cells); return guide.cells.every(c => on.has(c) || S.price(c) === 0); };   // the whole answer to the stakes, not half of it
+function advice() { const w = draft && draft.what, e = $('#would'); if (follow && mode === 'play') { const t = 'Tap anywhere to go back up'; if (e.t !== t) { e.t = t; e.textContent = t; } e.className = 'on'; return; } if (!w || !draft.r) { e.className = e.t = ''; foot = 0; return; } const up = draft.turns.filter(t => t.won).sort((a, b) => b.w - a.w), dn = draft.turns.filter(t => !t.won), vs = S.villages.filter((v, i) => w.won[PN + i] && !S.won[PN + i]).map(v => v.n);
+  let t = draft.r.raise ? 'Raise this road in stone' : up.length ? `${pairName(up[0].i)}${up.length > 1 ? ` and ${up.length - 1} more road${up.length > 2 ? 's' : ''}` : ''} would turn to you` : dn.length ? `This would hand ${pairName(dn[0].i)} to Wilton` : vs.length ? `${vs.slice(0, 2).join(' and ')} would come to you` : beats() ? 'This would leave Wilton nothing to dig for' : 'Nobody would turn for this yet'; if (!draft.r.whole) { const left = draft.cells.slice(draft.r.cells.length).some(c => land.river[c] === 2 && S.price(c, draft.r.raise) > 0), s = draft.r.cells.length < 2 ? 'Not enough stone yet' : `Your stone reaches only as far as the ring${left ? ', short of the bridge' : ''}`; t = draft.r.raise || draft.r.cells.length < 2 || !(up.length || vs.length || dn.length) ? s : t + '. ' + s; } if (draft.wet > 2) t += '. The last flood would have covered the blue'; if (e.t !== t) { e.t = t; e.textContent = t; const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(), o = cv.getBoundingClientRect(); foot = r.bottom - o.top; footW = r.width / 2; } e.className = 'on' + (up.length || vs.length || (!dn.length && beats()) ? ' good' : dn.length ? ' bad' : ''); }
 
 // ---------- the clock
 let last = 0, slowT = 0, frames = 0, lastFrame = 0, drawn = 0; const bare = +opt('bare', 0);    // the fault tests draw one frame in many, and run everything else
@@ -1172,7 +1204,7 @@ function step(dt, draw) {
   else if (auto) { const k = 1 - Math.exp(-dt * auto.k); c.x += (auto.x - c.x) * k; c.y += (auto.y - c.y) * k; c.d += (auto.d - c.d) * k; tilt(); const a = auto.yaw === undefined ? 0 : turn(auto.yaw, k); if (Math.abs(auto.d - c.d) < .1 && Math.hypot(auto.x - c.x, auto.y - c.y) < .05 && a < .002) auto = null; }
   if (mode === 'title') { c.x = 50 + 3 * Math.sin(Z.now * .05); c.y = 36; }
   Z.live(dt, dt * pace); consider(); snd.state({ storm: Z.storm, level: S.level, people: S.you ? S.you.pop : 0, share: S.you ? S.you.income / 74 : 0, day, sick: Z.sick, mode, dt, close: ease(60, 8, c.d) });
-  if (draw !== false) { fit(); Z.aim(); marks(); if (!bare || drawn++ % bare === 0) Z.draw(dt, day, { watch: follow && c.d < 6 ? follow : null, fade: ease(0, 1, fade) * (1 - ease(0, .6, dip)), tilt: draft ? .2 : c.d < 12 ? .45 : ease(20, 60, c.d) * .45 + .25 }); labels(); purse(); advice(); const y = $('#year'), on = mode === 'play'; if (on) y.textContent = S.year | 0; y.className = on ? 'on' : ''; const zo = mode !== 'title' ? 'on' : ''; if ($('#zoom').className !== zo) show($('#zoom'), zo); }
+  if (draw !== false) { fit(); Z.aim(); marks(); if (!bare || drawn++ % bare === 0) Z.draw(dt, day, { watch: c.d > 6 ? null : follow || visit && visit.f || null, fade: ease(0, 1, fade) * (1 - ease(0, .6, dip)), tilt: draft ? .2 : c.d < 12 ? .45 : ease(20, 60, c.d) * .45 + .25 }); labels(); purse(); advice(); const y = $('#year'), on = mode === 'play'; if (on) y.textContent = S.year | 0; y.className = on ? 'on' : ''; const zo = mode !== 'title' ? 'on' : ''; if ($('#zoom').className !== zo) show($('#zoom'), zo); }
 }
 function fit() { const w = Math.max(2, Math.round(cv.clientWidth * scale)), h = Math.max(2, Math.round(cv.clientHeight * scale)), t = tall(); if (w !== cv.width || h !== cv.height) { const as = w / h, new_ = fit.t !== t || Math.abs(Math.log(as / (fit.as || as))) > .15; Z.size(w, h); if (new_ || !fit.as) fit.as = as; if (new_) { fit.t = t; Z.cam.yaw = base(); if (mode === 'place') home(0); else if (mode === 'play' && !follow) { visit = null; both([S.you.x, S.you.y]); } } } }
 fresh(); Object.assign(Z.cam, { x: 50, y: 36, d: tall() ? 62 : 44, yaw: base() }); tilt(); fit.t = tall(); Z.size(Math.round(cv.clientWidth * scale), Math.round(cv.clientHeight * scale)); show(card, '');

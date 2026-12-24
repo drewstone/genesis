@@ -36,6 +36,8 @@ A line whenever something turned.
 - **The dullest ten seconds.** I had a slow hand play whole games and laid the pictures side by side. From 1287 to 1302 nothing happened to look at: the camera had gone to show some dots, never come home, and stood over empty ground that looked like stained paper. Now it comes home, and when the valley is quiet and your hand is still it goes down by itself to a cart on a bridge or a street, and any press brings it back. On a phone the same games showed a promise hidden under the buttons and old rings left on the ground.
 - **The dead end I did not take.** I half remembered a great flood in 1309 and wanted it as a fixed event. I could not find a source, so it is not in the game.
 
+- **The dots were lying about the price.** Someone new to it followed the dotted road by hand, ran out of stone again and again, and could not say why. A near miss was building a second road beside the first, and a second bridge beside the bridge. Traced by a shaky hand without a screen, a road cost 2.5 times what the dots cost on average, and 19 times at worst. The tests had never shown it, because the test players laid the dots exactly. Now a stroke takes hold of the dots, or of a road already there, when it passes close by, and open ground is still built just as you draw it. The same shaky hand pays what the dots cost (`making/trace.js`). The lesson: a test player that cannot miss will not find what a hand does.
+
 ## Did the advice help?
 
 The advice was to write the repeated decision in one sentence before any picture, and prove it in plain blocks.

@@ -81,6 +81,7 @@ To check it, with a folder that holds Chrome and `playwright-core`:
 
     node build/faults.mjs <tools folder>      # sound, scrolling, fingers, presses, covered buttons
     node build/bots.js data/land.json 3       # plays many games without a screen
+    node making/trace.js 6                    # does a shaky hand pay what the dots cost?
     node build/drive.mjs <tools folder> <script.mjs> <out folder>
     node build/watch.mjs <tools folder> <out folder>   # a whole game played by a slow hand, in pictures
     node build/film.mjs <tools folder> <out folder>    # makes play.mp4, needs ffmpeg
