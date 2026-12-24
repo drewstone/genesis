@@ -61,8 +61,7 @@ There is no sound until you press Begin.
 
 Everything else was made for this piece in code: houses, bridges, churches, trees, carts, people,
 sheep, water, light, and every sound. There are no photographs, recordings, fonts or outside
-pictures in it. `poster.png` and `play.mp4` are pictures of the game itself, so the same credits
-cover them.
+pictures in it. `poster.png` is a picture of the game itself, so the same credits cover it.
 
 ## Build it again
 
