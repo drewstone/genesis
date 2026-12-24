@@ -30,6 +30,7 @@ function christen(x, y) {
 }
 
 // ---------- labels that belong to places. A bigger town has bigger letters, as on any map.
+const placed = [];                                                               // names already on the map this frame. The first keeps its place
 let foot = 0, footW = 0;                                                        // how far down and out the words of promise reach
 const tags = {}; function tag(id, x, y, lift, text, cls, show, size) {
   let e = tags[id]; if (!e) { e = tags[id] = document.createElement('div'); e.className = 'tag ' + (cls || ''); $('#tags').append(e); e.h = ''; }
@@ -41,10 +42,12 @@ const tags = {}; function tag(id, x, y, lift, text, cls, show, size) {
   // a far place gives way to the town it runs into
   if (cls === 'gate' && !e.classList.contains('hot')) { const t = tags.wilton; if (t && t.on && Math.abs(t.X - px) < half + t.half + 5 && py > t.Y - (t.fs || 20) - 6 && py < t.Y + 18) { e.style.opacity = 0; e.on = false; } }
   const mid = Math.abs(px - w / 2) - half; if ((shown && py > seat[0] - 2 && py - tall_ < seat[1] + 2 && mid < seat[2] + 4) || (mode === 'play' && py - tall_ < 50 && mid < 36)) { e.style.opacity = 0; e.on = false; }
+  if (e.on) { const hit = () => placed.find(q => Math.abs(q[0] - px) < q[2] + half + 3 && py - tall_ < q[1] + 1 && py > q[1] - q[3] - 1), q = hit(); if (q && cls === 'plan') py = q[1] + tall_ + 5; else if (q && !cls.startsWith('town')) { e.style.opacity = 0; e.on = false; } if (e.on) placed.push([px, py, half, tall_]); }
   e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
 }
 const num = v => Math.round(v).toLocaleString('en-GB'), letters = p => 14 + 18 * Math.sqrt(clamp(p, 0, 3400) / 3400);
 function labels() {
+  placed.length = 0;
   const play = mode === 'play' || mode === 'place', d = Z.cam.d, up = 1 + d * .011, truth = mode === 'truth', near = d > 7;
   tag('wilton', S.them.x, S.them.y, .5 + up, 'Wilton', 'town them', mode !== 'title' && near, letters(S.them.pop));
   tag('you', S.you ? S.you.x : 0, S.you ? S.you.y : 0, .3 + up, truth ? 'Salisbury' : name, 'town you', !!S.you && near, letters(S.you ? S.you.pop : 0));
@@ -96,7 +99,7 @@ const round = pts => { let p = pts; for (let r = 0; r < 2; r++) p = p.flatMap((q
 function changes(w) { const out = []; VALLEY.PAIRS.forEach((p, i) => { if (S.won[i] === w.won[i]) return; const c = Z.way(w.won[i] ? w.P[0] : w.P[1], S.gates[p[0]].c, S.gates[p[1]].c); let s = []; for (let q = 0; q < c.length; q += 2) s.push([S.px[c[q]], S.py[c[q]]]); for (let r = 0; r < 2; r++) s = s.map((q, j) => j && j < s.length - 1 ? [(s[j - 1][0] + 2 * q[0] + s[j + 1][0]) / 4, (s[j - 1][1] + 2 * q[1] + s[j + 1][1]) / 4] : q); out.push({ pts: s, won: w.won[i], w: p[2], i }); }); return out; }
 function consider() {                                                                      // what would this road do?
   if (!draft || !draft.dirty || draft.pts.length < 2) return; draft.dirty = false; const e = draft.pts[draft.pts.length - 1], s = snap(e[0], e[1], Math.max(.5, perPx() * 13)), end = s && Math.hypot(s[0] - draft.pts[0][0], s[1] - draft.pts[0][1]) > .8 ? s : null;
-  const f = S.follow(round(end ? draft.pts.concat([end]) : draft.pts), guide && guide.cells, clamp(perPx() * (draft.touch ? 24 : 16), .5, 1.6)); draft.line = f.pts; draft.cells = f.cells; draft.r = S.reach(draft.cells, S.you.stone); draft.what = S.what(draft.r.cells, draft.r.raise); draft.turns = changes(draft.what);
+  const f = S.follow(round(end ? draft.pts.concat([end]) : draft.pts), guide && guide.cells, clamp(perPx() * (draft.touch ? 20 : 14), .5, 1.5)); draft.line = f.pts; draft.cells = f.cells; draft.r = S.reach(draft.cells, S.you.stone); draft.what = S.what(draft.r.cells, draft.r.raise); draft.turns = changes(draft.what);
   const lv = draft.r.raise ? 3 : 2, on = new Set(draft.r.cells), wet = S.mark - S.deck(lv); draft.runs = []; draft.wet = 0; let run = null;   // where the last flood would have covered it
   draft.line.forEach((p, i) => { const c = draft.cells[i], k = !on.has(c) ? 2 : S.mark && lv < 3 && (land.river[c] === 2 ? S.mark > 1.05 : land.rem[c] < wet) ? 1 : 0; if (k === 1) draft.wet++; if (!run || run.k !== k) { const n = { k, pts: run ? [run.pts[run.pts.length - 1]] : [] }; draft.runs.push(n); run = n; } run.pts.push(p); });
   const n = draft.turns.filter(t => t.won).length; if (n > (draft.n || 0)) snd.pluck(n * 2); draft.n = n;
@@ -121,7 +124,7 @@ function place(q) { if (!S.settle(q[0], q[1])) { tell(Z.water(q[0], q[1]) ? 'Tha
 let guide = null, asking = null, askAt = 0, idle = 0, foe = null, asked = null, lost = [], given = []; const mineYet = () => S.lines.some(l => l.who === 1);
 const placeName = (x, y) => S.villages.concat([Object.assign({ n: 'Old Sarum' }, S.sarum), Object.assign({ n: 'Wilton' }, S.them)]).sort((p, r) => Math.hypot(p.x - x, p.y - y) - Math.hypot(r.x - x, r.y - y))[0].n;
 // bring the whole of a road into sight, with both towns, unless it already is
-function showWay(pts, always) { const all = pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1), seen = !visit && !auto && (mineYet() ? all : all.concat([[S.them.x, S.them.y], [S.you.x, S.you.y]])).every(p => { const q = Z.screen(p[0], p[1], 0); return q[2] && q[0] > .03 && q[0] < .97 && q[1] > .08 && q[1] < .9 && !(q[0] * cv.clientWidth > cv.clientWidth - 66 && q[1] * cv.clientHeight < 104); }); if (seen && !always) return; const f = frame(all.concat([[S.you.x, S.you.y], [S.them.x, S.them.y]]), 1.3); if (visit) view = f; else if (!draft && !ptr.size && !follow) auto = f; else return; aside = mineYet(); }
+function showWay(pts, always) { const all = pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1), seen = !visit && !auto && (mineYet() ? all : all.concat([[S.them.x, S.them.y], [S.you.x, S.you.y]])).every(p => { const q = Z.screen(p[0], p[1], 0); return q[2] && q[0] > .03 && q[0] < .97 && q[1] > .08 && q[1] < 1 - 128 / cv.clientHeight && !(q[0] * cv.clientWidth > cv.clientWidth - 66 && q[1] * cv.clientHeight < 104); }); if (seen && !always) return; const f = frame(all.concat([[S.you.x, S.you.y], [S.them.x, S.them.y]]), 1.3); if (visit) view = f; else if (!draft && !ptr.size && !follow) auto = f; else return; aside = mineYet(); }
 // the camera went aside to show some dots: when they are gone, and your hand is off the map, it goes home
 let aside = false, quiet = 0, strolls = 0;
 function tidy(dt) {
@@ -236,7 +239,7 @@ function marks() {
   if (mode === 'truth') Z.ring(TRUE.bridge[0], TRUE.bridge[1], .8 + .05 * Math.sin(Z.now * 2.4), .05, [1, .82, .4], 0);
 }
 const beats = () => { if (!guide || !guide.foe || !draft.r.whole) return false; const on = new Set(draft.cells); return guide.cells.every(c => on.has(c) || S.price(c) === 0); };   // the whole answer to the stakes, not half of it
-function advice() { const w = draft && draft.what, e = $('#would'); if (follow && mode === 'play') { const t = 'Tap anywhere to go back up'; if (e.t !== t) { e.t = t; e.textContent = t; } e.className = 'on'; return; } if (!w || !draft.r) { e.className = e.t = ''; foot = 0; return; } const up = draft.turns.filter(t => t.won).sort((a, b) => b.w - a.w), dn = draft.turns.filter(t => !t.won), vs = S.villages.filter((v, i) => w.won[PN + i] && !S.won[PN + i]).map(v => v.n);
+function advice() { const w = draft && draft.what, e = $('#would'); if (follow && mode === 'play') { const t = 'Tap anywhere to go back up'; if (e.t !== t) { e.t = t; e.textContent = t; } e.className = 'on'; foot = 84; footW = 100; return; } if (!w || !draft.r) { e.className = e.t = ''; foot = 0; return; } const up = draft.turns.filter(t => t.won).sort((a, b) => b.w - a.w), dn = draft.turns.filter(t => !t.won), vs = S.villages.filter((v, i) => w.won[PN + i] && !S.won[PN + i]).map(v => v.n);
   let t = draft.r.raise ? 'Raise this road in stone' : up.length ? `${pairName(up[0].i)}${up.length > 1 ? ` and ${up.length - 1} more road${up.length > 2 ? 's' : ''}` : ''} would turn to you` : dn.length ? `This would hand ${pairName(dn[0].i)} to Wilton` : vs.length ? `${vs.slice(0, 2).join(' and ')} would come to you` : beats() ? 'This would leave Wilton nothing to dig for' : 'Nobody would turn for this yet'; if (!draft.r.whole) { const left = draft.cells.slice(draft.r.cells.length).some(c => land.river[c] === 2 && S.price(c, draft.r.raise) > 0), s = draft.r.cells.length < 2 ? 'Not enough stone yet' : `Your stone reaches only as far as the ring${left ? ', short of the bridge' : ''}`; t = draft.r.raise || draft.r.cells.length < 2 || !(up.length || vs.length || dn.length) ? s : t + '. ' + s; } if (draft.wet > 2) t += '. The last flood would have covered the blue'; if (e.t !== t) { e.t = t; e.textContent = t; const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(), o = cv.getBoundingClientRect(); foot = r.bottom - o.top; footW = r.width / 2; } e.className = 'on' + (up.length || vs.length || (!dn.length && beats()) ? ' good' : dn.length ? ' bad' : ''); }
 
 // ---------- the clock
