@@ -47,7 +47,7 @@ A lesson from a session is a proposal. Reading earns nothing.
 
 1. `genesis past practise ID` puts it in the tree at zero.
 2. Try it on fresh work, never on the conversation it came from. Have the same thing made twice from the same brief by agents that can't see each other, one with the lesson and one without.
-3. Someone who made neither, and isn't told which is which, answers one question you wrote down beforehand. The person is the best judge of their own taste. An agent is a weaker one. Say which it was.
+3. Something that can't be charmed keeps score, against a question you wrote down beforehand. Use a checker, a stopwatch or what happens next where one exists. Otherwise ask several people who know the field, who made neither and aren't told which is which. The person you work for is one of those voices and not the answer key: never test a lesson by whether it guesses what they would say. An agent is a weaker judge. Say who judged.
 4. Record it with the ordinary trial. Put the brief in `--input`, the passing answer in `--expected`, and each version's answer in `--before` (without) and `--after` (with).
 
 ```sh
