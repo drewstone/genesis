@@ -991,7 +991,7 @@ const tags = {}; function tag(id, x, y, lift, text, cls, show, size) {
   if (!e.half) e.half = e.offsetWidth / 2; const w = cv.clientWidth, half = e.half; let px = p[0] * w; px = Math.min(w - half - (small && p[1] * cv.clientHeight < 122 ? 58 : 8), Math.max(half + 8, px)); let py = p[1] * cv.clientHeight; if (cls === 'gate' && px > w - 120) py = Math.min(py, cv.clientHeight - 46); const tall_ = e.fs || (cls && cls.startsWith('town') ? 20 : 15); if (foot && py - tall_ < foot && Math.abs(px - w / 2) < half + footW) py = foot + tall_ + 4; e.X = px; e.Y = py;
   // a far place gives way to the town it runs into
   if (cls === 'gate' && !e.classList.contains('hot')) { const t = tags.wilton; if (t && t.on && Math.abs(t.X - px) < half + t.half + 5 && py > t.Y - (t.fs || 20) - 6 && py < t.Y + 18) { e.style.opacity = 0; e.on = false; } }
-  const mid = Math.abs(px - w / 2) - half; if ((shown && py > seat[0] - 2 && py - tall_ < seat[1] + 2 && mid < seat[2] + 4) || (mode === 'play' && py - tall_ < 50 && mid < 36)) { e.style.opacity = 0; e.on = false; }
+  const mid = Math.abs(px - w / 2) - half; if ((shown && py > seat[0] - 2 && py - tall_ < seat[1] + 2 && mid < seat[2] + 4) || (mode === 'play' && py - tall_ < 58 && mid < 36)) { e.style.opacity = 0; e.on = false; }
   if (e.on) { const hit = () => placed.find(q => Math.abs(q[0] - px) < q[2] + half + 3 && py - tall_ < q[1] + 1 && py > q[1] - q[3] - 1), q = hit(); if (q && cls === 'plan') py = q[1] + tall_ + 5; else if (q && !cls.startsWith('town')) { e.style.opacity = 0; e.on = false; } if (e.on) placed.push([px, py, half, tall_]); }
   e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
 }
