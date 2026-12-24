@@ -1,7 +1,7 @@
 // Everything you hear. One recording (a real swarm) and the rest is made here.
 // frame() takes a small summary of the moment, so a film can be scored afterwards from a log with the same code.
 Sound.sample = S => ({
-  p: S.phase, day: S.day, held: S.fingers.reduce((a, f) => a + (f.on ? f.n || 0 : 0), 0), grow: S.fingers.some(f => f.on && !f.work && f.sp < 16 && f.scent > .1) ? 1 : 0, balls: S.hornets.reduce((a, h) => a + h.n, 0),
+  p: S.phase, day: S.day, raid: S.hornets.some(h => h.st == 'inside') ? 1 : S.hornets.some(h => h.grub && h.st == 'walk') ? .5 : 0, held: S.fingers.reduce((a, f) => a + (f.on ? f.n || 0 : 0), 0), grow: S.fingers.some(f => f.on && !f.work && f.sp < 16 && f.scent > .1) ? 1 : 0, balls: S.hornets.reduce((a, h) => a + h.n, 0),
   h: S.hornets.filter(h => h.st != 'dead' && h.st != 'inside').map(h => ({ i: h.id, x: +clamp(h.u / S.W, -1, 1).toFixed(2), z: +h.z.toFixed(1), w: +h.wing.toFixed(2), s: h.s, n: h.n, g: h.n >= h.pinN ? +(1 - h.idle / RULE.hold(h.n)).toFixed(2) : -1, st: h.st })),
   k: (h => h ? { x: +clamp(h.u / S.W, -1, 1).toFixed(2), T: +h.T.toFixed(1), sh: +h.sh.toFixed(2), n: h.n } : null)(S.fingers.map(f => f.on && f.work).find(Boolean) || null)
 });
@@ -25,7 +25,7 @@ function Sound(given) {
 
   // ---- the hive
   const hiveF = F('lowpass', 900, .5, bus), hiveA = G(0, hiveF), hiveB = G(0, F('highpass', 260, .5, hiveF)); const hs = G(0, bus), hiss = F('bandpass', 5200, .9, hs); { const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true; n.connect(hiss); n.start() } const trem = O('sine', 7.5, G(0, hs.gain));
-  const ready = (async () => { const b = await bank.hive; if (!b) return; for (const [g, r, o] of [[hiveA, 1, 0], [hiveB, 1.34, 3.1], [hiveB, 1.27, 6.4]]) { const n = ctx.createBufferSource(); n.buffer = b; n.loop = true; n.loopStart = .3; n.loopEnd = Math.min(b.duration - .05, 10.3); n.playbackRate.value = r; n.connect(g); n.start(0, .3 + o) } })().catch(() => { });
+  const srcs = []; let raid = 0, thump = 0, tear = 0; const ready = (async () => { const b = await bank.hive; if (!b) return; for (const [g, r, o] of [[hiveA, 1, 0], [hiveB, 1.34, 3.1], [hiveB, 1.27, 6.4]]) { const n = ctx.createBufferSource(); n.buffer = b; n.loop = true; n.loopStart = .3; n.loopEnd = Math.min(b.duration - .05, 10.3); n.playbackRate.value = r; n.connect(g); n.start(0, .3 + o); srcs.push([n, r]) } })().catch(() => { });
 
   // ---- hornets: a slow heavy wingbeat, five of them at most
   const V = []; for (let i = 0; i < 5; i++) { const p = P(0, bus), g = G(0, p), f = F('lowpass', 700, 2.5, g), d = G(1, f); g.connect(G(.25, send)); const a = O('sawtooth', 100, d), b = O('sawtooth', 101.3, d), c = O('square', 50, G(.35, d)), am = O('sine', 23, G(.35, d.gain)); V.push({ p, g, f, a, b, c, am, id: 0 }) }
@@ -63,13 +63,23 @@ function Sound(given) {
         case 'shake': burst('bandpass', 900, 1.2, .2, .3, u, .2, t, .02, 2600); break;
         case 'cooked': drum(1, 41, u); drum(.6, 62, -u, t + .13); burst('bandpass', 500, .8, .9, .4, u, .6, t, .02, 5200);[0, .07, .14, .24].forEach((d, i) => pluck([146.83, 220, 293.66, 440][i], .5, u * .5, t + d)); bell(587.3, .1, 2.2, t + .05); break;
         case 'marking': burst('bandpass', 1500, 5, .8, .18, u, .4, t, .2, 2300); break; case 'mark': tone('sawtooth', 233, 220, .7, .1, u, .7); tone('sawtooth', 247, 233, .7, .1, u, .7); break; case 'told': [0, .28, .56].forEach((d, i) => tone('sawtooth', 73 + i * 5, 98 + i * 6, 1.2, .11, i - 1, .9, t + d, .4)); break;
-        case 'enter': tone('triangle', 196, 155.6, .5, .3, 0, .6); drum(.5, 36, 0); break; case 'grub': tone('triangle', 311, 293.7, .35, .3, 0, .7); tone('triangle', 233, 146.8, 1.1, .32, 0, .8, t + .3); break;
+        // she is in: a door goes in the wood, and two horns a half step apart
+        case 'enter': drum(1, 34, 0); burst('lowpass', 500, .8, .5, .7, 0, .6, t, .004, 90); tone('sawtooth', 116.5, 110, 1.5, .13, -.3, .8, t + .04, .05); tone('sawtooth', 123.5, 116.5, 1.5, .13, .3, .8, t + .04, .05); break;
+        case 'grab': for (let i = 0; i < 5; i++) burst('bandpass', 700 + R() * 900, 3, .06, .4, u, .3, t + i * .045); tone('triangle', 466, 440, .5, .22, u, .7, t + .1); tone('triangle', 494, 466, .5, .18, u, .7, t + .1); break;
+        case 'grub': drum(.8, 32, 0); tone('triangle', 311, 293.7, .4, .34, 0, .8); tone('triangle', 233, 207.6, .5, .32, 0, .8, t + .32); tone('triangle', 196, 98, 2, .36, 0, .9, t + .68); tone('sine', 98, 49, 2.2, .3, 0, .6, t + .68); break;
+        case 'saved': [293.66, 369.99, 440, 587.33].forEach((f, i) => pluck(f, .5, u * .5, t + i * .07)); bell(880, .08, 1.6, t + .2); break; case 'home': pluck(587.33, .34, 0, t); pluck(440, .3, 0, t + .09); break;
+        // your scent stays: a soft low bloom; and the guards go: a rush of wings
+        case 'post': tone('sine', 196, 196, .5, .14, u, .6, t, .03); tone('sine', 293.66, 293.66, .6, .1, u, .6, t + .06, .03); break; case 'guard': burst('bandpass', 1400, 1, .35, .5, u, .3, t, .03, 4200); drum(.4, 70, u); break;
+        case 'dive': burst('bandpass', 420, 1.4, .7, .34, u, .4, t, .25, 1500); break;
         case 'day': bell(196, .26, 4); break; case 'dusk': bell(146.8, .22, 5); pluck(220, .3, -.3, t + .7); pluck(233.1, .26, .1, t + 1.3); pluck(146.8, .34, 0, t + 2); break;
         case 'lost': bell(98, .4, 6); tone('sine', 73, 55, 3, .3, 0, .8, t, .3); break; case 'won': [146.8, 220, 293.7, 370, 440].forEach((f, i) => { pluck(f, .5, i * .2 - .4, t + i * .16); bell(f * 2, .07, 4, t + i * .16) }); break
       }
     },
     frame(m, t) {
-      if (live) t = ctx.currentTime; else clock = t; const calm = m.p == 'dusk' || m.p == 'won', busy = clamp((m.held + m.balls * .7) / 320, 0, 1); set(hiveA.gain, calm ? .3 : .42, .4); set(hiveB.gain, busy * .62, .12); set(hiveF.frequency, 850 + busy * 3600, .15); const hv = m.grow * clamp(m.held / 160, .1, 1) * .05, loose = m.h.some(h => h.g < 0 && h.st != 'leave'); set(hs.gain, hv + (loose ? .014 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 3) : 0), loose ? .03 : .1); // the nest hisses in waves while one of them is loose
+      if (live) t = ctx.currentTime; else clock = t; const calm = m.p == 'dusk' || m.p == 'won', busy = clamp((m.held + m.balls * .7) / 320, 0, 1); raid += ((m.raid || 0) - raid) * .12;
+      // while she is inside, the whole nest screams, a heart beats, and you can hear her tearing at the comb
+      set(hiveA.gain, (calm ? .3 : .42) + raid * .5, raid > .1 ? .08 : .4); set(hiveB.gain, busy * .62 + raid * .75, .12); set(hiveF.frequency, 850 + busy * 3600 + raid * 2600, .15); for (const [n, r] of srcs) n.playbackRate.setTargetAtTime(r * (1 + raid * .22), now(), .15);
+      if (m.raid && t > thump) { thump = t + .52; drum(.75, 38, 0, t); drum(.45, 36, 0, t + .17); } if (m.raid == 1 && t > tear) { tear = t + .09 + R() * .16; burst('bandpass', 500 + R() * 1300, 2.6, .05 + R() * .05, .34, R() * .4 - .2, .5, t); if (R() < .3) burst('lowpass', 300, 1, .12, .5, 0, .5, t) } const hv = m.grow * clamp(m.held / 160, .1, 1) * .05, loose = m.h.some(h => h.g < 0 && h.st != 'leave'); set(hs.gain, hv + (loose ? .014 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 3) : 0), loose ? .03 : .1); // the nest hisses in waves while one of them is loose
       for (const v of V) if (v.id && !m.h.some(h => h.i == v.id)) { v.id = 0; set(v.g.gain, 0, .12) } for (const h of m.h) { let v = V.find(v => v.id == h.i); if (!v) { v = V.find(v => !v.id); if (!v) continue; v.id = h.i } const near = 1 / (1 + Math.max(0, h.z) * .07), fl = h.w; if (v.p.pan) set(v.p.pan, h.x * .85, .05); const f = (h.st == 'in' || h.st == 'leave' ? 104 + (1 - near) * 16 : 74) / Math.sqrt(h.s) * (h.n > 40 ? 1.5 : 1); set(v.a.frequency, f, .08); set(v.b.frequency, f * 1.013, .08); set(v.c.frequency, f / 2, .08); set(v.f.frequency, 380 + fl * near * 1500, .05); set(v.g.gain, (h.st == 'in' || h.st == 'leave' ? .34 * near : h.n > 40 ? .05 : .055 + fl * .1) * Math.sqrt(h.s), .06) }
       // hotter is higher; from 45 a fifth joins in and it rings true; past 50 it sours and spits
       const k = m.k; if (k && k.n > 20) { const q = clamp((k.T - 24) / 21, 0, 1), f = 98 * Math.pow(2, q * 1.585) * (k.T > 45 ? 1 + (k.T - 45) * .004 : 1), over = clamp((k.T - 49.3) / 1.6, 0, 1), good = sm(44.4, 45.4, k.T) * (1 - over); set(k1.frequency, f, .05); set(k2.frequency, f * (1.006 + over * .05), .05); set(k3.frequency, f * (over > .3 ? 1.414 : 1.5), .03); set(k3g.gain, good * .7 + over * .5, .08); set(kf.frequency, 500 + q * 2400, .08); set(kg.gain, .035 + clamp(k.sh, 0, 1) * .13 + good * .05, .05); set(kt.frequency, 14 + k.sh * 12, .1); if (kp.pan) set(kp.pan, k.x * .7, .05); set(sz.gain, over * .16 + good * .012, .06) } else { set(kg.gain, 0, .12); set(sz.gain, 0, .08) }
