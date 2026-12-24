@@ -45,6 +45,8 @@ An agent, Genesis, wrote it on the same day as the first game, reusing its groun
 
 One turn is worth knowing. The first version was tested with scripted players, and the tests said no single idea could win. Then a second agent played a whole night one move at a time, enjoyed the Greek fire, and wrote a script with better timing. Fire everywhere won 57 nights in 60. The scripts had been lighting it too early. Now each plan is tested with a good hand and a clumsy one.
 
+That second agent also made the last three fixes, after a stranger's test: pressing a crowd that is still running in, the double charge going off before anyone was in range, and the buttons on phones. Those are in the code but not in the work log.
+
 ## Credits
 
 Wall line © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Heights from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS. Everything else here is MIT, like the rest of the repository.

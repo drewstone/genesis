@@ -59,9 +59,9 @@ const RULES = (() => {
   }
 
   // A double charge in the small guns: once an assault at each place. It goes straight through armour, and it costs a load of the earth they stand on, or a crack in the bare wall.
-  const ready = (g, i) => g.phase === 'assault' && g.gun[i] > 0 && !g.charged[i];
+  const inRange = (g, i) => g.foes.filter((f) => f.at === i && f.hp > 0 && !f.in && f.x < .8), ready = (g, i) => g.phase === 'assault' && g.gun[i] > 0 && !g.charged[i] && inRange(g, i).length > 0;
   function charge(g, i) {
-    if (!ready(g, i)) return false; const q = g.foes.filter((f) => f.at === i && f.hp > 0 && !f.in && f.x < .8).sort((a, b) => b.up - a.up || a.x - b.x).slice(0, T.bigHits * g.gun[i]);
+    if (!ready(g, i)) return false; const q = inRange(g, i).sort((a, b) => b.up - a.up || a.x - b.x).slice(0, T.bigHits * g.gun[i]);
     g.charged[i] = 1; for (const f of q) f.hp -= T.bigHarm; const on = g.earth[i] ? 'earth' : g.wall[i] ? 'wall' : 'gun'; g[on][i]--; if (on === 'wall' && !g.wall[i]) g.hours[g.hours.length - 1].broke = i; g.events.push({ e: 'blast', at: i, hit: q.length, on, left: g[on][i] }); return true;
   }
 

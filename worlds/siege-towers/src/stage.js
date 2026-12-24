@@ -6,7 +6,7 @@ const fan = (s, o) => LINE.L / 2 + (s - LINE.L / 2) * (1 - Math.max(0, o) / 250)
 
 function makeStage() {
   const { NB, W, L } = LINE, N = RULES.N, F = () => new Float32Array(NB), hash = (i) => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
-  const S = { wall: F().fill(1), fill: F(), front: F(), hour: 1.5, actors: [], fallen: [], ladders: [], guns: [], pots: [], flags: [], aim: 0, load: 0, hot: Array(N).fill(0) };
+  const S = { wall: F().fill(1), fill: F(), front: F(), hour: 1.5, actors: [], fallen: [], ladders: [], guns: [], pots: [], flags: [], aim: 0, load: 0, hot: Array(N).fill(0), out: Array(N).fill(0) }; // out: how far out each stretch's crowd is drawn, in metres
   let groups = { guard: [], men: [], gangs: [], bows: [], crew: [] }, foes = new Map(), was = '', t = 0;
   const at = (arr, s) => { const x = Math.min(NB - 1.001, Math.max(0, s / LINE.BIN - .5)), i = x | 0; return arr[i] + (arr[i + 1] - arr[i]) * (x - i); };
   const body = (kind, s, o, id, more) => ({ kind, s, o, ts: s, to: o, on: 0, ton: 0, add: 0, act: 0, face: 0, sd: hash(id), ph: hash(id + 9) * 40, v: 9, alive: true, torch: kind < 2, ...more });
@@ -36,10 +36,10 @@ function makeStage() {
     groups.crew.forEach((a, k) => { a.act = work ? (k < 6 ? 3 : 0) : g.shot ? 0 : k < 8 ? 3 : 0; });
     // The attackers. While you plan they already stand where they will start from, so the crowd you see is the crowd that comes.
     let list = g.foes; if (work) { list = []; let id = g.id; for (const q of g.groups) for (let k = 0; k < q.n; k++) list.push({ id: id++, kind: q.kind, at: q.at, x: 1.05 + .5 * k / q.n, up: 0, hp: RULES.KINDS[q.kind].hp, wait: 1 }); }
-    S.ladders.length = 0; S.hot.fill(0); const seen = new Set();
+    S.ladders.length = 0; S.hot.fill(0); S.out.fill(0); const seen = new Set();
     for (const f of list) { if (f.hp <= 0 && !foes.has(f.id)) continue; seen.add(f.id); let q = foes.get(f.id); const lane = f.at * W + 4.5 + (f.id * 37 % 100) / 100 * (W - 9);
       if (!q) { q = Array.from({ length: PER }, (_, k) => { const h = f.id * PER + k + 1000, a = body(f.kind + 2, lane + (hash(h) - .5) * 5, 0, h, { ds: (hash(h) - .5) * 5, dO: (hash(h + 3) - .5) * 7, v: 13, at: f.at }); a.o = work ? 122 + hash(h + 5) * 18 : 3.5 + f.x * FIELD; a.s = fan(a.s, a.o); a.torch = a.sd < .17; a.red = 1; return a; }); foes.set(f.id, q); }
-      const live = f.in ? PER : Math.ceil(PER * Math.max(0, f.hp) / RULES.KINDS[f.kind].hp), earth = g.earth[f.at], stone = g.wall[f.at] > 0 && !earth; if (f.up > .55 && f.hp > 0 && !f.in) S.hot[f.at]++; if (q[0].alive && f.x > 0) S.ladders.push([q[0].s, q[0].o, work && !q[0].go ? -.28 - .3 * q[0].sd : -1.15]); // one ladder to a knot of men, so the ladders you see are the ladders you must stop
+      const live = f.in ? PER : Math.ceil(PER * Math.max(0, f.hp) / RULES.KINDS[f.kind].hp), earth = g.earth[f.at], stone = g.wall[f.at] > 0 && !earth; if (f.up > .55 && f.hp > 0 && !f.in) S.hot[f.at]++; if (q[0].alive && !f.in) S.out[f.at] = Math.max(S.out[f.at], q[0].o); if (q[0].alive && f.x > 0) S.ladders.push([q[0].s, q[0].o, work && !q[0].go ? -.28 - .3 * q[0].sd : -1.15]); // one ladder to a knot of men, so the ladders you see are the ladders you must stop
       q.forEach((a, k) => { if (a.alive && k >= live && !f.in) { a.alive = false; fell(a); return; } if (!a.alive) return; a.ts = Math.max(f.at * W + 3, Math.min(f.at * W + W - 3, lane + a.ds)); a.face = Math.PI;
         if (f.in) { a.to = -44; a.ton = 0; a.act = 1; if (a.o < -36) a.alive = false; }
         else if (f.x > 0) { a.to = 3.5 + f.x * FIELD + a.dO * Math.min(1, f.x * 2); a.ts = fan(a.ts, a.to); a.ton = 0; a.act = f.wait === 1 && work ? 0 : 1; }
