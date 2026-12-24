@@ -32,6 +32,8 @@ function Sound() {
     offline(seconds) { off = true; cap = seconds; T = 0; ctx = new OfflineAudioContext(2, seconds * 44100, 44100); build(); },
     async render() { return ctx.startRendering(); },
     wake() { if (off || ctx) { if (ctx && ctx.state === 'suspended') ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); build(); } catch (e) { ctx = null; } },
+    // a page that has scrolled away stops being drawn but would go on being heard
+    sleep() { if (!off && ctx && ctx.state === 'running') { ctx.suspend(); A.slept = true; } }, rise() { if (A.slept && ctx) { A.slept = false; ctx.resume(); } }, about: () => ctx && { state: ctx.state, rate: ctx.sampleRate },
     start() { on = true; bar = 0; if (ctx) nextBar = now() + .6; }, mute() { muted = !muted; if (out) out.gain.setTargetAtTime(muted ? 0 : .9, now(), .05); return muted; },
     state(s) {
       if (off) T += s.dt; if (!ctx || (off && T > cap - 3)) return; st = s; const t = now(), set = (p, v, k) => p.setTargetAtTime(v, t, k || .4);

@@ -48,7 +48,7 @@ Heap.prototype.pop = function () {
 function Sim(land, opt) {
   opt = Object.assign({ seed: 7, pace: 1.05, rival: 8, stone: 30 }, opt);
   const R = rng(opt.seed), W = land.w, H = land.h, N = W * H, U = land.cell / 100;
-  const S = { land, opt, R, W, H, N, U, t: 0, year: START, level: 0, warn: 0, flood: null, over: null, events: [], lines: [], stamp: 0, plague: 0 };
+  const S = { land, opt, R, W, H, N, U, t: 0, year: START, level: 0, warn: 0, mark: 0, plan: null, flood: null, over: null, events: [], lines: [], stamp: 0, plague: 0 };
   const cellOf = S.cellOf = (x, y) => Math.max(1, Math.min(H - 2, Math.floor(y / U))) * W + Math.max(1, Math.min(W - 2, Math.floor(x / U)));
   const toXY = S.toXY = p => ({ x: (p.e - land.e0) / 100, y: (land.n1 - p.y) / 100 });
   const say = (k, o) => S.events.push(Object.assign({ k, t: S.t, year: S.year | 0 }, o));
@@ -107,7 +107,7 @@ function Sim(land, opt) {
       out.push({ x, y, a: a + (((j % 2) + 2) % 2 ? 0 : Math.PI) + (R() - .5) * .12, c: cellOf(x, y), v: R(), used: false, z: 0 });
     }
     // the green: one block near the middle is kept for the church
-    const gu = 1.7, gv = 1.87; who.green = [who.x + gu * ca - gv * sa, who.y + gu * sa + gv * ca];
+    const gu = 1.7, gv = 1.87; who.green = who.green || [who.x + gu * ca - gv * sa, who.y + gu * sa + gv * ca];
     who.lots = out.filter(l => { const dx = l.x - who.green[0], dy = l.y - who.green[1]; return Math.abs(dx * ca + dy * sa) > 1.08 || Math.abs(-dx * sa + dy * ca) > .5; });
   }
   const wet = S.wet = opt.water || ((x, y) => land.river[cellOf(x, y)] === 2);  // the page passes the fine river
@@ -117,7 +117,7 @@ function Sim(land, opt) {
       if (wet(l.x, l.y) || (road[c] > 1 && d < .17 && l.x !== who.x)) l.z = 1e9; }
     who.lots.sort((p, q) => p.z - q.z);
   }
-  const town = (x, y, pop, turn) => { const who = { x, y, c: cellOf(x, y), pop, stone: 0, income: 0, houses: [], lots: [], turn, lost: 0, best: pop, D: new Float32Array(N), P: new Int32Array(N) }; lots(who); return who; };
+  const town = (x, y, pop, turn, green) => { const who = { green, x, y, c: cellOf(x, y), pop, stone: 0, income: 0, houses: [], lots: [], turn, lost: 0, best: pop, D: new Float32Array(N), P: new Int32Array(N) }; lots(who); return who; };
   { const p = toXY(WILTON); S.them = town(p.x, p.y, 900, .28); } S.you = null;
 
   // a line on the ground, and the cells it runs through
@@ -155,18 +155,32 @@ function Sim(land, opt) {
   S.reach = function (cells, stone) { const raise = S.raising(cells); let cost = 0, n = 0; for (const c of cells) { const p = S.price(c, raise); if (cost + p > stone + 1e-6) break; cost += p; n++; } while (n && n < cells.length && land.river[cells[n - 1]] === 2) cost -= S.price(cells[--n], raise); return { cells: cells.slice(0, n), cost, raise, whole: n === cells.length }; };
   S.busy = [];
   S.lay = function (who, pts) {                                         // builders set off; the road opens when they finish
-    const cells = S.cells(pts), r = S.reach(cells, who.stone), n = r.cells.length; if (n < 2 || r.cost < .3) return null; who.stone -= r.cost;
-    if (!r.whole) { const on = new Set(r.cells); let k = 0; while (k < pts.length && on.has(cellOf(pts[k][0], pts[k][1]))) k++; pts = pts.slice(0, Math.max(2, k)); }
+    const cells = S.cells(pts), r = S.reach(cells, who.stone), n = r.cells.length; if (n < 2 || r.cost < .3) return null; who.stone -= r.cost; let ahead = [];
+    if (!r.whole) { const on = new Set(r.cells); let k = 0; while (k < pts.length && on.has(cellOf(pts[k][0], pts[k][1]))) k++; ahead = pts.slice(Math.max(2, k)); pts = pts.slice(0, Math.max(2, k)); }
+    const a = pts[pts.length - 2], b = pts[pts.length - 1]; if (wet(b[0], b[1])) {                     // nobody builds half a bridge: carry the last span to the bank
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, on = []; let q = b, dry = 0, d = 0; while (d < 1.7 && dry < 3) { let t = ahead[0]; if (t && Math.hypot(t[0] - q[0], t[1] - q[1]) < .1) { ahead.shift(); t = ahead[0]; } const m = t ? Math.hypot(t[0] - q[0], t[1] - q[1]) : 1, u = t ? [(t[0] - q[0]) / m, (t[1] - q[1]) / m] : [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; q = [q[0] + u[0] * .1, q[1] + u[1] * .1]; d += .1; on.push(q); dry = wet(q[0], q[1]) ? 0 : dry + 1; }
+      if (dry >= 3) { pts = pts.concat(on); const have = new Set(r.cells); for (const c of S.cells([b].concat(on))) if (!have.has(c)) r.cells.push(c); } }
     const line = { pts, cells: r.cells, whole: r.whole, level: r.raise ? 3 : 2, who: who === S.you ? 1 : 2, t: S.t, done: 0 }; S.lines.push(line); S.busy.push(line); centre(pts, r.cells); say('lay', { line, who: line.who }); return line;
   };
   function builders(dt) {
     for (let i = S.busy.length - 1; i >= 0; i--) { const l = S.busy[i], was = l.done | 0; l.done = Math.min(l.cells.length, l.done + dt * 16); for (let k = was; k < (l.done | 0); k++) { const c = l.cells[k]; if (road[c] < l.level) { road[c] = l.level; owner[c] = l.who; } }
       if (l.done >= l.cells.length) { S.busy.splice(i, 1); S.recount(); say('open', { line: l, who: l.who }); } }
   }
+  S.deck = lv => DECK[lv];
   S.settle = function (x, y) {
     const c = cellOf(x, y); if (wet(x, y) || Math.hypot(x - S.them.x, y - S.them.y) < 14) return false;
     let turn = 0, best = 1e9; for (let q = 0; q < N; q++) if (road[q]) { const d = Math.hypot(px[q] - x, py[q] - y); if (d > .8 && d < best) { best = d; turn = Math.atan2(py[q] - y, px[q] - x); } }   // the main street looks towards the nearest road
     S.you = town(x, y, 6, turn); S.you.stone = opt.stone; S.you.houses.push({ x, y, a: turn, c, t: S.t, v: .1, first: true }); S.recount(); say('settle', {}); return true;
+  };
+
+  /* What people really did here. The city stands where Salisbury stands, its church where the
+     cathedral is, the bishop's stone bridge of 1244 at Harnham, and the towns are the size the
+     tax men found in 1377. The roads follow the easiest ground, and the old coach road south-west. */
+  S.truth = function (o) {
+    S.you = town(o.city[0], o.city[1], 3226, .1, o.church); S.you.houses.push({ x: o.city[0], y: o.city[1], a: .1, c: S.you.c, t: S.t, v: .1, first: true }); S.recount();
+    const pave = (pts, level) => { const cells = S.cells(pts); for (const c of cells) road[c] = Math.max(road[c], level); centre(pts, cells); S.lines.push({ pts, cells, level, who: 1, t: S.t, done: cells.length, whole: true }); };
+    const walks = [0, 1, 2, 5, 6].map(i => { const cs = []; let c = S.gates[i].c; while (c >= 0) { cs.push(c); c = S.you.P[c]; } return smooth(cs); }); walks.forEach(p => pave(p, 2)); pave(o.west, 2); pave(o.bridge, 3); S.recount();
+    S.them.pop = 720; S.them.houses.length = 33; const want = Math.ceil(3226 / HOUSE); while (S.you.houses.length < want) { const l = S.you.lots.find(q => !q.used && q.z < 1e8); l.used = true; S.you.houses.push({ x: l.x, y: l.y, a: l.a, c: l.c, t: S.t + .4 + S.you.houses.length * .022, v: l.v, lot: l }); } S.sarum.pop = 12; S.over = 'truth'; S.year = END;
   };
 
   // what a line would win you, before you let go
@@ -203,10 +217,10 @@ function Sim(land, opt) {
   S.nextFlood = () => nextFlood;
   function water(dt) {
     if (fT < 0) { S.warn = Math.max(0, 1 - (nextFlood - S.t) / 7); if (S.t >= nextFlood) { fT = 0; peak = .7 + Math.pow(R(), 1.6) * 2 + Math.min(.5, S.t / 220); if (wetYears) peak = Math.max(peak, 1.7); S.flood = { peak }; say('flood', { peak }); } return; }
-    fT += dt; const was = S.level; S.level = peak * Math.max(0, Math.min(1, fT / 3, (9 - fT) / 3.5));
+    fT += dt; const was = S.level; S.level = peak * Math.max(0, Math.min(1, fT / 3, (9 - fT) / 3.5)); if (fT < 3) S.mark = Math.max(S.level, S.rose === S.flood ? S.mark : 0), S.rose = S.flood, S.markT = S.t;   // the line the last flood left
     if (Math.floor(was * 5) !== Math.floor(S.level * 5)) {
       if (S.level > was) {
-        for (const who of [S.you, S.them]) if (who) for (let i = who.houses.length - 1; i > 0; i--) { const h = who.houses[i]; if (land.rem[h.c] < S.level - .35 && R() < .3) { who.houses.splice(i, 1); h.lot && (h.lot.used = false); who.pop = Math.max(6, who.pop - HOUSE); who.lost++; say('drown', { x: h.x, y: h.y, who: who === S.you ? 1 : 2 }); } }
+        for (const who of [S.you, S.them]) if (who) for (let i = who.houses.length - 1; i > 0; i--) { const h = who.houses[i]; if (land.rem[h.c] < S.level - .35 && R() < .3) { who.houses.splice(i, 1); h.lot && (h.lot.used = false); who.pop = Math.max(6, who.pop - HOUSE); who.lost++; say('drown', { x: h.x, y: h.y, a: h.a, v: h.v, who: who === S.you ? 1 : 2 }); } }
         for (let c = 0; c < N; c++) if (land.river[c] === 2 && road[c] === 2 && S.level > 1.05 && R() < .11 * S.level) { road[c] = 0; const who = owner[c] === 1 ? S.you : S.them; who.hurt = 2; say('swept', { c, x: px[c], y: py[c], who: owner[c] }); }
       }
       S.recount();
@@ -216,18 +230,21 @@ function Sim(land, opt) {
   function grow(who, dt) {
     const hill = land.rem[who.c], thirst = hill < 14 ? 1 : Math.max(.62, 1 - (hill - 14) * .011), sick = S.plague > 0 ? .55 : 1;
     const target = who.income * HEADS * thirst * sick, k = target > who.pop ? .08 * Math.min(1, (who.pop + 18) / 260) : S.plague > 0 ? .16 : .05; who.thirst = thirst; who.pop = Math.max(0, who.pop + (target - who.pop) * k * dt); who.best = Math.max(who.best, who.pop);
-    who.stone = Math.min(60, who.stone + dt * (who === S.you ? .5 + .05 * who.income : .4 + .028 * who.income)); who.hurt = Math.max(0, (who.hurt || 0) - dt * .04);
+    who.stone = Math.min(60, who.stone + dt * (who === S.you ? .95 + .042 * who.income : .5 + .03 * who.income)); who.hurt = Math.max(0, (who.hurt || 0) - dt * .04);
     const want = Math.ceil(who.pop / HOUSE); let quick = 3;
     while (who.houses.length < want && quick--) { const l = who.lots.find(q => !q.used && q.z < 1e8); if (!l) break; l.used = true; who.houses.push({ x: l.x, y: l.y, a: l.a, c: l.c, t: S.t, v: l.v, lot: l }); }
-    if (who.houses.length > want + 1 && who.houses.length > 1 && R() < dt * 6) { let far = 1; for (let i = 1; i < who.houses.length; i++) if (who.houses[i].lot.z > who.houses[far].lot.z) far = i; const h = who.houses.splice(far, 1)[0]; h.lot.used = false; say('leave', { x: h.x, y: h.y, who: who === S.you ? 1 : 2 }); }
+    if (who.houses.length > want + 1 && who.houses.length > 1 && R() < dt * 6) { let far = 1; for (let i = 1; i < who.houses.length; i++) if (who.houses[i].lot.z > who.houses[far].lot.z) far = i; const h = who.houses.splice(far, 1)[0]; h.lot.used = false; say('leave', { x: h.x, y: h.y, a: h.a, v: h.v, who: who === S.you ? 1 : 2 }); }
   }
   S.tick = function (dt) {
     if (S.over) return; if (!S.you) return; S.t += dt; S.year = START + S.t * opt.pace;
     water(dt); builders(dt); grow(S.them, dt); grow(S.you, dt); S.sarum.pop = Math.max(12, S.sarum.pop - dt * 5);
     if (!wetYears && S.year >= 1315 && S.year < 1318) { wetYears = true; if (fT < 0) nextFlood = Math.min(nextFlood, S.t + 3); say('wet', {}); } if (wetYears && S.year > 1318) wetYears = false;
     if (S.year >= 1348 && !S.sick) { S.sick = true; S.plague = 1; say('plague', {}); } if (S.plague > 0) S.plague = Math.max(0, S.plague - dt / 4.5);
-    if (mind) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const pts = smooth(s.value.cells), l = S.lay(S.them, pts); if (l) say('rival', { to: s.value.to, gain: s.value.gain, raise: !!s.value.raise, line: l }); } } }
-    else if (S.t > thinkAt && fT < 0) { thinkAt = S.t + opt.rival * (.75 + R() * .5); mind = S.thinking(S.them); }
+    // Wilton stakes a road out in the open, then digs it a few seconds later, unless you have made it pointless
+    if (S.plan) { if (S.t >= S.plan.at && fT < 0) { const p = S.plan; S.plan = null; thinkAt = S.t + opt.rival * (.7 + R() * .5); const r = S.reach(p.cells, S.them.stone), now = S.share(S.you.D, S.them.D), w = p.raise ? null : S.what(r.cells), gain = p.raise ? 1 : w.it - now.it;
+      if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
+    else if (mind) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const v = s.value; S.plan = { cells: v.cells, pts: smooth(v.cells), to: v.to, gain: v.gain, raise: v.raise, from: S.t, at: S.t + (v.gain > 0 ? 5.5 : 1.5) }; say('stake', { to: v.to, gain: v.gain, raise: !!v.raise }); } } }
+    else if (S.t > thinkAt && fT < 0) { thinkAt = S.t + 4; mind = S.thinking(S.them); }
     if (S.t > 35 && S.you.pop < 14) { S.over = 'gone'; say('over', {}); }
     if (S.year >= END) { S.over = S.you.pop > S.them.pop ? 'won' : 'lost'; say('over', {}); }
   };

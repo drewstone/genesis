@@ -1,7 +1,8 @@
 /* Everything that stands on the ground, built from code. One unit is 100 m on the map; houses and
    people are drawn about three times life size so they can be seen, as on any illustrated map.
    Each vertex is place, normal, and (material, u, v). The materials are painted in the shader. */
-const MAT = { plaster: 0, thatch: 1, tile: 2, stone: 3, wood: 4, leaf: 5, cloth: 6, lead: 7, fur: 8, slate: 9, dark: 10, lancet: 11, straw: 12, skin: 13 };
+const MAT = { plaster: 0, thatch: 1, tile: 2, stone: 3, wood: 4, leaf: 5, cloth: 6, lead: 7, fur: 8, slate: 9, dark: 10, lancet: 11, straw: 12, skin: 13, horse: 14, hose: 15, wool: 16, grass: 17 };
+const lerp_ = (a, b, t) => a + (b - a) * t;
 function Shape() { this.v = []; }
 Shape.prototype = {
   tri(a, b, c, m, ua, ub, uc, n) { n = n || V3.norm(V3.cross(V3.sub(b, a), V3.sub(c, a))); for (const [p, u] of [[a, ua || [0, 0]], [b, ub || [1, 0]], [c, uc || [0, 1]]]) this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], m, u[0], u[1]); },
@@ -35,7 +36,7 @@ const MODELS = {
   // 0 thatched cottage, 1 timbered house, 2 hall with a cross wing, 3 a row under one roof, 4 barn
   houses(cover) {
     const T = cover, out = []; let s;
-    s = new Shape(); s.box(-.15, 0, -.085, .15, .095, .085, MAT.plaster); s.roof(-.15, -.085, .15, .085, .09, .125, .03, MAT.thatch, MAT.plaster, false, .32); s.box(-.03, 0, .085, .02, .065, .092, MAT.dark); s.box(.15, 0, -.06, .22, .05, .05, MAT.wood, MAT.thatch); out.push(s.arr());
+    s = new Shape(); s.box(-.15, 0, -.085, .15, .086, .085, MAT.plaster); s.roof(-.15, -.085, .15, .085, .09, .125, .03, MAT.thatch, MAT.plaster, false, .32); s.box(-.03, 0, .085, .02, .065, .092, MAT.dark); s.box(.15, 0, -.06, .22, .05, .05, MAT.wood, MAT.thatch); out.push(s.arr());
     s = new Shape(); s.box(-.13, 0, -.095, .13, .1, .095, MAT.plaster); s.box(-.145, .1, -.11, .145, .19, .115, MAT.plaster); s.roof(-.145, -.11, .145, .115, .19, .15, .02, T, MAT.plaster); s.box(-.02, 0, .095, .035, .075, .1, MAT.dark); s.box(.07, .22, -.03, .11, .39, .01, MAT.stone); out.push(s.arr());
     s = new Shape(); s.box(-.19, 0, -.08, .1, .12, .08, MAT.plaster); s.roof(-.19, -.08, .1, .08, .12, .125, .02, T, MAT.plaster); s.box(.07, 0, -.13, .21, .19, .13, MAT.plaster); s.roof(.07, -.13, .21, .13, .19, .125, .02, T, MAT.plaster, true); s.box(-.08, 0, .08, -.03, .07, .087, MAT.dark); s.box(-.17, .2, -.02, -.13, .3, .02, MAT.stone); out.push(s.arr());
     s = new Shape(); s.box(-.2, 0, -.085, .2, .15, .085, MAT.plaster); s.roof(-.2, -.085, .2, .085, .15, .13, .018, T, MAT.plaster); s.roof(-.13, 0, -.03, .1, .16, .08, .012, T, MAT.plaster, true); s.roof(.05, 0, .15, .1, .16, .08, .012, T, MAT.plaster, true); for (const x of [-.15, -.02, .11]) s.box(x, 0, .085, x + .035, .065, .09, MAT.dark); out.push(s.arr());
@@ -69,11 +70,46 @@ const MODELS = {
     else for (let i = 0; i <= 5; i++) { const x = i / 5 - .5; for (const z of [-w, w]) { s.box(x - .012, -.14, z - .008, x + .012, up(x) + .075, z + .008, MAT.wood); } if (i < 5) for (const z of [-w, w]) { const x2 = x + .2; s.quad([x, up(x) + .06, z + .004], [x2, up(x2) + .06, z + .004], [x2, up(x2) + .072, z + .004], [x, up(x) + .072, z + .004], MAT.wood); s.quad([x2, up(x2) + .06, z - .004], [x, up(x) + .06, z - .004], [x, up(x) + .072, z - .004], [x2, up(x2) + .072, z - .004], MAT.wood); } }
     return s.arr();
   },
-  cart() { const s = new Shape(); s.box(-.075, .03, -.032, .03, .05, .032, MAT.wood); s.blob(-.022, .06, 0, .06, .045, .036, MAT.cloth, 1, 1, .05); for (const z of [-.036, .036]) for (const x of [-.05, .01]) s.box(x - .018, 0, z - .005, x + .018, .036, z + .005, MAT.dark); for (const z of [-.016, .016]) { s.box(.05, .018, z - .012, .1, .046, z + .012, MAT.fur); s.box(.095, .034, z - .008, .116, .054, z + .008, MAT.fur); s.box(.055, 0, z - .008, .062, .02, z + .008, MAT.fur); s.box(.088, 0, z - .008, .095, .02, z + .008, MAT.fur); } return s.arr(); },
-  walker() { const s = new Shape(); s.cone(0, 0, 0, .017, .052, 6, MAT.cloth, .009); s.blob(0, .062, 0, .0105, .012, .0105, MAT.skin, 2, 0, 0); s.box(.012, 0, .008, .016, .075, .012, MAT.wood); return s.arr(); },
-  rider() { const s = new Shape(); s.box(-.035, .026, -.011, .03, .05, .011, MAT.fur); s.box(.024, .04, -.007, .046, .072, .007, MAT.fur); for (const x of [-.03, .022]) s.box(x, 0, -.009, x + .008, .028, .009, MAT.fur); s.cone(-.004, .046, 0, .015, .042, 6, MAT.cloth, .008); s.blob(-.004, .097, 0, .01, .011, .01, MAT.skin, 2, 0, 0); return s.arr(); },
+  // legs are made of horse or hose, and the shader swings them
+  horse(s, x, z, k) {
+    const m = MAT.horse, X = v => x + v * k, Y = v => v * k, Q = v => z + v * k; s.blob(X(0), Y(.043), z, .031 * k, .0135 * k, .0115 * k, m, 3, 1, .02); s.blob(X(-.02), Y(.045), z, .014 * k, .0135 * k, .012 * k, m, 3, 0, 0);
+    for (const q of [-1, 1]) { const w = .0045; s.quad([X(.02), Y(.044), Q(q * w * 1.3)], [X(.031), Y(.036), Q(q * w * 1.3)], [X(.045), Y(.066), Q(q * w * .8)], [X(.036), Y(.072), Q(q * w * .8)], m); } s.quad([X(.031), Y(.036), Q(.006)], [X(.031), Y(.036), Q(-.006)], [X(.045), Y(.066), Q(-.0036)], [X(.045), Y(.066), Q(.0036)], m);
+    s.box(X(.034), Y(.071), Q(-.0012), X(.0375), Y(.079), Q(.0012), MAT.dark); s.quad([X(.018), Y(.053), Q(0)], [X(.036), Y(.073), Q(0)], [X(.032), Y(.0745), Q(0)], [X(.013), Y(.056), Q(0)], MAT.dark);   // ears and mane
+    s.quad([X(.036), Y(.073), Q(.0042)], [X(.0375), Y(.063), Q(.0042)], [X(.058), Y(.056), Q(.0028)], [X(.057), Y(.063), Q(.0028)], m); s.quad([X(.0375), Y(.063), Q(-.0042)], [X(.036), Y(.073), Q(-.0042)], [X(.057), Y(.063), Q(-.0028)], [X(.058), Y(.056), Q(-.0028)], m); s.quad([X(.036), Y(.073), Q(-.0042)], [X(.036), Y(.073), Q(.0042)], [X(.057), Y(.063), Q(.0028)], [X(.057), Y(.063), Q(-.0028)], m); s.box(X(.056), Y(.0555), Q(-.0027), X(.0595), Y(.0625), Q(.0027), MAT.dark);
+    for (const [a, q] of [[-.026, 1], [-.022, -1], [.019, 1], [.023, -1]]) s.box(X(a - .003), 0, Q(q * .0062 - .0027), X(a + .003), Y(.038), Q(q * .0062 + .0027), m); s.quad([X(-.033), Y(.05), Q(-.002)], [X(-.033), Y(.05), Q(.002)], [X(-.04), Y(.017), Q(.0025)], [X(-.04), Y(.017), Q(-.0025)], MAT.dark);
+  },
+  person(s, x, y, z, sit) {
+    if (!sit) for (const q of [-1, 1]) s.box(x - .0032, y, z + q * .005 - .003, x + .0038, y + .031, z + q * .005 + .003, MAT.hose); const b = y + (sit ? 0 : .022);
+    s.cone(x, b, z, .0132, .017, 8, MAT.wool, .0088); s.cone(x, b + .017, z, .0088, .017, 8, MAT.wool, .0098); s.cone(x, b + .017, z, .0095, .0022, 8, MAT.dark, .0095); s.cone(x, b + .034, z, .0098, .005, 8, MAT.wool, .004);
+    for (const q of [-1, 1]) s.box(x - .003 + q * .002, b + .012, z + q * .011 - .0025, x + .003 + q * .002, b + .034, z + q * .011 + .0025, MAT.wool);
+    s.cone(x, b + .033, z, .0128, .0085, 8, MAT.cloth, .0045); s.blob(x + .0005, b + .044, z, .0056, .0068, .0054, MAT.skin, 2, 1, 0); s.cone(x - .001, b + .0465, z, .0095, .001, 9, MAT.straw, .0088); s.cone(x - .001, b + .0475, z, .0058, .0056, 8, MAT.straw, .0035); s.cone(x - .001, b + .053, z, .0035, .001, 6, MAT.straw);
+  },
+  wheel(s, x, y, z, r) { const n = 12; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (t, q, w) => [x + Math.cos(t) * q, y + Math.sin(t) * q, z + w]; for (const w of [-.0025, .0025]) s.quad(p(a, r * .8, w), p(b, r * .8, w), p(b, r, w), p(a, r, w), MAT.wood); s.quad(p(a, r, -.0025), p(b, r, -.0025), p(b, r, .0025), p(a, r, .0025), MAT.dark); if (i % 2 === 0) s.quad(p(a - .09, r * .1, 0), p(a + .09, r * .1, 0), p(a + .06, r * .84, 0), p(a - .06, r * .84, 0), MAT.wood); } s.box(x - .005, y - .005, z - .005, x + .005, y + .005, z + .005, MAT.dark); },
+  cart() {
+    const s = new Shape(), n = 8, x0 = -.082, x1 = .03; s.box(x0, .03, -.026, x1, .034, .026, MAT.wood); for (const q of [-1, 1]) { const A = [x0, .033, q * .026], B = [x1, .033, q * .026], C = [x1 + .004, .056, q * .033], D = [x0 - .004, .056, q * .033]; s.quad(A, B, C, D, MAT.wood); for (let i = 0; i <= 4; i++) { const x = lerp_(x0, x1, i / 4); s.box(x - .0015, .03, q * .033 - .0015, x + .0015, .06, q * .033 + .0015, MAT.wood); } } s.quad([x0, .033, -.026], [x0, .033, .026], [x0 - .004, .056, .033], [x0 - .004, .056, -.033], MAT.wood);
+    const hoop = (i, k) => { const t = i / n * Math.PI; return [Math.cos(t) * .033 * k, .056 + Math.sin(t) * .044 * k]; }, sag = j => 1 - .05 * (j % 2), m = 6;     // a canvas tilt over hoops, sagging between them
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const xa = lerp_(x0 - .006, x1 + .006, j / m), xb = lerp_(x0 - .006, x1 + .006, (j + 1) / m), a = hoop(i, sag(j)), b = hoop(i + 1, sag(j)), c = hoop(i + 1, sag(j + 1)), d = hoop(i, sag(j + 1)); s.quad([xa, a[1], a[0]], [xb, d[1], d[0]], [xb, c[1], c[0]], [xa, b[1], b[0]], MAT.cloth); }
+    for (let i = 0; i < n; i++) { const a = hoop(i, .97), b = hoop(i + 1, .97); s.tri([x0, a[1], a[0]], [x0, b[1], b[0]], [x0 + .004, .056, 0], MAT.dark); s.tri([x1, a[1], a[0]], [x1, b[1], b[0]], [x1 - .004, .056, 0], MAT.dark); }
+    for (const z of [-.037, .037]) for (const x of [-.056, .006]) MODELS.wheel(s, x, .021, z, .021); for (const z of [-.017, .017]) s.box(.02, .035, z - .0015, .1, .038, z + .0015, MAT.wood); MODELS.horse(s, .078, 0, .92); MODELS.person(s, .058, 0, .034, false); return s.arr();
+  },
+  walker() { const s = new Shape(); MODELS.person(s, 0, 0, 0, false); s.box(.011, 0, .0125, .0132, .072, .0147, MAT.wood); s.blob(-.0125, .043, 0, .0065, .0095, .008, MAT.wool, 6, 0, .1); return s.arr(); },
+  rider() { const s = new Shape(); MODELS.horse(s, 0, 0, 1); s.box(-.012, .054, -.0125, .008, .0575, .0125, MAT.cloth); for (const q of [-1, 1]) { s.quad([-.012, .057, q * .0125], [.008, .057, q * .0125], [.006, .036, q * .0142], [-.011, .036, q * .0142], MAT.cloth); s.box(-.003, .03, q * .0155 - .002, .004, .058, q * .0155 + .002, MAT.wool); } MODELS.person(s, -.002, .054, 0, true); return s.arr(); },
+  // a tuft underfoot, for when you come down to walk
+  tuft() { const s = new Shape(); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = .004 + (i % 3) * .004, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .013 + (i * 5 % 7) * .0022, l = .005 + (i % 4) * .002, c = Math.cos(a + 1.2) * .0014, d = Math.sin(a + 1.2) * .0014; s.tri([x - c, 0, z - d], [x + c, 0, z + d], [x + Math.cos(a) * l, h, z + Math.sin(a) * l], MAT.grass, [0, 0], [1, 0], [.5, 1], [Math.cos(a) * .25, .95, Math.sin(a) * .25]); } return s.arr(); },
+  // a house nobody lives in: walls without a roof, and a rafter or two
+  ruin() { const s = new Shape(), w = (x0, z0, x1, z1, h) => s.box(x0, 0, z0, x1, h, z1, MAT.stone); w(-.14, .07, -.02, .09, .085); w(-.02, .07, .06, .09, .05); w(.1, .07, .14, .09, .11); w(-.14, -.09, .05, -.07, .1); w(.05, -.09, .14, -.07, .06); w(-.14, -.09, -.12, .09, .13); w(.12, -.09, .14, .03, .075); s.quad([-.13, .12, -.08], [-.115, .12, -.08], [.03, .0, .05], [.015, .0, .05], MAT.wood); s.quad([-.13, .1, .07], [-.115, .1, .07], [-.02, .02, -.06], [-.035, .02, -.06], MAT.wood); s.blob(.03, 0, 0, .09, .03, .06, MAT.wood, 5, 0, .2); return s.arr(); },
+  // whose market a village goes to flies from its green
+  banner() { const s = new Shape(); s.box(-.012, 0, -.012, .012, .92, .012, MAT.wood); s.quad([.012, .62, 0], [.34, .68, .02], [.34, .86, .02], [.012, .9, 0], MAT.cloth); s.tri([.34, .68, .02], [.46, .77, .0], [.34, .86, .02], MAT.cloth); return s.arr(); },
+  stake() { const s = new Shape(); s.box(-.012, 0, -.012, .012, .4, .012, MAT.wood); s.tri([.012, .22, 0], [.2, .31, .01], [.012, .4, 0], MAT.cloth); return s.arr(); },
   sheep() { const s = new Shape(); s.blob(0, .024, 0, .026, .018, .017, MAT.fur, 3, 0, .06); s.box(.02, .022, -.007, .036, .036, .007, MAT.dark); return s.arr(); },
   tree(k) { const s = new Shape(); if (k === 0) { s.blob(0, .17, 0, .13, .13, .13, MAT.leaf, 1, 1, .12); s.box(-.012, 0, -.012, .012, .08, .012, MAT.wood); } else if (k === 1) { s.blob(-.03, .13, .01, .1, .1, .1, MAT.leaf, 4, 0, .12); s.blob(.05, .17, -.02, .09, .1, .09, MAT.leaf, 7, 0, .12); s.box(-.01, 0, -.01, .01, .08, .01, MAT.wood); } else { s.blob(0, .16, 0, .08, .16, .08, MAT.leaf, 9, 1, .1); } return s.arr(); },
+  // the same trees, near to: a forked trunk and a crown of many boughs
+  oak(k) {
+    const s = new Shape(), tall = k === 2, R = VALLEY.rng(40 + k), H = tall ? .3 : k ? .22 : .26, w = tall ? .055 : k ? .1 : .115; s.cone(0, -.01, 0, .017, .07, 7, MAT.wood, .011);
+    for (let i = 0; i < 4; i++) { const a = i * 1.7 + k, c = Math.cos(a), d = Math.sin(a), x = c * w * .5, z = d * w * .5, y = H * .5; s.quad([-d * .006, .055, c * .006], [d * .006, .055, -c * .006], [x + d * .003, y, z - c * .003], [x - d * .003, y, z + c * .003], MAT.wood); s.quad([0, .05, 0], [0, .064, 0], [x, y + .004, z], [x, y - .004, z], MAT.wood); }
+    const n = tall ? 13 : 17; for (let i = 0; i < n; i++) { const t = (i + .5) / n, y = 1 - 2 * t, r = Math.sqrt(1 - y * y), a = i * 2.4 + k, q = w * (.62 + R() * .3), b = (tall ? .036 : .046) * (.8 + R() * .5); s.blob(Math.cos(a) * r * q, H * .62 + y * (tall ? .115 : .075) + (R() - .5) * .02, Math.sin(a) * r * q, b * 1.15, b * .9, b * 1.15, MAT.leaf, i * 1.3 + k, 1, .22); }
+    s.blob(0, H * .62, 0, w * .75, tall ? .1 : .07, w * .75, MAT.leaf, 3, 1, .1); return s.arr();
+  },
   bird() { const s = new Shape(); s.tri([0, 0, -.012], [.03, 0, 0], [0, 0, .012], MAT.dark); s.tri([.004, 0, .004], [.018, 0, .004], [.0, 0, .05], MAT.dark, [0, 0], [0, 0], [1, 0]); s.tri([.018, 0, -.004], [.004, 0, -.004], [.0, 0, -.05], MAT.dark, [0, 0], [0, 0], [1, 0]); return s.arr(); },
   quad() { const s = new Shape(); s.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 1, 1); return s.arr(); }
 };

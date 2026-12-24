@@ -8,15 +8,14 @@
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#17130e;color:#fbf3df;font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;-webkit-user-select:none;user-select:none}
-#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:pan-y;display:block;cursor:crosshair}
 #line,#would,#year,#stone{position:fixed;pointer-events:none;text-shadow:0 1px 2px rgba(20,12,4,.85),0 0 16px rgba(20,12,4,.6)}
 #tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .tag{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;opacity:0;transition:opacity .35s;text-shadow:0 1px 2px rgba(20,12,4,.9),0 0 9px rgba(20,12,4,.7);will-change:transform}
-.town b{display:block;font-weight:600;font-size:19px;letter-spacing:.02em;line-height:1.05}
-.town i{font-style:normal;font-size:15px;font-variant-numeric:tabular-nums;opacity:.95}
-.town.you b{color:#ffe3a0}.town.them b{color:#ffc2ab}
+.town{font-weight:600;line-height:1.05}.town.you{color:#ffe3a0}.town.them{color:#ffc2ab}
+.plan{font-size:16px;font-weight:600;color:#ff9c84}
 .small{font-size:13px;font-style:italic;opacity:.9}.gate{font-size:14px;font-style:italic}
-.hot{color:#ffd36b;font-weight:600}
+.tag.hot{color:#ffd879;font-weight:600}
 #year{top:14px;left:0;right:0;text-align:center;font-size:30px;letter-spacing:.06em;font-variant-numeric:oldstyle-nums;opacity:0;transition:opacity .6s}
 #year.on{opacity:1}
 #line{left:50%;bottom:62px;transform:translateX(-50%);width:min(92vw,680px);text-align:center;font-size:21px;line-height:1.3;opacity:0;transition:opacity .4s}
@@ -28,21 +27,24 @@ html,body{height:100%;overflow:hidden;background:#17130e;color:#fbf3df;font-fami
 #stone i{width:12px;height:11px;border-radius:4px 5px 4px 6px;background:linear-gradient(160deg,#f3ead2,#b9ab8b);box-shadow:0 1px 2px rgba(20,12,4,.7);transform:scale(0);transition:transform .2s}
 #stone i:nth-child(3n){border-radius:6px 4px 6px 4px;height:12px}#stone i.spend{background:linear-gradient(160deg,#ffd879,#d98f35)}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 20px 7vh;text-align:center;background:linear-gradient(transparent 35%,rgba(20,13,6,.62));transition:opacity .9s;text-shadow:0 2px 3px rgba(20,12,4,.8),0 0 30px rgba(20,12,4,.55)}
-#title.off{opacity:0;pointer-events:none}
+#title.off{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .9s,visibility 0s .9s}
 h1{font-size:clamp(40px,7.4vw,86px);font-weight:600;letter-spacing:-.01em;line-height:1;color:#fff3d2}
 #title p{font-size:clamp(17px,2.1vw,23px);line-height:1.36;margin:14px 0 22px;max-width:34em}
 button{font:inherit;color:#241709;background:linear-gradient(#ffe7a8,#efb859);border:0;border-radius:5px;padding:12px 30px 13px;font-size:20px;font-weight:600;cursor:pointer;box-shadow:0 2px 0 #9a6420,0 8px 22px rgba(0,0,0,.35)}
 button:hover{background:linear-gradient(#fff0c4,#f6c56a)}button:active{transform:translateY(2px);box-shadow:0 0 0 #9a6420}button:focus-visible{outline:3px solid #fff3d2;outline-offset:3px}
-#card{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(90vw,520px);text-align:center;opacity:0;transition:opacity .8s,transform .8s;pointer-events:none;text-shadow:0 1px 3px rgba(20,12,4,.95),0 0 22px rgba(20,12,4,.9)}
-#card.on{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}#card.low{top:auto;bottom:3vh;transform:translate(-50%,0);width:min(94vw,720px)}
+#card{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(90vw,520px);text-align:center;opacity:0;visibility:hidden;transition:opacity .8s,transform .8s,visibility 0s .8s;pointer-events:none;text-shadow:0 1px 3px rgba(20,12,4,.95),0 0 22px rgba(20,12,4,.9)}
+#card.on{opacity:1;visibility:visible;transform:translate(-50%,-50%);pointer-events:auto;transition:opacity .8s,transform .8s}#card.low{top:auto;bottom:2.4vh;transform:translate(-50%,0);width:min(94vw,760px)}
+#card .src{font-size:13px;font-style:italic;opacity:.85;margin:4px 0}
 #card::before{content:"";position:absolute;inset:-60px -90px;z-index:-1;background:radial-gradient(closest-side,rgba(20,13,6,.72),rgba(20,13,6,.5) 55%,transparent)}
 #card h2{font-size:clamp(28px,4.4vw,44px);font-weight:600;color:#ffe9ba;line-height:1.05}#card p{font-size:clamp(16px,1.9vw,20px);line-height:1.38;margin:9px 0}
 #card button{margin-top:9px;text-shadow:none}
 .tally{display:flex;justify-content:center;gap:54px;margin:10px 0 4px;font-size:20px}.tally b{display:block;font-size:clamp(40px,6vw,60px);line-height:1;font-variant-numeric:tabular-nums}.tally .you{color:#ffe3a0}.tally .them{color:#ffc2ab}
 #mute{position:fixed;right:10px;bottom:10px;background:none;color:#fbf3df;box-shadow:none;font-size:14px;font-weight:400;font-style:italic;padding:8px 10px;opacity:.8;text-shadow:0 1px 3px #000}
 #mute:hover{background:none;opacity:1}
+#zoom{position:fixed;left:12px;bottom:12px;display:flex;gap:6px;opacity:0;visibility:hidden;transition:opacity .5s}#zoom.on{opacity:.85;visibility:visible}#zoom:hover{opacity:1}
+#zoom button{width:38px;height:38px;padding:0;font-size:22px;line-height:1;color:#fbf3df;background:rgba(30,20,10,.45);box-shadow:none;border-radius:4px;text-shadow:0 1px 2px #000}#zoom button:hover{background:rgba(30,20,10,.7)}
 #wait{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;font-style:italic;padding:30px;text-align:center}
-@media(max-width:640px){#line{font-size:18px;bottom:58px}#would{font-size:16px;top:52px}#year{font-size:25px}.town b{font-size:17px}.town i{font-size:14px}.tally{gap:34px}#stone i{width:10px;height:9px}#stone div{gap:2px}}
+@media(max-width:640px){#zoom{left:auto;right:10px;bottom:auto;top:12px;flex-direction:column}#line{font-size:18px;bottom:58px}#would{font-size:16px;top:52px}#year{font-size:25px}.plan{font-size:14px}.tally{gap:34px}#stone i{width:10px;height:9px}#stone div{gap:2px}}
 @media(max-height:560px){#card p{margin:5px 0;font-size:15px}#card h2{font-size:26px}}
 </style>
 </head>
@@ -53,6 +55,7 @@ button:hover{background:linear-gradient(#fff0c4,#f6c56a)}button:active{transform
 <div id="stone" class="over">stone<div></div></div>
 <div id="card"></div>
 <div id="title"><h1>Turn the Road</h1><p>Everyone crossing this valley goes through somebody else's town. Put down one house, draw a road to its door, and see if you can turn the country your way.</p><button id="begin">Begin, 1220</button></div>
+<div id="zoom" inert><button id="nearer" aria-label="Closer">+</button><button id="further" aria-label="Further away">−</button></div>
 <button id="mute">Sound on</button>
 <div id="wait">Walking the valley</div>
 <script>/*CODE*/</script>
