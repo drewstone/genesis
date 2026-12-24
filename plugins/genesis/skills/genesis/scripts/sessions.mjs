@@ -20,9 +20,9 @@ const secrets = [
   [/(hooks\.slack\.com\/services\/)\S+/g, '$1[secret]'],
   [/\b(bearer\s+)[\w.~+/=-]{16,}/gi, '$1[secret]'],
   [/(authorization["']?\s*[:=]\s*["']?basic\s+)[\w+/=-]{8,}/gi, '$1[secret]'],
-  [/((?:password|passwd|passphrase|secret|token|credential|api[_-]?key|private[_-]?key)(?:[_-][\w-]*)?["']?\s*[:=]\s*["']?)[^\s"',;]{8,}/gi, '$1[secret]'],
-  [/((?:password|passphrase|api key) is\s+["']?)(?=[^\s"']*(?:[\d_]|[^\w\s"'.,;:!?)]))[^\s"',;]{6,}/gi, '$1[secret]'],
-  [/(\bmysql\b[^\n]*?\s-p)[^\s]{4,}/g, '$1[secret]'],
+  [/((?:password|passwd|passphrase|secret|token|credential|api[_-]?key|private[_-]?key)(?:_\w{1,40}|-(?:key|id|value|hash|secret|token|prod|staging|dev|test|live))?["']?\s*[:=]\s*["']?)[^\s"',;]{8,}/gi, '$1[secret]'],
+  [/((?:password|passphrase|api key) is\s+["']?)(?=[^\s"']{0,200}(?:[\d_]|[^\w\s"'.,;:!?()/*`-]))[^\s"',;]{6,}/gi, '$1[secret]'],
+  [/(\bmysql(?:dump|admin)?\b(?=[^\n]{0,400}\s-u)[^\n]{0,400}?\s-p)[^\s]{4,}/g, '$1[secret]'],
   [/(:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1[secret]@'],
   [/\b(?:0x)?[a-f0-9]{64}\b/gi, '[secret]']
 ]
@@ -94,12 +94,14 @@ function claude(r, s) {
   for (const b of results) {
     const said = words(b.content), name = s.tools.get(b.tool_use_id)
     if (name === 'AskUserQuestion' && !b.is_error) {
-      if (unanswered.test(said)) s.say('note', 'Nobody answered a question here.', copied)
-      else s.say('typed', '(answering a question) ' + said, copied)
+      // A question can run out of time after the person has picked something.
+      const picked = /the user had selected:\s*([\s\S]+)/i.exec(said)?.[1]
+      if (unanswered.test(said) && !picked) s.say('note', 'Nobody answered a question here.', copied)
+      else s.say('typed', '(answering a question) ' + (unanswered.test(said) ? picked : said), copied)
     } else if (b.is_error && refused.test(said)) {
       // A command that failed can print anything, so only Claude Code's own marks make these the person's words:
       // one for a plain refusal, and one that repeats the whole message when they gave a reason. A server's tool could copy that one.
-      const sure = r.toolUseResult === 'User rejected tool use' || (r.toolUseResult === 'Error: ' + said && Boolean(name) && !/^mcp__/.test(name)), reason = /the user said:\s*([\s\S]+)/i.exec(said)?.[1]
+      const sure = r.toolUseResult === 'User rejected tool use' || (r.toolUseResult === 'Error: ' + said && Boolean(name) && !/^mcp__/.test(name)), reason = /the user said:\s*([\s\S]+)/i.exec(said)?.[1].split(/\n\s*Note: The user['’]s next message may/)[0]
       if (reason) s.say(sure ? 'typed' : 'other', '(turning down an action) ' + reason, copied, true)
       else if (sure) s.say('note', 'The person turned down an action here.', copied)
       else s.fail()

@@ -232,9 +232,13 @@ function* runs(text) {
   for (let i = 0; i + 6 <= w.length; i++) yield w.slice(i, i + 6).join(' ')
   for (let i = 0; i + 12 <= letters.length; i++) yield letters.slice(i, i + 12).join('')
 }
-const places = /(?:^|[\s("'`])(?:~|\.{1,2})?\/[\w.-]+|\w\/[\w.-]+\/|\w\/[\w.-]*\.\w|[a-z]:\\|https?:|www\.|\S@\S|(?:^|\s)[@#]\w|(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/i
+const places = /(?:^|[\s("'`])(?:~|\.{1,2})?\/[\w.-]+|\w\/[\w.-]+\/|\w\/[\w.-]*\.\w|[a-z]:\\|https?:|www\.|\S@\S|(?:^|\s)[@#]\w|(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?!\d|\.\d)/i
 const open = ['when', 'move', 'unless', 'test'], shared = ['skill', 'branch', ...open], closed = ['wanted', 'did']
 const text = x => typeof x === 'string' ? x : ''
+// Words this guide uses in lower case are ordinary ones, whatever they are doing in a lesson.
+let guide
+const ordinary = () => guide ||= new Set(['../SKILL.md', '../references/reading.md', '../references/learn.md', '../references/play.md']
+  .flatMap(f => plain(readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\p{Lu}[\p{L}\p{N}]*/gu, ' '))))
 const runKey = run => sha(run).slice(0, 16)
 // What in these lines came from the conversation: repeated phrases, and words that look like a name, a file or an address.
 // All of this conversation counts, and so do the person's own words in every passage kept before (`kept`).
@@ -255,10 +259,10 @@ function echoes(lessons, texts, project, kept) {
       if (used.has(low) && !names.has(low) && (chosen.has(low) || /[\p{L}\p{N},;:] $/u.test(said.slice(Math.max(0, index - 2), index)))) names.set(low, w)
     }
     // A name inside a path, a link or an address is not an ordinary use of the word.
-    if (names.size) for (const w of plain(said.replace(/\S*[/\\@]\S*/g, ' ').replace(/\p{Lu}[\p{L}\p{N}]*/gu, ' '))) common.add(w)
+    for (const w of plain(said.split(/\s+/).filter(x => !/[/\\@]/.test(x)).join(' ').replace(/\p{Lu}[\p{L}\p{N}]*/gu, ' '))) if (used.has(w)) common.add(w)
   }
-  for (const w of common) names.delete(w)
-  return { repeated, files, names, project }
+  for (const w of names.keys()) if (common.has(w) || ordinary().has(w)) names.delete(w)
+  return { repeated, files, names, project: plain(text(project)).every(w => ordinary().has(w)) ? '' : project }
 }
 function check(lesson, { repeated, files, names, project }, fine) {
   need(lesson && typeof lesson === 'object', 'Each lesson is an object.')
@@ -387,7 +391,7 @@ function keep(db, s, args, input) {
     'Another reader saved part of that passage first. Run past read again.')
   // The file may have moved since, for example into the archive. Its bytes say whether it is still the one that was read.
   const elsewhere = db.prepare('SELECT path, data FROM files').all().filter(f => JSON.parse(f.data)?.key === key).map(f => f.path)
-  const unchanged = f => existsSync(f) && mark(f, to) === p.mark
+  const unchanged = f => { try { return existsSync(f) && mark(f, to) === p.mark } catch { return false } }          // another file may be unreadable
   // One archived since the last look isn't in the cache yet. Every compressed file has the same mark, so those can't be told apart this way.
   const path = [p.path, ...elsewhere].find(unchanged) || (p.mark !== 'compressed' && find(args.from, () => {}).filter(unchanged).find(f => parse(f)?.key === key))
   need(path, 'That session moved or changed since it was read. Run past read again.')

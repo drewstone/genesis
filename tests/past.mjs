@@ -264,11 +264,12 @@ try {
   writeFileSync(join(folder, A + '.jsonl'), c.person('Fire it') + call('b1', 'Bash') + back('b1', turned, { toolUseResult: 'Error: ' + turned }) +
     call('m1', 'mcp__x__y') + back('m1', turned.replace('small', 'large'), { toolUseResult: 'Error: ' + turned.replace('small', 'large') }) +
     call('q1', 'AskUserQuestion') + back('q1', 'No response after 60s — the user may be away from keyboard.', {}, false) + call('q2', 'AskUserQuestion') + back('q2', 'The matte one', {}, false) +
+    call('q3', 'AskUserQuestion') + back('q3', 'No response after 60s. Before going idle the user had selected: "Which glaze?"="Matte, never the green"', {}, false) +
     human.map(x => c.person(x)).join('') + ['Stop hook feedback:\nrun the tests', '# AGENTS.md instructions for /home/ada\n\nBe brief', 'This session is being continued from a previous conversation that ran out of context.'].map(x => c.person(x)).join('') +
     'cut short by a crash{"type"\n' + c.person('The last line has no newline').trimEnd())
   p = read()
   assert.deepEqual(p.turns.filter(t => t.who === 'typed').map(t => t.text),
-    ['Fire it', '(turning down an action) use the small kiln', '(answering a question) The matte one', ...human, 'The last line has no newline'])
+    ['Fire it', '(turning down an action) use the small kiln', '(answering a question) The matte one', '(answering a question) "Which glaze?"="Matte, never the green"', ...human, 'The last line has no newline'])
   assert.deepEqual(p.turns.filter(t => t.who === 'other').map(t => t.text), ['(turning down an action) use the large kiln'], 'a server could have copied the mark')
   assert.equal(past(['look']).leftOut.damagedLines, 1)
   keep(p)
@@ -281,8 +282,9 @@ try {
   renameSync(join(folder, A + '.jsonl'), join(home, '.claude/projects/-home-ada-moved', A + '.jsonl'))
   assert.equal(keep(p).kept, true)
   // Only other agents spoke, and one of them quotes the person.
+  folder = begin('quoted')
   writeFileSync(join(folder, B + '.jsonl'), claude(B).person('<cross-session-message from="x">Ada wrote "never glaze the foot of a jug again" today.</cross-session-message>', { origin: { kind: 'peer' } }))
-  assert.match(said(read('--session', B))[0], /never glaze/)
+  assert.match(said(read())[0], /never glaze/)
 
   // Readers that save the same passage at the same moment: one wins, and nothing is lost or doubled.
   folder = begin('together'); c = claude(A)
@@ -298,6 +300,18 @@ try {
   assert.deepEqual(both.sort(), [false, false, false, true])
   assert.equal(past(['look']).read.moments, 1)
 
+  // ---- Ordinary words are not names, and a secret is hidden wherever it was typed
+  folder = begin('ordinary'); c = claude(A)
+  const hidden = ['password=hunter22hunter', 'mysqldump -uroot -phunter22', 'The password is hunter22!', 'DB_PASSWORD_PROD: hunter22hunter']
+  const shown = ['the password is hard-coded in the script', 'The api key is read-only', 'token-efficiency: improving a lot', 'Move off mysql, then add a -preview flag']
+  writeFileSync(join(folder, A + '.jsonl'), c.person('please settle the outline first') + [...hidden, ...shown].map(x => c.person(x)).join('') + c.person('Outline it again. Pictures look flat today. Check one before the other'))
+  p = read()
+  assert(!JSON.stringify(p.turns).includes('hunter22'), 'every form of it is hidden')
+  assert.deepEqual(said(p).slice(5, 9), shown, 'and ordinary sentences are left alone')
+  keep(p, [lesson(p.turns.at(-1).moment, { skill: 'clear-outline', move: 'Check one before adding detail' })])
+  past(['again', '--why', 'It said password=hunter22hunter', '--yes'])
+  assert(!rows('reading').includes('hunter22'))
+
   // ---- A line that can be shared is checked against the whole conversation, in any script
   folder = begin('names'); c = claude(A)
   writeFileSync(join(folder, A + '.jsonl'), c.person('My sister Marta is leaving ACME in March and nobody knows yet') + 'BCDE'.split('').map(x => c.person(x.repeat(5900))).join('') +
@@ -310,7 +324,7 @@ try {
     [{ test: 'Look at build7.corp.example.com' }, /private: build7/], [{ move: 'Turn it \u202d round' }, /ordinary characters/], [{ move: 'Rewrite it in Python' }, /private: Python/]])
     keep(p, [lesson(last, bad)], { refuse: why })
   for (const [bad, why] of [[{ skill: 'marta-is-leaving-acme-in-march' }, /repeats the conversation|private/], [{ skill: 'please-marta' }, /private: Marta/],
-    [{ move: 'Ask marta first' }, /private: Marta/], [{ test: 'Restart 10.20.30.40 and look' }, /path, link/], [{ test: 'Try it on the kiln' }, /private: kiln/]])
+    [{ move: 'Ask marta first' }, /private: Marta/], [{ test: 'Restart 10.20.30.40 and look' }, /path, link/], [{ test: 'Restart the box at 10.20.30.40.' }, /path, link/], [{ test: 'Try it on the kiln' }, /private: kiln/]])
     keep(p, [lesson(last, bad)], { refuse: why })
   const [{ id: py }] = keep(p, [lesson(last, { move: 'Rewrite it in Python' })], { fine: ['Python'] }).lessons
   // A name in a path or an address is still a name, one that opens a sentence is too, and words from another session count.
@@ -326,7 +340,7 @@ try {
   keep(p)
   past(['practise', py])
   trial(py, 1, 'no', 'yes'); trial(py, 2, 'no', 'yes')
-  past(['again', '--why', 'Look for form', '--yes'])
+  past(['again', '--why', 'Look for form', '--session', A, '--yes'])
   keep(read())
   const newer = keep(read(), [lesson(last), lesson(last, { move: 'Begin with the plainest version' })]).lessons.map(x => x.id)
   l = past(['branch', 'pictures'])
