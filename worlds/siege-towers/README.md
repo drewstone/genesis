@@ -10,7 +10,7 @@ The great gun turns on whatever you have built up most. The main body goes for t
 
 - **Company**: free to move, even in the fight. They can hold one stretch.
 - **Earth**: swallows the great gun's shot and fills a hole. It is also a slope they can run up.
-- **Small guns**: good against a crowd, poor against armour. On bare stone they shake your own wall down.
+- **Small guns**: good against a crowd, poor against armour. On bare stone they shake your own wall down. In the fight you can charge one twice over, once an assault. It goes straight through armour, and what it stands on pays: a load of earth, or a crack in the wall.
 - **Crossbows**: one man at a time, straight through armour, on both sides of a tower.
 - **Greek fire**: three jars for the whole night. Hang one, then light it when the ditch is full.
 - **Carts**: nothing now, more townspeople later.
