@@ -9,7 +9,7 @@ const RULES = (() => {
     { name: 'Janissaries', hp: 10, armour: 3, cross: 9, blow: 1.5 }];
   const T = { // everything that can be tuned
     lose: 30, hands: 4, clean: 1, earth: 1, gun: 2, bows: 2, fire: 2, carts: 2, cartWait: 1, cartMost: 2,
-    shotAt: 8, gunEvery: 2.6, gunHits: 3, gunHarm: 4, bowEvery: 1.9, bowHarm: 6, fireHarm: 12,
+    shotAt: 8, gunEvery: 2.6, gunHits: 3, gunHarm: 4, bowEvery: 1.7, bowHarm: 6, fireHarm: 12,
     jars: 3, range: 2, size: [1, 1.2, .85], guard: 5, guardHarm: .3, men: 60, menHarm: 9, menHeal: 25, step: 1.3, many: 1.5, bank: 4.5 };
   const NIGHTS = [ // three shapes of night. For each assault, [kind, how many] at each place they come. You are shown the shape before you start.
     { name: 'wave after wave', of: [[[0, 11], [0, 8]], [[0, 20], [0, 16]], [[0, 24], [0, 20]], [[1, 16], [0, 18]], [[1, 17], [1, 13], [0, 14]], [[2, 11], [1, 14]], [[2, 14], [2, 10], [1, 14]]] },

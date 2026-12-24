@@ -1,6 +1,6 @@
 # The decision
 
-**Before each assault you can see where they will come and where the great gun is pointing, and you have hands for about two jobs: do you spend them on the stretch about to be attacked, the stretch about to be shot, or on having more hands later?**
+**Before each assault you can see where they will come and where the great gun is pointing, and you have people for about two jobs: do you spend them on the stretch about to be attacked, the stretch about to be shot, or on having more people later?**
 
 What makes it hard: every answer costs you one of the others.
 
@@ -10,7 +10,7 @@ What makes it hard: every answer costs you one of the others.
 - Crossbows on a tower cover the stretch on each side and go through armour, one man at a time.
 - Greek fire clears a ditch, if you light it at the right second. There are three jars for the whole night, so each one is "now, or keep it for the Janissaries?"
 - The armoured company can stop anything, in one place.
-- Carts sent into the city bring one more hand for every assault after this one, and for this one they do nothing.
+- Carts sent into the city bring one more gang for every assault after this one, and for this one they do nothing.
 
 You start with earth and small guns. Crossbows, carts and Greek fire arrive one at a time with the next three assaults. The whole night's order is drawn at the top from the start, and nights come in three shapes: wave after wave, everywhere at once, one great push.
 
@@ -30,20 +30,20 @@ A scripted plan is only as good as the hand that plays it, so each one is played
 |---|---|---|
 | One idea: Greek fire wherever they come, earth under the gun | 0 | 0 |
 | One idea: guns until the fire arrives, then fire | 4 | 4 |
-| One idea: only ever push down tonight's number | 8 | 4 |
-| One idea: crossbows | 3 | 2 |
+| One idea: only ever push down tonight's number | 9 | 5 |
+| One idea: crossbows | 7 | 5 |
 | One idea: one strong place | 2 | 2 |
 | One idea: guns wherever they come | 1 | 2 |
 | Guns behind earth; earth only; random; nothing | 0 | 0 |
 | Guns that move with the attack, saving what the great gun is about to take | 28 | 26 |
-| Drawing them to one strong place, and mending every other hole | 30 | 25 |
-| A net of crossbows, carts when it is quiet | 11 | 13 |
+| Drawing them to one strong place, and mending every other hole | 30 | 28 |
+| A net of crossbows, carts when it is quiet | 19 | 18 |
 
 Before the jars were counted, the first of these won 57 nights in 60 with a good hand and 3 in 60 with a clumsy one. My first test had given it 0%, because its hand lit the fire too early.
 
-So there are two good ways to win, and a third that is weak. Which is best depends on the night: out of 15 nights of each shape, moving guns win 12, 9 and 7, and one strong place wins 13, 7 and 10. On 32 of the 45 nights some of the three win and some lose.
+So there are three ways to win, and none is safe. The crossbow net was the weak one (11 and 13) until the crossbows were made to shoot a little faster, one bolt every 1.7 seconds in place of 1.9. Which is best depends on the night. Out of 15 nights of each shape (wave after wave, everywhere at once, one great push), moving guns win 12, 9 and 7, one strong place wins 13, 6 and 11, and the net wins 9, 6 and 4. On 26 of the 45 nights some of the three win and some lose; on 12 all of them win, and on 7 none does.
 
-`node making/without.cjs <piece> 18` takes one piece away. With everything, at least one of the three plans reaches sunrise on 17 nights in 18. Without earth, 0. Without small guns, 3. Without crossbows, 12. Without carts or without Greek fire it is still 17, so neither is needed to win. That was measured just before the first assault was made smaller and the carts quicker.
+`node making/without.cjs <piece> 18` takes one piece away. With everything, at least one of the three plans reaches sunrise on 16 nights in 18. Without earth, 0. Without small guns, 10. Without crossbows, 11. Without carts, 16. Without Greek fire, 18, though those are different nights won by different plans. So carts and fire are not needed to win; they are choices, not keys. That is the weakest part of the rules.
 
 ## What the best of the kind do
 
