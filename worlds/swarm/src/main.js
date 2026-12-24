@@ -46,7 +46,7 @@ async function main() {
     if (S.phase == 'wait') { S.start(); ever = true } else if (menu() && overT > 1.6) { const again = S.phase == 'lost' && dawn && dawn.day > 1 && Math.abs(e.clientY - overY) > 24, d = dawn; fresh(); again ? S.resume(d) : S.start(); ever = true }
   }
   function take(e) { // put a finger on the bark
-    let f = S.fingers.find(f => !f.on); if (!f) { if (S.fingers.length > 1) return; f = { on: false }; S.fingers.push(f) } put(f, e); f.on = true; f.hover = false; f.drop = false; f.tr = []; f.grab = under(e); f.fetch = guardsUnder(e); ptr.set(e.pointerId, f); return f
+    let f = S.fingers.find(f => !f.on); if (!f) { if (S.fingers.length > 1) return; f = { on: false }; S.fingers.push(f) } put(f, e); f.on = true; f.hover = false; f.drop = false; f.tr = []; f.grab = under(e); f.recall = guardsUnder(e); ptr.set(e.pointerId, f); return f
   }
   // what you press is what you see: a ball stands out from the bark and carries its number above it, so press any of that and you have hold of it
   function under(e) { const u = clamp(Math.min(W, H) / 720, .74, 1.5); for (const h of S.hornets) if ((h.st == 'walk' || h.st == 'mark') && h.n > h.pinN * .4) { const [x, y, k] = spot(h.u, h.v, 2.4), r = ringR(h, k) + 14 * u; if (Math.abs(e.clientX - x) < r && e.clientY > y - r - 52 * u && e.clientY < y + r) return h.id } return 0 }
@@ -62,7 +62,7 @@ async function main() {
     if (d.menu && !mouse) { // on a touch screen a menu waits for the finger to rest or lift
       let due = t + 260, more = 3; const rest = () => { if (downs.get(e.pointerId) != d || d.moved) return; const n = performance.now(); if (n > due + 50 && more--) { due = n + 60; setTimeout(rest, 60); return } /* we were busy: let the finger's own news arrive before deciding that it rests */ d.mine = true; d.menu = false; begin(e); take(e); wake() }; setTimeout(rest, 260); return
     }
-    if (d.menu) begin(e); if (S.phase == 'day' && alive(e)) d.mine = true; const f = take(e); if (f && (f.grab || f.fetch)) d.mine = true; wake(); pressed += performance.now() - t
+    if (d.menu) begin(e); if (S.phase == 'day' && alive(e)) d.mine = true; const f = take(e); if (f && (f.grab || f.recall)) d.mine = true; wake(); pressed += performance.now() - t
   });
   ui.addEventListener('pointermove', e => {
     if (!ready) return; const l = e.getCoalescedEvents ? e.getCoalescedEvents() : [], f = ptr.get(e.pointerId), d = downs.get(e.pointerId);
@@ -185,7 +185,7 @@ async function main() {
       const [x, y, k] = spot(h.u, h.v, 2.4), r = ringR(h, k), a0 = Math.PI * .75, grip = h.n < h.pinN ? 0 : 1 - h.idle / RULE.hold(h.n);
       // the outer thread is how long they will hold her without you; it runs out, then they start to let go
       { x2.lineCap = 'butt'; const R1 = r + 9 * u, slip = grip <= .22; x2.beginPath(); x2.arc(x, y, R1, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(grip, 0, 1)); x2.lineWidth = 2.4 * u; x2.globalAlpha = clamp((h.n - 14) / 40, 0, 1) * (slip ? .55 + .45 * Math.sin(tm * 14) : .85); x2.strokeStyle = slip ? '#ff7a52' : '#fff1d0'; x2.stroke(); if (slip) { x2.beginPath(); x2.arc(x, y, R1, 0, TAU); x2.lineWidth = 1.6 * u; x2.setLineDash([5 * u, 7 * u]); x2.stroke(); x2.setLineDash([]) } }
-      if (h.weak > .7 && (hint.weak || 0) < 5) { hint.weak = (hint.weak || 0) + dt; line(2, 'weak', h.few ? 'Too few to cook her. Fetch more.' : 'They are cooling. Rub faster.', [[x, y + r + 34 * u], [x, y - r - 62 * u]], 27 * u, clamp((h.weak - .7) * 6, 0, 1), 600, '255,214,160') } block(x, y, r);
+      if (h.weak > .7 && (hint.weak || 0) < 5) { hint.weak = (hint.weak || 0) + dt; line(2, 'weak', h.few ? 'Too few to cook her. Gather more.' : 'They are cooling. Rub faster.', [[x, y + r + 34 * u], [x, y - r - 62 * u]], 27 * u, clamp((h.weak - .7) * 6, 0, 1), 600, '255,214,160') } block(x, y, r);
       const sp = Math.PI * 1.5, an = T => a0 + sp * clamp((T - 24) / 30, 0, 1), al = clamp((h.n - 14) / 40, 0, 1); x2.lineCap = 'round'; x2.globalAlpha = al; const arc = (a, b, w, c) => { x2.beginPath(); x2.arc(x, y, r, a, b); x2.lineWidth = w * u; x2.strokeStyle = c; x2.stroke() };
       arc(a0, a0 + sp, 7, 'rgba(15,8,2,.5)'); arc(an(45), an(50), 7, 'rgba(255,205,120,.38)'); arc(an(50.4), a0 + sp, 7, 'rgba(255,70,40,.42)'); if (h.dose > 0) arc(an(45), an(45 + 5 * Math.min(1, h.dose / h.need)), 7, 'rgba(255,240,205,.98)'); const over = h.T > 50; arc(a0, an(h.T), 2.6, over ? '#ff6a4a' : h.T >= 45 ? '#ffe9b8' : '#ffb04a'); const t = an(h.T); x2.beginPath(); x2.arc(x + Math.cos(t) * r, y + Math.sin(t) * r, 5.2 * u, 0, TAU); x2.fillStyle = over ? '#ff5a3a' : '#fff4dc'; x2.fill(); x2.globalAlpha = 1; /* above the ball, where a thumb does not cover it */ line(0, 'T' + h.id, `${Math.floor(h.T)}°`, [[x, y - r - 17 * u], [x + r + 48 * u, y - r * .3], [x - r - 48 * u, y - r * .3], [x, y + r + 52 * u]], (over ? 46 : 38) * u, al, 600, over ? '255,150,120' : h.T >= 45 ? '255,236,190' : '255,214,160')
     }
