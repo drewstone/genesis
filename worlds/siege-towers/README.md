@@ -1,5 +1,7 @@
 # Seven shots before sunrise
 
+![The ditch below the wall at night. Dozens of ladders are coming up at two stretches, one held by soldiers behind heaped earth, the other by a single small gun.](fight.jpg)
+
 Tower defense on the land wall of Constantinople, on the last night of the siege, 29 May 1453. Seven assaults come before the sun does. Before each one you see where they will attack and where the great gun is pointing, and you have enough townspeople for about two jobs. If 150 of them get in, the city falls.
 
 It is the second game on this wall. [The first](../siege) made a better picture than a game. This one keeps its wall, its night and its army, and changes what you do.
