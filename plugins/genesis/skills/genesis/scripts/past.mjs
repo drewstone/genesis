@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { DatabaseSync } from 'node:sqlite'
 import r from './rules.js'
-import { find, here, mark, parse, unpacks, version } from './sessions.mjs'
+import { find, here, mark, parse, redact, unpacks, version } from './sessions.mjs'
 import { character, prepare, record, saveFile } from './store.mjs'
 
 const usage = `Genesis · learn from past sessions
@@ -120,7 +120,15 @@ function scan(db, s, from) {
   const skip = why => { skipped[why] = (skipped[why] || 0) + 1 }
   const miss = (path, error) => { skip('unreadable'); if (unopened.length < 5) unopened.push(path + ': ' + error.message) }
   const paths = find(from, miss), cached = new Map(db.prepare('SELECT path, stamp, data FROM files').all().map(row => [row.path, row]))
-  const fresh = [], code = version(files.code)
+  const fresh = [], code = version(files.code) + version(fileURLToPath(import.meta.url))
+  const put = db.prepare('INSERT INTO files VALUES (?, ?, ?) ON CONFLICT(path) DO UPDATE SET stamp = excluded.stamp, data = excluded.data')
+  // Saved as it goes, so a first look that is cut short does not start again from nothing.
+  const save = () => {
+    if (!fresh.length) return
+    db.exec('BEGIN IMMEDIATE')
+    for (const row of fresh.splice(0)) put.run(...row)
+    db.exec('COMMIT')
+  }
   for (const path of paths) {
     let info
     try {
@@ -129,27 +137,25 @@ function scan(db, s, from) {
       else {
         try {
           const x = parse(path)
-          info = x && { key: x.key, id: x.id, tool: x.tool, project: x.project, child: x.child, parent: x.parent, end: x.end,
+          info = x && { key: x.key, id: x.id, tool: x.tool, project: x.project, child: x.child, parent: x.parent, end: x.end, broken: x.broken,
             last: x.turns.findLast(t => t.at)?.at || null,
             items: exchanges(x.turns).map(e => ({ id: name(e[0]), who: e[0].who, start: e[0].start, size: weigh(e), text: sha(e[0].text).slice(0, 12), ...(e[0].copied && { copied: true }) })) }
         } catch (error) {
           if (error.message !== 'compressed') throw error
           info = { compressed: true }
         }
-        fresh.push([path, stamp, JSON.stringify(info)])
+        if (fresh.push([path, stamp, JSON.stringify(info)]) >= 25) save()
       }
     } catch (error) { miss(path, error); continue }          // one bad file never hides the others
     if (!info) skip('notSessions')
     else if (info.compressed) skip('compressed')
     else if (info.child) skip('helpers')
-    else sessions.push({ ...info, path })
+    else {
+      sessions.push({ ...info, path })
+      if (info.broken) skipped.damagedLines = (skipped.damagedLines || 0) + info.broken
+    }
   }
-  if (fresh.length) {
-    const put = db.prepare('INSERT INTO files VALUES (?, ?, ?) ON CONFLICT(path) DO UPDATE SET stamp = excluded.stamp, data = excluded.data')
-    db.exec('BEGIN IMMEDIATE')
-    for (const row of fresh) put.run(...row)
-    db.exec('COMMIT')
-  }
+  save()
   forks(s, sessions)
   return { sessions: sessions.sort((a, b) => (b.last || '').localeCompare(a.last || '') || b.end - a.end), skipped, skip, unopened }
 }
@@ -178,7 +184,7 @@ function choose({ sessions, skip }, { session, since, programs }) {
   return sessions.filter(x => {
     if (since && !(Date.parse(x.last) >= from)) return false
     if (inside(x)) { skip('thisSession'); return false }
-    if (!programs && !x.items.some(i => i.who === 'typed')) { skip('nobodyTyped'); return false }
+    if (!programs && !x.items.some(i => i.who !== 'program')) { skip('nobodyTyped'); return false }
     return true
   })
 }
@@ -226,25 +232,35 @@ function* runs(text) {
   for (let i = 0; i + 6 <= w.length; i++) yield w.slice(i, i + 6).join(' ')
   for (let i = 0; i + 12 <= letters.length; i++) yield letters.slice(i, i + 12).join('')
 }
-const places = /(?:^|[\s("'`])(?:~|\.{1,2})?\/[\w.-]+|\w\/[\w.-]+\/|\w\/[\w.-]*\.\w|[a-z]:\\|https?:|www\.|\S@\S|(?:^|\s)[@#]\w/i
-const open = ['when', 'move', 'unless', 'test'], closed = ['wanted', 'did']
+const places = /(?:^|[\s("'`])(?:~|\.{1,2})?\/[\w.-]+|\w\/[\w.-]+\/|\w\/[\w.-]*\.\w|[a-z]:\\|https?:|www\.|\S@\S|(?:^|\s)[@#]\w|(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/i
+const open = ['when', 'move', 'unless', 'test'], shared = ['skill', 'branch', ...open], closed = ['wanted', 'did']
+const text = x => typeof x === 'string' ? x : ''
+const runKey = run => sha(run).slice(0, 16)
 // What in these lines came from the conversation: repeated phrases, and words that look like a name, a file or an address.
-// A reader may remember earlier passages, so all of the conversation counts, and so does everything kept before.
-function echoes(lessons, texts) {
-  const lines = lessons.flatMap(one => open.map(k => one?.[k])).filter(x => typeof x === 'string')
-  const phrases = new Set(lines.flatMap(line => [...runs(line)])), repeated = new Set()
+// All of this conversation counts, and so do the person's own words in every passage kept before (`kept`).
+function echoes(lessons, texts, project, kept) {
+  const lines = lessons.flatMap(one => shared.map(k => text(one?.[k]))), used = new Set(lines.flatMap(plain))
+  const phrases = new Set(lines.flatMap(line => [...runs(line)])), repeated = new Set([...phrases].filter(kept))
   const odd = new Set(lines.flatMap(line => line.match(/[\p{L}\p{N}_-]+(?:[./\\][\p{L}\p{N}_-]+)+/gu) || []).filter(w => /\p{L}{2}/u.test(w)))
-  const capital = new Set(lines.flatMap(line => line.match(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}\p{N}]+/gu) || []))
-  const names = new Set([...odd].filter(w => w.includes('.'))), common = new Set()          // a file or a host, whoever said it
-  for (const text of texts) {
-    for (const run of runs(text)) if (phrases.has(run)) repeated.add(run)
-    for (const w of odd) if (text.toLowerCase().includes(w.toLowerCase())) names.add(w)
-    for (const [w] of text.matchAll(/(?<=[\p{L}\p{N},;:] )\p{Lu}[\p{L}\p{N}]+/gu)) if (capital.has(w)) names.add(w)
-    if (capital.size) for (const w of plain(text.replace(/\p{Lu}[\p{L}\p{N}]*/gu, ' '))) common.add(w)
+  // A capital heard only at the start of a sentence is usually an ordinary word. Treat it as a name
+  // when a lesson gives it a capital in the middle of a line, or builds a skill's name from it.
+  const chosen = new Set(lessons.flatMap(one => [...plain(text(one?.skill)), ...plain(text(one?.branch)),
+    ...open.flatMap(k => text(one?.[k]).match(/(?<=\S\s)\p{Lu}[\p{L}\p{N}]+/gu) || []).flatMap(plain)]))
+  const files = new Set([...odd].filter(w => w.includes('.'))), names = new Map(), common = new Set()          // a file or a host, whoever said it
+  for (const said of texts) {
+    for (const run of runs(said)) if (phrases.has(run)) repeated.add(run)
+    for (const w of odd) if (said.toLowerCase().includes(w.toLowerCase())) files.add(w)
+    for (const { 0: w, index } of said.matchAll(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}\p{N}]+/gu)) {
+      const [low] = plain(w)
+      if (used.has(low) && !names.has(low) && (chosen.has(low) || /[\p{L}\p{N},;:] $/u.test(said.slice(Math.max(0, index - 2), index)))) names.set(low, w)
+    }
+    // A name inside a path, a link or an address is not an ordinary use of the word.
+    if (names.size) for (const w of plain(said.replace(/\S*[/\\@]\S*/g, ' ').replace(/\p{Lu}[\p{L}\p{N}]*/gu, ' '))) common.add(w)
   }
-  return { repeated, names: new Set([...names].filter(w => odd.has(w) || !common.has(w.toLowerCase()))) }
+  for (const w of common) names.delete(w)
+  return { repeated, files, names, project }
 }
-function check(lesson, { repeated, names }, fine) {
+function check(lesson, { repeated, files, names, project }, fine) {
   need(lesson && typeof lesson === 'object', 'Each lesson is an object.')
   const known = ['moment', 'branch', 'skill', 'stat', 'voice', ...closed, ...open]
   for (const k of Object.keys(lesson)) need(known.includes(k), 'Unknown field "' + k + '" in a lesson.')
@@ -255,13 +271,16 @@ function check(lesson, { repeated, names }, fine) {
   for (const k of [...closed, ...open])
     need(typeof lesson[k] === 'string' && lesson[k].trim() && lesson[k].length <= 320 && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(lesson[k]),
       k + ' needs one line of 1–320 ordinary characters.')
-  // These four lines can be taught to another agent and shown in the tree.
-  for (const k of ['skill', 'branch', ...open]) {
+  // These lines can be taught to another agent and shown in the tree.
+  for (const k of shared) {
     need(!places.test(lesson[k]), 'Take the path, link, address or handle out of "' + k + '". That line can be shared.')
     const hit = [...runs(lesson[k])].find(run => repeated.has(run))
     need(!hit, '"' + k + '" repeats the conversation: “' + hit + '”. Say it in general words. That line can be shared.')
   }
-  const named = [...names].filter(w => !fine.includes(w) && open.some(k => lesson[k].includes(w)))
+  const allowed = new Set(fine.flatMap(plain)), spaced = x => ' ' + plain(x).join(' ') + ' '
+  const named = [...[...files].filter(w => !fine.includes(w) && shared.some(k => lesson[k].includes(w))),
+    ...new Set(shared.flatMap(k => plain(lesson[k])).filter(w => names.has(w) && !allowed.has(w)).map(w => names.get(w))),
+    ...[project].filter(w => plain(text(w)).length && !fine.some(f => spaced(f) === spaced(w)) && shared.some(k => spaced(lesson[k]).includes(spaced(w))))]
   need(!named.length, 'These words may be private: ' + named.join(', ') +
     '. Take out any that name a person, company, project, file or place. List the harmless ones, such as a programming language, in "fine" beside "lessons".')
 }
@@ -317,7 +336,7 @@ function again(db, s, args) {
   need(plan, 'None of those has been read yet, or the files are gone.')
   const { keys, ...shown } = plan
   if (!args.yes) return { ...shown, started: false, ask: 'Tell the person what this covers and costs. Add --yes only after they agree.' }
-  append(db, { type: 'again', at: Date.now(), why: args.why.trim(), keys })
+  append(db, { type: 'again', at: Date.now(), why: redact(args.why.trim()), keys })
   return { ...shown, started: true, next: onward(args) }
 }
 function read(db, s, args) {
@@ -368,11 +387,13 @@ function keep(db, s, args, input) {
     'Another reader saved part of that passage first. Run past read again.')
   // The file may have moved since, for example into the archive. Its bytes say whether it is still the one that was read.
   const elsewhere = db.prepare('SELECT path, data FROM files').all().filter(f => JSON.parse(f.data)?.key === key).map(f => f.path)
-  const path = [p.path, ...elsewhere].find(f => existsSync(f) && mark(f, to) === p.mark)
+  const unchanged = f => existsSync(f) && mark(f, to) === p.mark
+  // One archived since the last look isn't in the cache yet. Every compressed file has the same mark, so those can't be told apart this way.
+  const path = [p.path, ...elsewhere].find(unchanged) || (p.mark !== 'compressed' && find(args.from, () => {}).filter(unchanged).find(f => parse(f)?.key === key))
   need(path, 'That session moved or changed since it was read. Run past read again.')
-  const { turns } = parse(path), { inside } = slice(turns, p, ids, to)
+  const { turns, project } = parse(path), { inside } = slice(turns, p, ids, to)
   const heard = [...turns.map(t => t.text), ...[...s.lessons.values()].flatMap(l => [...l.seen.values()].map(x => x.said))].filter(Boolean)
-  const found = echoes(filed.lessons, heard)
+  const run = db.prepare('SELECT 1 FROM heard WHERE run = ?'), found = echoes(filed.lessons, heard, project, x => run.get(runKey(x)))
   const turn = new Map(inside.filter(name).map(t => [name(t), t])), world = character(db), now = Date.now()
   need(p.ids.every(id => turn.has(id)), 'That session changed since it was read. Run past read again.')
   const lessons = [], same = [], retire = [], enter = [], used = new Set([...s.lessons.keys(), ...Object.keys(world.cards)])
@@ -415,6 +436,9 @@ function keep(db, s, args, input) {
     ids: p.ids, texts: p.texts, model: filed.model, guide: version(files.guide), code: version(files.code), lessons, same })
   for (const id of new Set(retire)) record(db, world, { type: 'retire', id, at: now })
   for (const lesson of new Set(enter)) practise(db, world, lesson, now)
+  // Fingerprints only. They let a later lesson be checked against what was said in another session.
+  const hear = db.prepare('INSERT OR IGNORE INTO heard VALUES (?)')
+  for (const t of turn.values()) for (const x of runs(t.text)) hear.run(runKey(x))
   db.prepare('DELETE FROM given WHERE passage = ?').run(filed.passage)
   return { kept: true, moments: ids.size, lessons: lessons.map(({ id, branch, replaces }) => ({ id, branch, ...(replaces.length && { replaces }) })),
     seenAgain: same.map(l => l.id), next: 'Run past read again, with the same options as before.' }
@@ -430,22 +454,22 @@ function standing(world) {
       ...Object.fromEntries(open.map(k => [k, l[k]])) }
   }
 }
-// A proved lesson stays in use until the one that replaced it has won too.
+// A carried lesson stays in use until the one that replaced it has won too.
 const inUse = (l, world) => current(l) || Boolean(l && !l.withdrawn && l.card && world.cards[l.card] && !world.cards[l.card].closed)
 function branch(db, s, args, want) {
   const world = character(db), all = [...s.lessons.values()].filter(l => inUse(l, world)), show = standing(world), groups = Map.groupBy(all.map(l => ({ branch: l.branch, ...show(l) })), l => l.branch)
-  const list = [...groups].map(([b, ls]) => ({ branch: b, proved: ls.filter(l => l.state === 'equipped').length,
+  const list = [...groups].map(([b, ls]) => ({ branch: b, carried: ls.filter(l => l.state === 'equipped').length,
     practising: ls.filter(l => l.state === 'practice').length, proposals: ls.filter(l => l.state === 'proposal').length }))
   if (!want) return { branches: list.sort((a, b) => b.practising + b.proposals - a.practising - a.proposals) }
   const mine = (groups.get(want) || []).map(({ branch, ...l }) => l).sort((a, b) => b.seen - a.seen || (b.lastSeen || '').localeCompare(a.lastSeen || ''))
   if (!mine.length) return { branch: want, note: 'I have learned nothing there yet.', branches: list.map(b => b.branch) }
-  const proved = mine.filter(l => l.state === 'equipped'), rest = mine.filter(l => l.state !== 'equipped')
+  const carried = mine.filter(l => l.state === 'equipped'), rest = mine.filter(l => l.state !== 'equipped')
   // A lesson that made things worse can't be tried again as it is, so it is the last thing to offer.
   const open = rest.filter(l => l.state !== 'suspended'), half = open.find(l => l.state === 'practice' && l.wins.length)
   const weakest = open.find(l => l.seen > 1) || half || open[0] || rest[0] || null
-  return { branch: want, proved, practising: rest.filter(l => l.state !== 'proposal'), proposals: rest.filter(l => l.state === 'proposal'),
+  return { branch: want, carried, practising: rest.filter(l => l.state !== 'proposal'), proposals: rest.filter(l => l.state === 'proposal'),
     weakest: weakest && { id: weakest.id, because: weakest.state === 'suspended' ? 'It was tried and made things worse. It needs different words before another try.' :
-      weakest.seen > 1 ? 'The same trouble came up ' + weakest.seen + ' times and no lesson for it is proved.' :
+      weakest.seen > 1 ? 'The same trouble came up ' + weakest.seen + ' times and no lesson for it is carried yet.' :
       weakest === half ? 'It helped once and needs a second, different kind of work.' : 'It has never been tried.',
     move: weakest.move, test: weakest.test,
     next: weakest.state === 'suspended' ? 'past lesson ' + weakest.id : weakest.state === 'proposal' ? 'past practise ' + weakest.id : 'trial ' + weakest.id + ' --world ' + args.world },
@@ -477,11 +501,10 @@ export default async function past(argv) {
   const db = new DatabaseSync(saveFile(r.slug(args.world, 'world')))
   try {
     prepare(db)
-    // Several readers may share a save, and one can hold it while it opens a very large session.
-    db.exec('PRAGMA busy_timeout=120000')
     db.exec('CREATE TABLE IF NOT EXISTS reading (seq INTEGER PRIMARY KEY, version INTEGER NOT NULL, data TEXT NOT NULL)')
     db.exec('CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, stamp TEXT NOT NULL, data TEXT NOT NULL)')
     db.exec('CREATE TABLE IF NOT EXISTS given (passage TEXT PRIMARY KEY, data TEXT NOT NULL)')
+    db.exec('CREATE TABLE IF NOT EXISTS heard (run TEXT PRIMARY KEY) WITHOUT ROWID')
     const load = () => replay(db.prepare('SELECT version, data FROM reading ORDER BY seq').all().map(row => {
       need(row.version === 1, 'This save was written by a newer Genesis. Keep the original.')
       return JSON.parse(row.data)
@@ -495,7 +518,7 @@ export default async function past(argv) {
       else if (cmd === 'withdraw') {
         need(args.why?.trim() && args.why.length <= 320, 'Say what was wrong with --why, in up to 320 characters.')
         const world = character(db), card = l.card && world.cards[l.card]
-        append(db, { type: 'withdrawn', at: now, id: l.id, why: args.why.trim() })
+        append(db, { type: 'withdrawn', at: now, id: l.id, why: redact(args.why.trim()) })
         if (card && !card.closed) record(db, world, { type: 'retire', id: card.id, at: now })
         result = { id: l.id, withdrawn: true, note: 'It stays in the history, and I will be reminded not to propose it again.' }
       } else {
@@ -509,8 +532,9 @@ export default async function past(argv) {
     else result = { look, read, again }[cmd](db, load(), args)
     if (result.secondLook) {
       delete result.secondLook.keys
-      result.secondLook.ask = 'Mention this once. If the person agrees: past again --why REASON --yes. If not: past again --no'
+      result.secondLook.ask = 'Mention this once. If the person agrees: past again --why REASON --yes. If not: past again --no --model ' + (args.model || 'YOUR-MODEL-ID')
     }
-    console.log(JSON.stringify(result, null, args.json ? 0 : 2))
+    // JSON leaves some characters that can steer a terminal, and session text can hold them.
+    console.log(JSON.stringify(result, null, args.json ? 0 : 2).replace(/[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')))
   } finally { db.close() }
 }

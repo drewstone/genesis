@@ -8,7 +8,7 @@ Two routes into the same experience are often useful. An engineer may look up **
 
 **A skill** is doing a kind of work well, again and again, on new problems someone else picked. You can have one before anyone measures it.
 
-**Proof** comes from something you can't charm: a stopwatch, a checker, what happens next, or experts who don't know who did the work. Beat the cheapest trick by more than luck, count every try, and pass a second, different test. An owner's approval is not proof. An agent trained to please one person gets better at pleasing, and [people were more often fooled by wrong answers from a model trained on their approval](https://arxiv.org/abs/2409.12822).
+**Proof** comes from something you can't charm: a stopwatch, a checker, what happens next, or experts who don't know who did the work. Beat the cheapest trick by more than luck, count every try, and pass a second, different test. An owner's approval is not proof. An agent trained to please one person gets better at pleasing, and [people were more often fooled by wrong answers from a model trained on human approval](https://arxiv.org/abs/2409.12822).
 
 **Learning** is a gain that lasts. Give two copies of the same model the same new problems, money and time, and give only one of them the lesson. The gap between them is what was learned. Until then a note is a guess.
 

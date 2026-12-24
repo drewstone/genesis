@@ -2,7 +2,7 @@
 // earned by reading. Every session here is invented and lives in a new folder.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -254,6 +254,50 @@ try {
   while ((p = read()).passage) { assert(JSON.stringify(p.turns).length < 40_000); heard += said(p).length; keep(p) }
   assert.equal(heard, 60)
 
+  // The shapes Claude Code really writes, and people who begin a sentence the way a machine does
+  folder = begin('shapes'); c = claude(A)
+  const call = (id, name) => c.line({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input: {} }] } })
+  const back = (id, text, o, error = true) => c.line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: error, content: text }] }, ...o })
+  const turned = refusal.replace(/ To tell.*/, '') + ' To tell you how to proceed, the user said:\nuse the small kiln'
+  const human = ['Stop hook feedback keeps interrupting you, turn it off', '# AGENTS.md instructions are too long, cut them in half', 'This session is being continued from my laptop, so commit first',
+    'Base directory for this skill is wrong, move it', 'Another Claude session sent me this broken link, fix it']
+  writeFileSync(join(folder, A + '.jsonl'), c.person('Fire it') + call('b1', 'Bash') + back('b1', turned, { toolUseResult: 'Error: ' + turned }) +
+    call('m1', 'mcp__x__y') + back('m1', turned.replace('small', 'large'), { toolUseResult: 'Error: ' + turned.replace('small', 'large') }) +
+    call('q1', 'AskUserQuestion') + back('q1', 'No response after 60s — the user may be away from keyboard.', {}, false) + call('q2', 'AskUserQuestion') + back('q2', 'The matte one', {}, false) +
+    human.map(x => c.person(x)).join('') + ['Stop hook feedback:\nrun the tests', '# AGENTS.md instructions for /home/ada\n\nBe brief', 'This session is being continued from a previous conversation that ran out of context.'].map(x => c.person(x)).join('') +
+    'cut short by a crash{"type"\n' + c.person('The last line has no newline').trimEnd())
+  p = read()
+  assert.deepEqual(p.turns.filter(t => t.who === 'typed').map(t => t.text),
+    ['Fire it', '(turning down an action) use the small kiln', '(answering a question) The matte one', ...human, 'The last line has no newline'])
+  assert.deepEqual(p.turns.filter(t => t.who === 'other').map(t => t.text), ['(turning down an action) use the large kiln'], 'a server could have copied the mark')
+  assert.equal(past(['look']).leftOut.damagedLines, 1)
+  keep(p)
+  appendFileSync(join(folder, A + '.jsonl'), '\n' + c.person('And one more'))
+  assert.deepEqual(said(read()), ['And one more'], 'a finished last line is not read twice')
+  // One odd file never hides the others, and a session can move between reading and saving.
+  writeFileSync(join(folder, 'odd.jsonl'), JSON.stringify({ sessionId: 5, type: 'user', message: { content: 'hm' } }) + '\n')
+  p = read('--session', A)
+  mkdirSync(join(home, '.claude/projects/-home-ada-moved'))
+  renameSync(join(folder, A + '.jsonl'), join(home, '.claude/projects/-home-ada-moved', A + '.jsonl'))
+  assert.equal(keep(p).kept, true)
+  // Only other agents spoke, and one of them quotes the person.
+  writeFileSync(join(folder, B + '.jsonl'), claude(B).person('<cross-session-message from="x">Ada wrote "never glaze the foot of a jug again" today.</cross-session-message>', { origin: { kind: 'peer' } }))
+  assert.match(said(read('--session', B))[0], /never glaze/)
+
+  // Readers that save the same passage at the same moment: one wins, and nothing is lost or doubled.
+  folder = begin('together'); c = claude(A)
+  writeFileSync(join(folder, A + '.jsonl'), c.person('Make the spout shorter'))
+  p = read()
+  const both = await Promise.all(Array.from({ length: 4 }, () => new Promise(done => {
+    const child = spawn(process.execPath, [join(skill, 'scripts/genesis.mjs'), 'past', 'keep', '-'], { cwd: dir, env: { GENESIS_HOME: join(home, 'save'), HOME: home } })
+    let out = ''
+    child.stdout.on('data', x => out += x)
+    child.on('close', () => done(JSON.parse(out).kept))
+    child.stdin.end(JSON.stringify({ ...p.file, lessons: [], fine: [] }))
+  })))
+  assert.deepEqual(both.sort(), [false, false, false, true])
+  assert.equal(past(['look']).read.moments, 1)
+
   // ---- A line that can be shared is checked against the whole conversation, in any script
   folder = begin('names'); c = claude(A)
   writeFileSync(join(folder, A + '.jsonl'), c.person('My sister Marta is leaving ACME in March and nobody knows yet') + 'BCDE'.split('').map(x => c.person(x.repeat(5900))).join('') +
@@ -265,26 +309,35 @@ try {
     [{ move: 'Marta likes it plain' }, /private: Marta/], [{ test: 'Try it at ACME' }, /private: ACME/], [{ test: 'Look at kiln/jug.png' }, /path, link/],
     [{ test: 'Look at build7.corp.example.com' }, /private: build7/], [{ move: 'Turn it \u202d round' }, /ordinary characters/], [{ move: 'Rewrite it in Python' }, /private: Python/]])
     keep(p, [lesson(last, bad)], { refuse: why })
+  for (const [bad, why] of [[{ skill: 'marta-is-leaving-acme-in-march' }, /repeats the conversation|private/], [{ skill: 'please-marta' }, /private: Marta/],
+    [{ move: 'Ask marta first' }, /private: Marta/], [{ test: 'Restart 10.20.30.40 and look' }, /path, link/], [{ test: 'Try it on the kiln' }, /private: kiln/]])
+    keep(p, [lesson(last, bad)], { refuse: why })
   const [{ id: py }] = keep(p, [lesson(last, { move: 'Rewrite it in Python' })], { fine: ['Python'] }).lessons
+  // A name in a path or an address is still a name, one that opens a sentence is too, and words from another session count.
+  writeFileSync(join(folder, B + '.jsonl'), claude(B).person('Greta hates the green one. We ship Zenda late, see ~/work/zenda/pay.ts or ask greta@example.org'))
+  p = read()
+  for (const [bad, why] of [[{ move: 'Ask Greta before glazing' }, /private: Greta/], [{ move: 'Tell Zenda early' }, /private: Zenda/], [{ move: 'Say that x is leaving acme in march and nobody knows yet' }, /repeats the conversation/]])
+    keep(p, [lesson(said(p).length && p.turns.at(-1).moment, bad)], { refuse: why })
 
   // ---- The tree never points at a dead end
   const paper = (name, text) => { writeFileSync(join(home, name), text); return join(home, name) }
   const trial = (id, n, before, after) => run(['trial', id, '--world', 'owner', '--family', 'kind-' + n, '--input', paper('in' + n, 'case ' + n), '--expected', paper('want', 'yes'),
     '--before', paper('was', before), '--after', paper('now', after), '--json'])
+  keep(p)
   past(['practise', py])
   trial(py, 1, 'no', 'yes'); trial(py, 2, 'no', 'yes')
   past(['again', '--why', 'Look for form', '--yes'])
   keep(read())
   const newer = keep(read(), [lesson(last), lesson(last, { move: 'Begin with the plainest version' })]).lessons.map(x => x.id)
   l = past(['branch', 'pictures'])
-  assert.deepEqual([l.proved[0].id, l.practising.length], [py, 2], 'a proved lesson stays in sight until its replacement wins')
+  assert.deepEqual([l.carried[0].id, l.practising.length], [py, 2], 'a carried lesson stays in sight until its replacement wins')
   trial(newer[0], 3, 'yes', 'no')
   l = past(['branch', 'pictures'])
-  assert.deepEqual([l.weakest.id, l.next.split(' ')[0]], [newer[1], 'trial'], 'the one that failed is not offered again')
+  assert.deepEqual([l.weakest.id, l.weakest.next.split(' ')[0]], [newer[1], 'trial'], 'the one that failed is not offered again')
   past(['withdraw', newer[1], '--why', 'Not that'])
-  assert.equal(past(['branch', 'pictures']).next, 'past lesson ' + newer[0])
+  assert.equal(past(['branch', 'pictures']).weakest.next, 'past lesson ' + newer[0])
   past(['withdraw', py, '--why', 'Not that either'])
-  assert.deepEqual(past(['branch', 'pictures']).proved, [])
+  assert.deepEqual(past(['branch', 'pictures']).carried, [])
   console.log('Pass · once each, growth, copies, forks, broken files, who spoke, no leaks, no free rank, second looks, Codex')
 } finally {
   rmSync(dir, { recursive: true, force: true })

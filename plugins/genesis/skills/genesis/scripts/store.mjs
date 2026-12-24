@@ -29,7 +29,8 @@ export function saveFile(world) {
 
 const eventTable = 'CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, version INTEGER NOT NULL, data TEXT NOT NULL)'
 export function prepare(db) {
-  db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;')
+  // Several readers may share a save, and one can hold it while it opens a very large session.
+  db.exec('PRAGMA busy_timeout=120000; PRAGMA trusted_schema=OFF;')
   db.exec(eventTable)
 }
 export function character(db) {

@@ -16,8 +16,13 @@ const secrets = [
   [/\b(?:sk|rk|pk|ghp|gho|ghu|ghs|github_pat|xox[abeprs]|glpat|npm|hf)[-_][A-Za-z0-9_-]{16,}/g, '[secret]'],
   [/\b(?:AKIA|ASIA|AIza)[A-Za-z0-9_-]{12,}/g, '[secret]'],
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/g, '[secret]'],
+  [/\b(?:ya29\.|SG\.|whsec_)[\w.-]{12,}/g, '[secret]'],
+  [/(hooks\.slack\.com\/services\/)\S+/g, '$1[secret]'],
   [/\b(bearer\s+)[\w.~+/=-]{16,}/gi, '$1[secret]'],
-  [/((?:password|passwd|secret|token|api[_-]?key)["']?\s*[:=]\s*["']?)[^\s"',;]{8,}/gi, '$1[secret]'],
+  [/(authorization["']?\s*[:=]\s*["']?basic\s+)[\w+/=-]{8,}/gi, '$1[secret]'],
+  [/((?:password|passwd|passphrase|secret|token|credential|api[_-]?key|private[_-]?key)(?:[_-][\w-]*)?["']?\s*[:=]\s*["']?)[^\s"',;]{8,}/gi, '$1[secret]'],
+  [/((?:password|passphrase|api key) is\s+["']?)(?=[^\s"']*(?:[\d_]|[^\w\s"'.,;:!?)]))[^\s"',;]{6,}/gi, '$1[secret]'],
+  [/(\bmysql\b[^\n]*?\s-p)[^\s]{4,}/g, '$1[secret]'],
   [/(:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1[secret]@'],
   [/\b(?:0x)?[a-f0-9]{64}\b/gi, '[secret]']
 ]
@@ -27,8 +32,10 @@ function* lines(file) {
   if (file.endsWith('.zst')) {
     if (!zlib.zstdDecompressSync) throw new Error('compressed')
     const all = zlib.zstdDecompressSync(readFileSync(file), { maxOutputLength: 2 ** 30 })
-    for (let from = 0, cut; (cut = all.indexOf(10, from)) >= 0; from = cut + 1)
+    let from = 0
+    for (let cut; (cut = all.indexOf(10, from)) >= 0; from = cut + 1)
       yield { text: all.toString('utf8', from, cut), start: from, end: cut + 1 }
+    if (from < all.length) yield { text: all.toString('utf8', from), start: from, end: all.length, last: true }
     return
   }
   const fd = openSync(file, 'r')
@@ -47,22 +54,26 @@ function* lines(file) {
       if (from < n) held.push(Buffer.from(part.subarray(from)))
       at += n
     }
-    // A last line with no newline is still being written. Leave it for next time.
+    // A last line with no newline may still be being written. The caller finds out by parsing it.
+    if (held.length) yield { text: Buffer.concat(held).toString('utf8'), start, end: at, last: true }
   } finally { closeSync(fd) }
 }
 
 // Machine text that arrives where a person types: notices, hook output, and the
 // summary written when a conversation is compacted, which repeats what was said.
-const machine = /^\s*(?:<(?:local-command|task-notification|bash-|command-message|user-memory|environment_context|user_instructions)|Caveat: The messages below|This session is being continued from|Stop hook feedback|# AGENTS\.md instructions|Base directory for this skill|\[Image: )/
+// Each is matched in full, because a person can begin a sentence with the same words.
+const machine = /^\s*(?:<(?:local-command|task-notification|bash-|command-message|user-memory|environment_context|user_instructions)|Caveat: The messages below were generated|This session is being continued from a previous conversation|Stop hook feedback:\s*\n|# AGENTS\.md instructions(?: for [^\n]*)?\s*\n|Base directory for this skill: |\[Image: )/
 // Session files are written by many versions of many tools, so nothing about their shape is certain.
 const str = x => typeof x === 'string' ? x : ''
 const blocks = content => typeof content === 'string' ? [{ type: 'text', text: content }] :
   Array.isArray(content) ? content.filter(b => b && typeof b === 'object') : []
 const words = content => blocks(content).map(b => str(b.text) || (b.type === 'image' ? '[image]' : '')).filter(Boolean).join('\n')
-const envelope = /^\s*(?:Another Claude session sent|<(?:teammate-message|cross-session-message)\b)/
+const envelope = /^\s*(?:Another Claude session sent[^\n]*\n\s*)?<(?:teammate-message|cross-session-message)\b/
+// What Claude Code writes when a person turns an action down, and when a question gets no answer.
+const refused = /^\s*The user doesn['’]t want to (?:proceed with this tool use|take this action)/, unanswered = /^\s*(?:No response after|The user did not answer)/
 
 function claude(r, s) {
-  if (r.sessionId) s.id ||= r.sessionId
+  s.id ||= str(r.sessionId)
   if (r.cwd) s.cwd ||= r.cwd
   if (r.type === 'user' || r.type === 'assistant') s[r.isSidechain ? 'side' : 'main'] = true
   if (r.isSidechain || r.isCompactSummary || r.isApiErrorMessage) return
@@ -82,10 +93,13 @@ function claude(r, s) {
   const results = blocks(content).filter(b => b.type === 'tool_result')
   for (const b of results) {
     const said = words(b.content), name = s.tools.get(b.tool_use_id)
-    if (name === 'AskUserQuestion' && !b.is_error) s.say('typed', '(answering a question) ' + said, copied)
-    else if (b.is_error && /^\s*The user doesn['’]t want to/.test(said)) {
-      // A command that failed can print anything, so only Claude Code's own mark makes these the person's words.
-      const sure = r.toolUseResult === 'User rejected tool use', reason = /the user said:\s*([\s\S]+)/i.exec(said)?.[1]
+    if (name === 'AskUserQuestion' && !b.is_error) {
+      if (unanswered.test(said)) s.say('note', 'Nobody answered a question here.', copied)
+      else s.say('typed', '(answering a question) ' + said, copied)
+    } else if (b.is_error && refused.test(said)) {
+      // A command that failed can print anything, so only Claude Code's own marks make these the person's words:
+      // one for a plain refusal, and one that repeats the whole message when they gave a reason. A server's tool could copy that one.
+      const sure = r.toolUseResult === 'User rejected tool use' || (r.toolUseResult === 'Error: ' + said && Boolean(name) && !/^mcp__/.test(name)), reason = /the user said:\s*([\s\S]+)/i.exec(said)?.[1]
       if (reason) s.say(sure ? 'typed' : 'other', '(turning down an action) ' + reason, copied, true)
       else if (sure) s.say('note', 'The person turned down an action here.', copied)
       else s.fail()
@@ -119,9 +133,9 @@ function codex(r, s) {
   const p = r.payload || {}
   if (r.type === 'session_meta') {
     if (s.id) return
-    s.id = p.id
+    s.id = str(p.id)
     s.cwd = p.cwd
-    s.parent = p.forked_from_id || null
+    s.parent = str(p.forked_from_id) || null
     s.inherited = p.forked_from_ordinal_exclusive ?? 0
     s.program = p.source === 'exec' || p.source === 'mcp'
     // Helpers and Codex's own background work are objects here. So is another maker's app, which a person types into.
@@ -146,7 +160,7 @@ function codex(r, s) {
 // Turns keep byte offsets, so a later run can tell the new part from the old.
 export function parse(file) {
   const turns = [], heard = new Set()
-  let line, tool = null, end = 0
+  let line, tool = null, end = 0, broken = 0
   const s = {
     id: null, cwd: null, parent: null, tools: new Map(),
     say(who, raw, copied, cite) {
@@ -154,7 +168,7 @@ export function parse(file) {
       // The same moment keeps its name in a copied, renamed or resumed file.
       // Another agent may be passing on the person's words, so its messages have one too.
       if (who === 'typed' || who === 'program' || who === 'other') {
-        const name = sha(at + '\0' + raw).slice(0, 16)
+        const name = sha((at || s.id + ':' + line.start) + '\0' + raw).slice(0, 16)
         if (at && heard.has(name)) return
         heard.add(name)
         turn[who === 'other' ? 'ref' : 'id'] = name
@@ -170,10 +184,13 @@ export function parse(file) {
     },
     fail() { const last = turns.findLast(t => t.who === 'tools'); if (last) last.failed++ }
   }
-  for (const { text, start, end: stop } of lines(file)) {
-    end = stop
+  for (const { text, start, end: stop, last } of lines(file)) {
     let r
-    try { r = JSON.parse(text) } catch { continue }
+    try { r = JSON.parse(text) } catch {
+      if (last) break          // still being written, so leave it for next time
+      if (text.trim()) broken++
+    }
+    end = stop
     if (!r || typeof r !== 'object') continue
     if (!tool) {
       if (r.payload && typeof r.type === 'string') tool = 'codex'
@@ -188,7 +205,7 @@ export function parse(file) {
   // A helper's own log carries the name of the session that started it. It is never that session.
   const helper = tool === 'claude-code' && (/^agent-/.test(basename(file)) || (s.side && !s.main))
   const id = uuid.exec(basename(file))?.[0] || s.id || sha(realpathSync(file)), key = id => sha(tool + '\0' + id).slice(0, 16)
-  return { key: key(id), id, tool, end, turns, parent: s.parent ? key(s.parent) : null, child: Boolean(s.child || helper),
+  return { key: key(id), id, tool, end, turns, broken, parent: s.parent ? key(s.parent) : null, child: Boolean(s.child || helper),
     project: s.cwd ? basename(String(s.cwd)) : null }
 }
 
