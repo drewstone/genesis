@@ -29,14 +29,14 @@ html,body{height:100%;overflow:hidden;background:#17130e;color:#fbf3df;font-fami
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 20px 7vh;text-align:center;background:linear-gradient(transparent 35%,rgba(20,13,6,.62));transition:opacity .9s;text-shadow:0 2px 3px rgba(20,12,4,.8),0 0 30px rgba(20,12,4,.55)}
 #title.off{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .9s,visibility 0s .9s}
 h1{font-size:clamp(40px,7.4vw,86px);font-weight:600;letter-spacing:-.01em;line-height:1;color:#fff3d2}
-#title p{font-size:clamp(17px,2.1vw,23px);line-height:1.36;margin:14px 0 22px;max-width:34em}
+#title p{font-size:clamp(17px,2.1vw,23px);line-height:1.36;margin:14px 0 22px;max-width:34em;text-wrap:balance}
 button{font:inherit;color:#241709;background:linear-gradient(#ffe7a8,#efb859);border:0;border-radius:5px;padding:12px 30px 13px;font-size:20px;font-weight:600;cursor:pointer;box-shadow:0 2px 0 #9a6420,0 8px 22px rgba(0,0,0,.35)}
 button:hover{background:linear-gradient(#fff0c4,#f6c56a)}button:active{transform:translateY(2px);box-shadow:0 0 0 #9a6420}button:focus-visible{outline:3px solid #fff3d2;outline-offset:3px}
 #card{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(90vw,520px);text-align:center;opacity:0;visibility:hidden;transition:opacity .8s,transform .8s,visibility 0s .8s;pointer-events:none;text-shadow:0 1px 3px rgba(20,12,4,.95),0 0 22px rgba(20,12,4,.9)}
 #card.on{opacity:1;visibility:visible;transform:translate(-50%,-50%);pointer-events:auto;transition:opacity .8s,transform .8s}#card.low{top:auto;bottom:2.4vh;transform:translate(-50%,0);width:min(94vw,760px)}
 #card .src{font-size:13px;font-style:italic;opacity:.85;margin:4px 0}
 #card::before{content:"";position:absolute;inset:-60px -90px;z-index:-1;background:radial-gradient(closest-side,rgba(20,13,6,.72),rgba(20,13,6,.5) 55%,transparent)}
-#card h2{font-size:clamp(28px,4.4vw,44px);font-weight:600;color:#ffe9ba;line-height:1.05}#card p{font-size:clamp(16px,1.9vw,20px);line-height:1.38;margin:9px 0}
+#card h2{font-size:clamp(28px,4.4vw,44px);font-weight:600;color:#ffe9ba;line-height:1.05}#card p{font-size:clamp(16px,1.9vw,20px);line-height:1.38;margin:9px 0;text-wrap:balance}
 #card button{margin-top:9px;text-shadow:none}
 .tally{display:flex;justify-content:center;gap:54px;margin:10px 0 4px;font-size:20px}.tally b{display:block;font-size:clamp(40px,6vw,60px);line-height:1;font-variant-numeric:tabular-nums}.tally .you{color:#ffe3a0}.tally .them{color:#ffc2ab}
 #mute{position:fixed;right:10px;bottom:10px;background:none;color:#fbf3df;box-shadow:none;font-size:14px;font-weight:400;font-style:italic;padding:8px 10px;opacity:.8;text-shadow:0 1px 3px #000}

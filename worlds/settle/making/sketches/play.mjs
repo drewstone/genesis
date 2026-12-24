@@ -1,9 +1,10 @@
 /* Play each plain-block sketch in a real browser with a real pointer, and keep pictures.
    node play.mjs <tools dir> <out dir> [sketch number] */
+import os from 'os';
 import { createRequire } from 'module'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import fs from 'fs';
 const [tools, out, only] = process.argv.slice(2), here = path.dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(path.join(tools, 'x.js'))('playwright-core'); fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launchPersistentContext(fs.mkdtempSync('/tmp/chrome-'), { executablePath: path.join(tools, 'chrome/chrome'), headless: true, args: ['--headless=new', '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'], viewport: { width: 1320, height: 990 } });
+const b = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'chrome-')), { executablePath: path.join(tools, 'chrome/chrome'), headless: true, args: ['--headless=new', '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'], viewport: { width: 1320, height: 990 } });
 const pages = {
   1: async (p, shot) => { const pull = async (x, y) => { await p.mouse.move(862, 183); await p.mouse.down(); await p.mouse.move(x, y, { steps: 4 }); await p.mouse.up(); await p.evaluate(() => advance(170)); }; await pull(842, 60); await shot('a'); for (const [x, y] of [[850, 70], [830, 65], [845, 80], [900, 60], [820, 75]]) await pull(x, y); await shot('b'); for (let i = 0; i < 6; i++) await pull(835 + i * 6, 60 + i * 3); await p.evaluate(() => advance(600)); await shot('c'); },
   2: async (p, shot) => { await p.mouse.move(945, 640); await p.mouse.down(); await p.evaluate(() => advance(110)); await shot('a'); await p.evaluate(() => advance(200)); await shot('b'); await p.mouse.up(); await p.evaluate(() => advance(200)); await p.mouse.move(850, 450); await p.mouse.down(); await p.evaluate(() => advance(400)); await p.mouse.up(); await shot('c'); },

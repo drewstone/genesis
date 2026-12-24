@@ -2,9 +2,10 @@
      node drive.mjs <tools dir> <script.mjs>[,<script.mjs>...] <out dir> [width] [height] [hash extras]
    The script exports default async ({ p, shot, pic, drag, tap, go, state, at }) => {}
    Play small (hash scale=0.2) and quick; pic() draws one frame large, without the words. */
+import os from 'os';
 import { createRequire } from 'module'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import fs from 'fs';
 const [tools, script, out, w = 1280, h = 720, extra = ''] = process.argv.slice(2), root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { chromium } = createRequire(path.join(tools, 'x.js'))('playwright-core'); fs.mkdirSync(out, { recursive: true }); const profile = fs.mkdtempSync('/tmp/chrome-');
+const { chromium } = createRequire(path.join(tools, 'x.js'))('playwright-core'); fs.mkdirSync(out, { recursive: true }); const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'chrome-'));
 const b = await chromium.launchPersistentContext(profile, { executablePath: path.join(tools, 'chrome/chrome'), headless: true, args: ['--headless=new', '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], viewport: { width: +w, height: +h }, deviceScaleFactor: 1 });
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a);
 // several scripts, given with commas between, run as tabs of the one browser
