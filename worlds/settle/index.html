@@ -241,7 +241,7 @@ function Sim(land, opt) {
     S.you = town(o.city[0], o.city[1], 3226, .1, o.church); S.you.houses.push({ x: o.city[0], y: o.city[1], a: .1, c: S.you.c, t: S.t, v: .1, first: true }); S.recount();
     const pave = (pts, level) => { const cells = S.cells(pts); for (const c of cells) road[c] = Math.max(road[c], level); centre(pts, cells); S.lines.push({ pts, cells, level, who: 1, t: S.t, done: cells.length, whole: true }); };
     const walks = [0, 1, 2, 5, 6].map(i => { const cs = []; let c = S.gates[i].c; while (c >= 0) { cs.push(c); c = S.you.P[c]; } return smooth(cs); }); walks.forEach(p => pave(p, 2)); pave(o.west, 2); pave(o.bridge, 3); S.recount();
-    S.them.pop = 720; S.them.houses.length = 33; const want = Math.ceil(3226 / HOUSE); while (S.you.houses.length < want) { const l = S.you.lots.find(q => !q.used && q.z < 1e8); l.used = true; S.you.houses.push({ x: l.x, y: l.y, a: l.a, c: l.c, t: S.t + .4 + S.you.houses.length * .022, v: l.v, lot: l }); } S.sarum.pop = 12; S.over = 'truth'; S.year = END;
+    S.them.pop = 639; S.them.houses.length = 30; const want = Math.ceil(3226 / HOUSE); while (S.you.houses.length < want) { const l = S.you.lots.find(q => !q.used && q.z < 1e8); l.used = true; S.you.houses.push({ x: l.x, y: l.y, a: l.a, c: l.c, t: S.t + .4 + S.you.houses.length * .022, v: l.v, lot: l }); } S.sarum.pop = 12; S.over = 'truth'; S.year = END;
   };
 
   // what a line would win you, before you let go
@@ -276,6 +276,7 @@ function Sim(land, opt) {
 
   let nextFlood = 17 + R() * 7, fT = -1, peak = 0, wetYears = false, mind = null, thinkAt = 7;
   S.nextFlood = () => nextFlood;
+  const plagueAt = (1348 - START) / opt.pace, clear = t => t > plagueAt - 9.5 && t < plagueAt + 5 ? plagueAt + 5 : t;    // one calamity at a time
   function water(dt) {
     if (fT < 0) { S.warn = Math.max(0, 1 - (nextFlood - S.t) / 7); if (S.t >= nextFlood) { fT = 0; peak = .7 + Math.pow(R(), 1.6) * 2 + Math.min(.5, S.t / 220); if (wetYears) peak = Math.max(peak, 1.7); S.flood = { peak }; say('flood', { peak }); } return; }
     fT += dt; const was = S.level; S.level = peak * Math.max(0, Math.min(1, fT / 3, (9 - fT) / 3.5)); if (fT < 3) S.mark = Math.max(S.level, S.rose === S.flood ? S.mark : 0), S.rose = S.flood, S.markT = S.t;   // the line the last flood left
@@ -286,7 +287,7 @@ function Sim(land, opt) {
       }
       S.recount();
     }
-    if (fT > 9) { fT = -1; S.level = 0; S.warn = 0; S.flood = null; nextFlood = S.t + (wetYears ? 8 : 21) + R() * (wetYears ? 8 : 13); S.recount(); say('dry', {}); }
+    if (fT > 9) { fT = -1; S.level = 0; S.warn = 0; S.flood = null; nextFlood = clear(S.t + (wetYears ? 8 : 21) + R() * (wetYears ? 8 : 13)); S.recount(); say('dry', {}); }
   }
   function grow(who, dt) {
     const hill = land.rem[who.c], thirst = hill < 14 ? 1 : Math.max(.62, 1 - (hill - 14) * .011), sick = S.plague > 0 ? .55 : 1;
@@ -304,7 +305,7 @@ function Sim(land, opt) {
     // Wilton stakes a road out in the open, then digs it a few seconds later, unless you have made it pointless
     if (S.plan) { if (S.t >= S.plan.at && fT < 0) { const p = S.plan; S.plan = null; thinkAt = S.t + opt.rival * (.7 + R() * .5); const r = S.reach(p.cells, S.them.stone), now = S.share(S.you.D, S.them.D), w = p.raise ? null : S.what(r.cells), gain = p.raise ? 1 : w.it - now.it;
       if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
-    else if (mind) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const v = s.value; S.plan = { cells: v.cells, pts: smooth(v.cells), to: v.to, gain: v.gain, raise: v.raise, from: S.t, at: S.t + (v.gain > 0 ? 5.5 : 1.5) }; say('stake', { to: v.to, gain: v.gain, raise: !!v.raise }); } } }
+    else if (mind && fT < 0) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const v = s.value; S.plan = { cells: v.cells, pts: smooth(v.cells), to: v.to, gain: v.gain, raise: v.raise, from: S.t, at: S.t + (v.gain > 0 ? 5.5 : 1.5) }; say('stake', { to: v.to, gain: v.gain, raise: !!v.raise }); } } }
     else if (S.t > thinkAt && fT < 0) { thinkAt = S.t + 4; mind = S.thinking(S.them); }
     if (S.t > 35 && S.you.pop < 14) { S.over = 'gone'; say('over', {}); }
     if (S.year >= END) { S.over = S.you.pop > S.them.pop ? 'won' : 'lost'; say('over', {}); }
@@ -472,7 +473,7 @@ const MODELS = {
   banner() { const s = new Shape(); s.box(-.012, 0, -.012, .012, .92, .012, MAT.wood); s.quad([.012, .62, 0], [.34, .68, .02], [.34, .86, .02], [.012, .9, 0], MAT.cloth); s.tri([.34, .68, .02], [.46, .77, .0], [.34, .86, .02], MAT.cloth); return s.arr(); },
   stake() { const s = new Shape(); s.box(-.012, 0, -.012, .012, .4, .012, MAT.wood); s.tri([.012, .22, 0], [.2, .31, .01], [.012, .4, 0], MAT.cloth); return s.arr(); },
   sheep() { const s = new Shape(); s.blob(0, .024, 0, .026, .018, .017, MAT.fur, 3, 0, .06); s.box(.02, .022, -.007, .036, .036, .007, MAT.dark); return s.arr(); },
-  tree(k) { const s = new Shape(); if (k === 0) { s.blob(0, .17, 0, .13, .13, .13, MAT.leaf, 1, 1, .12); s.box(-.012, 0, -.012, .012, .08, .012, MAT.wood); } else if (k === 1) { s.blob(-.03, .13, .01, .1, .1, .1, MAT.leaf, 4, 0, .12); s.blob(.05, .17, -.02, .09, .1, .09, MAT.leaf, 7, 0, .12); s.box(-.01, 0, -.01, .01, .08, .01, MAT.wood); } else { s.blob(0, .16, 0, .08, .16, .08, MAT.leaf, 9, 1, .1); } return s.arr(); },
+  tree(k, far) { const s = new Shape(); if (far) { s.blob(0, k === 2 ? .16 : .165, 0, k === 2 ? .085 : .135, k === 2 ? .165 : .13, k === 2 ? .085 : .135, MAT.leaf, 1 + k * 3, 0, .1); return s.arr(); } if (k === 0) { s.blob(0, .17, 0, .13, .13, .13, MAT.leaf, 1, 1, .12); s.box(-.012, 0, -.012, .012, .08, .012, MAT.wood); } else if (k === 1) { s.blob(-.03, .13, .01, .1, .1, .1, MAT.leaf, 4, 0, .12); s.blob(.05, .17, -.02, .09, .1, .09, MAT.leaf, 7, 0, .12); s.box(-.01, 0, -.01, .01, .08, .01, MAT.wood); } else { s.blob(0, .16, 0, .08, .16, .08, MAT.leaf, 9, 1, .1); } return s.arr(); },
   // the same trees, near to: a forked trunk and a crown of many boughs
   oak(k) {
     const s = new Shape(), tall = k === 2, R = VALLEY.rng(40 + k), H = tall ? .3 : k ? .22 : .26, w = tall ? .055 : k ? .1 : .115; s.cone(0, -.01, 0, .017, .07, 7, MAT.wood, .011);
@@ -498,8 +499,8 @@ vec3 finish(vec3 c,vec3 p){ float d=length(p-uEye); float f=1.-exp(-max(0.,d-uFo
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 `;
 GLSL.terrainV = `
-layout(location=0) in vec3 aP; uniform mat4 uVP; uniform sampler2D uH; out vec3 vP;
-void main(){ vec2 p=aP.xy*vec2(88.,66.); float h=textureLod(uH,aP.xy,0.).r; vP=vec3(p.x,h-aP.z*1.6,p.y); gl_Position=uVP*vec4(vP,1.); }`;
+layout(location=0) in vec3 aP; uniform mat4 uVP; uniform sampler2D uH,uLight; uniform float uLevel; out vec3 vP;
+void main(){ vec2 p=aP.xy*vec2(88.,66.); float h=textureLod(uH,aP.xy,0.).r; if(uLevel>.02){ float b=textureLod(uLight,aP.xy,1.).b; h+=clamp(uLevel-b*b*6.5,0.,3.)*.026; } vP=vec3(p.x,h-aP.z*1.6,p.y); gl_Position=uVP*vec4(vP,1.); }`;
 GLSL.terrainF = GLSL.common + `
 in vec3 vP; out vec4 o; uniform sampler2D uH,uLight,uWater,uFlow,uParcel,uState,uRoad; uniform float uLevel,uZoom; uniform vec3 uMark;
 void main(){
@@ -534,21 +535,29 @@ void main(){
   float made=smoothstep(.3,.55,rd.r+nf.g*.2-.1), rut=smoothstep(.86,.96,rd.r); c=mix(c,vec3(.17,.16,.07),smoothstep(.02,.3,rd.r)*(1.-made)*.45); c=mix(c,chalk*(1.-.16*rut),made);
   float stone=smoothstep(.4,.6,rd.b); c=mix(c,mix(vec3(.40,.385,.34),vec3(.60,.575,.50),step(.5,fract(nd.b*7.))),stone*.85); n=normalize(n+vec3(0,1.,0)*made*.5);
   // chalk streams, and the flood over real low ground
-  float deep=uLevel-rem+(nf.r-.5)*.1, bank=smoothstep(22.5,19.,riv), fl=smoothstep(.0,.09,deep)*step(.02,uLevel), w=max(bank,fl); float road=max(made,stone); w*=1.-road*smoothstep(1.2,.4,deep-stone*1.8)*(1.-bank);
+  float up=step(.02,uLevel), deep=uLevel-rem+(nf.r-.5)*.16+(nd.g-.5)*.08, gd=fwidth(deep), bank=smoothstep(22.5,19.,riv), fl=smoothstep(.0,max(.12,gd*1.5),deep)*up, w=max(bank,fl), mud=smoothstep(.05,.7,uLevel);
+  { float soak=smoothstep(-max(.5,gd*7.),0.,deep)*up*(1.-w); soak*=soak; c*=mix(vec3(1.),vec3(.40,.35,.30),soak); }
+  float road=max(made,stone); w*=1.-road*smoothstep(1.2,.4,deep-stone*1.8)*(1.-bank);
   { float lip=smoothstep(24.5,22.4,riv+nf.r*2.-1.)*(1.-w), wetlip=smoothstep(22.6,21.2,riv)*(1.-w); c=mix(c,mix(vec3(.15,.115,.07),vec3(.24,.19,.12),nd.r),lip*.8*(1.-road)); c*=1.-.5*wetlip; n=normalize(n+vec3(0.,-.35,0.)*lip); }   // an earth bank, wet at its foot
   float sh=shade(vP+n0*.05);
-  c*=1.-.42*(1.-w)*max(smoothstep(32.,21.,riv)*.45,smoothstep(-.25,0.,deep)*step(.02,uLevel)*.8); vec3 col=lit(c*(1.-.28*uStorm),n,vP,ao,sh);
+  c*=1.-.42*(1.-w)*smoothstep(32.,21.,riv)*.45; vec3 col=lit(c*(1.-.28*uStorm),n,vP,ao,sh);
   if(w>.01){
     // the surface is carried along the river in two overlapping stretches, so it never smears
     vec2 fd=texture(uFlow,uv).rg*2.-1.; float fa=length(fd); fd/=max(fa,.05); float ph=fract(uTime*.31+nz.b*.7), p2=fract(ph+.5), mixw=abs(1.-2.*ph); vec2 side=vec2(-fd.y,fd.x), al=vec2(dot(px,side),dot(px,fd));
     vec2 q1=px-fd*(ph-.5)*.62, q2=px-fd*(p2-.5)*.62+3.7; float fine=1.-smoothstep(.02,.09,pix);
     vec2 r1=texture(uNoise,q1*1.7).rg+(texture(uNoise,q1*5.3).gb-.5)*fine*.9, r2=texture(uNoise,q2*1.7).rg+(texture(uNoise,q2*5.3).gb-.5)*fine*.9; vec2 rip=mix(r1,r2,mixw)-.5; rip+=(texture(uNoise,px*4.1-uTime*vec2(.05,.03)).br-.5)*.4;
     float glide=mix(texture(uNoise,vec2(al.x*3.1,(al.y-(ph-.5)*.62)*.55)).g,texture(uNoise,vec2(al.x*3.1+.4,(al.y-(p2-.5)*.62)*.55)).g,mixw);
-    vec3 wn=normalize(vec3(rip.x*(.24+uStorm*.6),1.,rip.y*(.24+uStorm*.6))), v=normalize(uEye-vP), rf=reflect(-v,wn); float fr=.055+.945*pow(1.-max(dot(v,wn),0.),4.);
+    // in flood: threads of current drawn out along the way it runs, breaking round whatever stands in it
+    float thread=0., wake=0., ring=0.; if(mud>.01){
+      vec2 s1=px-fd*(ph-.5)*.5, s2=px-fd*(p2-.5)*.5+1.9; float a1=0., a2=0.; for(int i=0;i<5;i++){ vec2 k=fd*(float(i)-2.)*.075; a1+=texture(uNoise,(s1+k)*3.4).g; a2+=texture(uNoise,(s2+k)*3.4).g; } thread=mix(.5,mix(a1,a2,mixw)*.2,1.-smoothstep(.008,.035,pix)); glide=mix(.5,glide,bank);
+      for(int i=1;i<5;i++){ float f=float(i); wake=max(wake,smoothstep(.80,.96,texture(uRoad,uv-fd*f*.085/MAP).a)*(1.15-f*.22)); } wake*=1.-smoothstep(.8,.96,rd.a)*.6;
+      if(pix<.012&&uStorm>.1){ for(int i=0;i<2;i++){ vec2 g=px/(.052+float(i)*.027)+float(i)*7.3, ci=floor(g); float h=fract(sin(dot(ci,vec2(12.9898,78.233)))*43758.5453), t=fract(uTime*1.25+h); vec2 o2=(vec2(fract(h*57.3),fract(h*131.7))-.5)*.4; ring+=smoothstep(.09,.0,abs(length(fract(g)-.5-o2)-t*.32))*(1.-t); } ring*=uStorm*(1.-smoothstep(.005,.012,pix)); } }
+    float chop=(.24+uStorm*.12)*(1.-.62*mud); vec3 wn=normalize(vec3(rip.x*chop+(thread-.5)*mud*.22,1.,rip.y*chop+(thread-.5)*mud*.22)), v=normalize(uEye-vP), rf=reflect(-v,wn); float fr=.055+.945*pow(1.-max(dot(v,wn),0.),4.);
     float weed=smoothstep(.5,.72,texture(uNoise,vec2(dot(px,fd)*.25,dot(px,vec2(-fd.y,fd.x))*1.6)).r); vec3 bed=mix(vec3(.10,.17,.13),vec3(.03,.10,.04),weed*.7); bed=mix(bed,vec3(.012,.062,.068),smoothstep(19.,5.,riv)*.85);
-    vec3 silt=mix(vec3(.17,.155,.095),vec3(.08,.105,.085),smoothstep(0.,1.6,deep)); bed=mix(bed,vec3(.20,.18,.105),smoothstep(15.5,20.5,riv)*.75*(1.-fl)); bed*=.82+.36*glide; bed=mix(bed,silt,max(fl*.92,uStorm*.5)); vec3 sky=mix(uHaze*1.05,uSky*1.35,clamp(rf.y*1.15,0.,1.)); float cl=smoothstep(.46,.66,texture(uNoise,vP.xz*.012+rf.xz/max(rf.y,.25)*.09+uTime*vec2(.0016,.0005)).r); sky=mix(sky,uSunC*.2+uSky*.6,cl*.34*(1.-uStorm)); sky*=.8;
-    vec3 wc=lit(bed,vec3(0,1,0),vP,1.,mix(sh,1.,.3))+sky*fr*1.15; wc=mix(wc,sky*.75,fl*.26); wc+=uSunC*pow(max(dot(rf,uSun),0.),220.)*2.2*sh*(1.-uStorm); wc+=uSunC*pow(max(dot(rf,uSun),0.),18.)*.09*sh;
-    float foam=smoothstep(.1,.0,abs(deep-.05))*step(.02,uLevel)*(1.-bank)*.35*nd.r+smoothstep(2.2,.0,abs(riv-20.2))*.14*nd.g; col=mix(col,wc+foam*uSky,w); }
+    vec3 silt=mix(vec3(.140,.094,.046),vec3(.072,.050,.026),smoothstep(0.,.9,deep))*(.86+.28*smoothstep(.36,.64,thread)); bed=mix(bed,vec3(.20,.18,.105),smoothstep(15.5,20.5,riv)*.75*(1.-fl)); bed*=.82+.36*glide; bed=mix(bed,silt,max(mud*.94,uStorm*.35)); vec3 sky=mix(uHaze*1.05,uSky*1.35,clamp(rf.y*1.15,0.,1.)); float cl=smoothstep(.46,.66,texture(uNoise,vP.xz*.012+rf.xz/max(rf.y,.25)*.09+uTime*vec2(.0016,.0005)).r); sky=mix(sky,uSunC*.2+uSky*.6,cl*.34*(1.-uStorm)); sky*=mix(vec3(.8),vec3(.76,.64,.48)*(.92+.16*smoothstep(.34,.66,texture(uNoise,px*.23-fd*uTime*.004).g)),mud); fr=mix(fr,.05+.88*pow(1.-max(dot(v,wn),0.),3.),mud);
+    vec3 wc=lit(bed,vec3(0,1,0),vP,1.,mix(sh,1.,.3))+sky*fr*1.15; wc+=uSunC*pow(max(dot(rf,uSun),0.),220.)*2.2*sh*(1.-uStorm); wc+=uSunC*pow(max(dot(rf,uSun),0.),18.)*.09*sh;
+    float foam=smoothstep(.12,.0,abs(deep-.06))*up*(1.-bank)*.16*smoothstep(.5,.75,nd.r)+smoothstep(2.2,.0,abs(riv-20.2))*.14*nd.g*(1.-mud); foam+=mud*(smoothstep(.54,.68,thread)*(.05+1.3*wake)+wake*.09)+ring*.22;
+    float thin=(1.-smoothstep(.0,.5,deep))*fl*(1.-bank); col=mix(col,wc+foam*(uSky+uSunC*.25)*vec3(1.,.93,.80),w*(1.-.5*thin)); }
   col=mix(col,vec3(.10,.34,.62)*(.6+.4*sh),ghost*.55*(1.-w)); o=vec4(finish(col,vP),1.);
 }`;
 GLSL.farV = `
@@ -562,18 +571,31 @@ void main(){ vec2 p=vP.xz; if(p.x>.15&&p.y>.15&&p.x<87.85&&p.y<65.85) discard; v
 /* things that stand on the ground. iA: x, z, turn, size. iB: material tint, birth, kind of motion, extra */
 GLSL.thingV = `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aM; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; layout(location=5) in vec4 iC;
-uniform mat4 uVP; uniform sampler2D uH,uState,uRoad; uniform float uTime,uNow; uniform vec3 uCopse; uniform int uMode; out vec3 vP,vN,vM,vL; flat out vec4 vB; out float vY;
+uniform mat4 uVP; uniform sampler2D uH,uState,uRoad,uLight; uniform float uTime,uNow,uLevel; uniform int uMode; out vec3 vP,vN,vM,vL; flat out vec4 vB; out float vY; flat out float vW;
 void main(){ vec3 p=aP; float s=iA.w; vec2 at=iA.xz*0.+vec2(iA.x,iA.y); float a=iA.z;
-  if(uMode==1){ if(uCopse.z>0.&&distance(at,uCopse.xy)<uCopse.z) s=0.; vec4 st=texelFetch(uState,ivec2(int(iB.y)%40,int(iB.y)/40),0); float k=floor(st.r*8.+.5); if(iB.z>0.) s*=k==1.?st.g:0.; float t=textureLod(uRoad,at/vec2(88.,66.),0.).a+textureLod(uRoad,at/vec2(88.,66.),0.).r*1.3; s*=1.-smoothstep(.12,.3,t); p.xz+=sin(uTime*1.3+at.x*3.+at.y*2.)*p.y*.035*(1.+iC.x); }
+  if(uMode==1){ vec4 st=texelFetch(uState,ivec2(int(iB.y)%40,int(iB.y)/40),0); float k=floor(st.r*8.+.5); if(iB.z>0.) s*=k==1.?st.g:0.; float t=textureLod(uRoad,at/vec2(88.,66.),0.).a+textureLod(uRoad,at/vec2(88.,66.),0.).r*1.3; s*=1.-smoothstep(.12,.3,t); p.xz+=sin(uTime*1.3+at.x*3.+at.y*2.)*p.y*.035*(1.+iC.x); }
   if(uMode==2){ float g=clamp((uNow-iB.y)/.5,0.,1.); float q=1.-pow(1.-g,3.)*cos(g*7.); p*=vec3(.7+.3*g,max(.001,q),.7+.3*g); if(iC.y>0.){ float d=clamp(iC.y,0.,1.); p.y*=1.-d; p.xz*=1.+d*.12; } }
   if(uMode==4&&aM.x>13.5&&aM.x<15.5){ float k=max(0.,.034-p.y); p.x+=sin(iC.x+(p.z>0.?0.:3.1416)+(aM.x<14.5&&p.x>0.?1.7:0.))*k*.62; }
   if(uMode==5) p.x+=sin(uTime*1.9+at.x*5.+at.y*3.)*p.y*.22;
   p*=s*vec3(iC.z>0.?iC.z:1.,1.,1.); float c=cos(a),sn=sin(a); vec3 w=vec3(p.x*c-p.z*sn,p.y,p.x*sn+p.z*c); vN=vec3(aN.x*c-aN.z*sn,aN.y,aN.x*sn+aN.z*c);
-  float h=uMode==3?iC.w:textureLod(uH,at/vec2(88.,66.),0.).r; vP=vec3(at.x+w.x,h+w.y+iC.w*(uMode==3?0.:1.),at.y+w.z); vM=aM; vL=aP; vB=iB; vY=p.y; gl_Position=uVP*vec4(vP,1.); }`;
+  float h=uMode==3?iC.w:textureLod(uH,at/vec2(88.,66.),0.).r; vW=-9.; if(uLevel>.02){ vec2 q=at/vec2(88.,66.); float b=textureLod(uLight,q,1.).b, l=clamp(uLevel-b*b*6.5,0.,3.)*.026; if(uMode==3) h+=clamp(uLevel-.3,0.,3.)*.026; else if(uMode==4){ vec4 r=textureLod(uRoad,q,0.); h+=l*smoothstep(.3,.55,max(r.r,r.b)); } else if(l>0.) vW=h+l; }   // the flood stands this high against it
+  vP=vec3(at.x+w.x,h+w.y+iC.w*(uMode==3?0.:1.),at.y+w.z);
+#ifdef MIRROR
+  vP.y=2.*vW-vP.y; if(vW<-5.) vP=vec3(0.,-99.,0.);
+#endif
+ vM=aM; vL=aP; vB=iB; vY=p.y; gl_Position=uVP*vec4(vP,1.); }`;
 GLSL.thingF = GLSL.common + `
-in vec3 vP,vN,vM,vL; flat in vec4 vB; in float vY; out vec4 o; uniform vec3 uTintA,uTintB; uniform float uGlow; uniform vec4 uPeek;
+in vec3 vP,vN,vM,vL; flat in vec4 vB; in float vY; flat in float vW; out vec4 o; uniform vec3 uTintA,uTintB; uniform float uGlow; uniform vec4 uPeek;
+#ifdef MIRROR
+uniform sampler2D uLight,uRoad; uniform float uLevel; uniform mat4 uVP;
+#endif
 float line(float x,float w,float px){ return 1.-smoothstep(w,w+px,abs(fract(x-.5)-.5)); }
 void main(){ if(uPeek.w>0.){ vec3 a=uPeek.xyz-uEye,q=vP-uEye; float t=dot(q,a)/dot(a,a); if(t<.9){ float k=length(q-a*t)/(.12+.2*t); if(k<.75+.5*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)) discard; } }   // nothing may stand between you and whoever you walk with
+#ifdef MIRROR
+  // the same thing upside down under the water it stands in, seen only where that water is really open to the eye
+  if(vP.y>vW-.0004||vW<-5.) discard; float tw=(vW-uEye.y)/(vP.y-uEye.y); vec3 on=uEye+(vP-uEye)*tw; vec2 ou=on.xz/MAP; float ob=texture(uLight,ou).b, od=uLevel-ob*ob*6.5; vec4 orr=texture(uRoad,ou); if(od<.06||(max(orr.r,orr.b)>.45&&od<.8)) discard;
+  float ol=length(on-uEye), under=vW-vP.y; vec4 oq=uVP*vec4(uEye+(on-uEye)*(1.-(.045-.03*clamp((length(vP-uEye)-ol)/2.,0.,1.))/ol),1.); gl_FragDepth=oq.z/oq.w*.5+.5;
+#endif
   int m=int(vM.x+.5); vec2 u=vM.yz; float px=length(fwidth(u)); vec3 v=normalize(uEye-vP),n=normalize(vN); if(m!=5&&dot(n,v)<0.) n=-n; float r=vB.x; vec3 c=vec3(.5); float ao=.55+.45*smoothstep(0.,.12,vY), glow=0.; vec4 nz=texture(uNoise,vP.xz*1.7+vP.y*2.1), nf=texture(uNoise,u*3.1+r*7.);
   if(m==0){ vec3 pl=mix(vec3(.80,.72,.56),vec3(.66,.52,.36),smoothstep(.55,.95,h1(r*31.))); pl*=.86+.22*nf.r; float w=.011, k=1.-smoothstep(.03,.1,px); float b=max(line(u.x/.075,w/.075,px/.075),line(u.y/.095,w/.095,px/.095)); float q=fract(u.x/.15)*.15,d=abs(q-.075-(fract(u.y/.095)*.095-.045)*.8); b=max(b,(1.-smoothstep(.006,.006+px,d))*step(.5,h1(floor(u.x/.15)+r*9.))); c=mix(pl,vec3(.115,.075,.048),b*k*.92+(1.-k)*.22); vec2 g=abs(fract(u/vec2(.075,.095)+vec2(0.,.0))-.5); float win=step(g.x,.2)*step(g.y,.24)*step(.62,h1(floor(u.x/.075)*3.+floor(u.y/.095)*7.+r*53.)); c=mix(c,vec3(.05,.045,.04),win*k); glow=win*step(.25,h1(r*77.+floor(u.x/.075))); }
   else if(m==1){ c=mix(vec3(.44,.33,.165),vec3(.60,.48,.26),nf.r)*(.8+.35*h1(r*17.)); c*=.86+.2*texture(uNoise,vec2(u.x*9.,u.y*.8)).g; c=mix(c,vec3(.23,.25,.1),smoothstep(.62,.8,nf.g)*.35); }
@@ -590,7 +612,14 @@ void main(){ if(uPeek.w>0.){ vec3 a=uPeek.xyz-uEye,q=vP-uEye; float t=dot(q,a)/d
   else if(m==16){ float q=h1(r*61.); c=(q<.3?vec3(.38,.30,.20):q<.5?vec3(.16,.20,.30):q<.7?vec3(.20,.25,.12):q<.85?vec3(.40,.17,.09):vec3(.50,.44,.34))*(.85+.3*nz.r); ao=.75+.25*smoothstep(0.,.05,vY); }
   else if(m==18){ c=mix(vec3(.10,.14,.045),vec3(.36,.34,.15),vM.z)*(.75+.5*r); ao=.55+.45*vM.z; }
   else if(m==17){ float q=h1(r*7.3); c=mix(vec3(.07,.11,.025),vec3(.20,.24,.075),vM.z)*(.75+.5*r); if(vB.w>.5) c=mix(c,vec3(.55,.42,.15),.75); else if(q>.93&&vM.z>.55) c=q>.965?vec3(.75,.72,.62):vec3(.72,.55,.10); ao=.6+.4*vM.z; }
-  vec3 col=lit(c*(1.-.22*uStorm),n,vP,ao,shade(vP+n*.03)); if(m==5) col+=c*uSunC*.12*max(0.,dot(-v,uSun)); col+=glow*uDusk*uGlow*vec3(6.4,3.1,.85)*(.8+.2*sin(uTime*3.+r*40.)); o=vec4(finish(col,vP),1.); }`;
+  float lap=0.; if(vW>-5.){ float d=vP.y-vW; c*=mix(vec3(.42,.37,.31),vec3(1.),smoothstep(.0,.034,d)); lap=(1.-smoothstep(.001,.007+.005*sin(uTime*3.+vP.x*60.+vP.z*47.),d))*(.35+.65*smoothstep(.35,.7,texture(uNoise,vP.xz*6.+uTime*vec2(.35,.22)).r)); }   // wet to a line, with the water breaking against it
+  vec3 col=lit(c*(1.-.22*uStorm),n,vP,ao,shade(vP+n*.03)); col=mix(col,(uSky+uSunC*.25)*vec3(.62,.56,.46),lap*.75); if(m==5) col+=c*uSunC*.12*max(0.,dot(-v,uSun)); col+=glow*uDusk*uGlow*vec3(6.4,3.1,.85)*(.8+.2*sin(uTime*3.+r*40.)); o=vec4(finish(col,vP),1.);
+#ifdef MIRROR
+  float slope=1.-abs(uEye.y-vW)/ol, stir=texture(uNoise,on.xz*vec2(5.,5.)+uTime*vec2(.10,.07)).r*.6+texture(uNoise,on.xz*17.-uTime*vec2(.16,.21)).g*.4, ok=(.46+.40*slope*slope)*smoothstep(.30,.60,stir+.22-under*.55)*(1.-smoothstep(.15,.75,under)*.6)*smoothstep(.06,.22,od); o=vec4(o.rgb*vec3(.86,.80,.70)*ok,ok);
+#endif
+ }`;
+for (const k of ['V', 'F']) GLSL['mirror' + k] = `#define MIRROR
+` + GLSL['thing' + k];
 GLSL.depthF = `out vec4 o; void main(){ o=vec4(1.); }`;
 /* capsules painted into the road map: x0 y0 x1 y1, width, channel */
 GLSL.roadV = `layout(location=0) in vec3 aP; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; out vec2 vQ; flat out vec4 vA; flat out vec4 vB;
@@ -622,18 +651,20 @@ function Scene(canvas, D) {
   const height = Z.height = (x, y) => { const u = clamp(x / MW * HW - .5, 0, HW - 1.001), v = clamp(y / MH * HH - .5, 0, HH - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * HW + i; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + HW] * (1 - a) + H[k + HW + 1] * a) * b; };
   const bankAt = (x, y) => RV[clamp(y / MH * HH | 0, 0, HH - 1) * HW + clamp(x / MW * HW | 0, 0, HW - 1)] / 2;       // 16 is the water's edge
   Z.water = (x, y) => bankAt(x, y) < 25;
+  const LW = D.light.width, LH = D.light.height, RM = (() => { const q = pixels(D.light), a = new Uint8Array(LW * LH); for (let i = 0; i < a.length; i++) a[i] = q[i * 4 + 2]; return a; })();
+  const remAt = Z.rem = (x, y) => { const b = RM[clamp(y / MH * LH | 0, 0, LH - 1) * LW + clamp(x / MW * LW | 0, 0, LW - 1)] / 255; return b * b * 6.5; };       // metres above the river, as the painted flood reads it
   const pp = pixels(D.parcel), parcelAt = (x, y) => { const k = (clamp(y / MH * HH | 0, 0, HH - 1) * HW + clamp(x / MW * HW | 0, 0, HW - 1)) * 4; return pp[k] * 256 + pp[k + 1]; };
   const T = { h: texture({ w: HW, h: HH, int: gl.R16F, fmt: gl.RED, type: gl.FLOAT, data: H }), light: texture({ img: D.light, mip: true }), water: texture({ img: D.ground }), flow: texture({ img: D.flow }), parcel: texture({ img: D.parcel, near: true }), far: texture({ img: D.far }) };
   { // one tile of noise, four kinds
     const n = 256, d = new Uint8Array(n * n * 4), grid = m => { const a = new Float32Array(m * m).map(() => R()); return (x, y) => { x = x * m / n; y = y * m / n; const i = x | 0, j = y | 0, f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), q = (p, r) => a[((j + r) % m) * m + (i + p) % m]; return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - v) + (q(0, 1) * (1 - u) + q(1, 1) * u) * v; }; };
     for (let c = 0; c < 4; c++) { const o = [4, 8, 16, 32, 64, 128].map(grid), w = c === 2 ? [0, .1, .25, .3, .25, .1] : [.36, .26, .16, .11, .07, .04]; let lo = 9, hi = -9; const t = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let k = 0; k < 6; k++) s += o[k](x, y) * w[k]; t[y * n + x] = s; lo = Math.min(lo, s); hi = Math.max(hi, s); } for (let i = 0; i < n * n; i++) d[i * 4 + c] = (t[i] - lo) / (hi - lo) * 255; }
     T.noise = texture({ w: n, h: n, data: d, wrap: gl.REPEAT, mip: true }); }
-  const P = { terrain: program(GLSL.terrainV, GLSL.terrainF, 'terrain'), far: program(GLSL.farV, GLSL.farF, 'far'), thing: program(GLSL.thingV, GLSL.thingF, 'thing'), dThing: program(GLSL.thingV, GLSL.depthF, 'depth'), dTerrain: program(GLSL.terrainV, GLSL.depthF, 'depth ground'), road: program(GLSL.roadV, GLSL.roadF, 'road'), ribbon: program(GLSL.ribbonV, GLSL.ribbonF, 'ribbon'), puff: program(GLSL.puffV, GLSL.puffF, 'puff'), blur: program(GLSL.fullV, GLSL.blurF, 'blur'), post: program(GLSL.fullV, GLSL.postF, 'post') };
+  const P = { terrain: program(GLSL.terrainV, GLSL.terrainF, 'terrain'), far: program(GLSL.farV, GLSL.farF, 'far'), thing: program(GLSL.thingV, GLSL.thingF, 'thing'), mirror: program(GLSL.mirrorV, GLSL.mirrorF, 'mirror'), dThing: program(GLSL.thingV, GLSL.depthF, 'depth'), dTerrain: program(GLSL.terrainV, GLSL.depthF, 'depth ground'), road: program(GLSL.roadV, GLSL.roadF, 'road'), ribbon: program(GLSL.ribbonV, GLSL.ribbonF, 'ribbon'), puff: program(GLSL.puffV, GLSL.puffF, 'puff'), blur: program(GLSL.fullV, GLSL.blurF, 'blur'), post: program(GLSL.fullV, GLSL.postF, 'post') };
   function sheet(w, h, skirt) { const v = new Float32Array((w + 1) * (h + 1) * 3), ix = new Uint32Array(w * h * 6); let k = 0; for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) { v[k++] = x / w; v[k++] = y / h; v[k++] = 0; } k = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = y * (w + 1) + x; ix.set([a, a + w + 1, a + 1, a + 1, a + w + 1, a + w + 2], k); k += 6; } const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); gl.bindVertexArray(null); return () => { gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_INT, 0); }; }
   const ground = sheet(D.light_ ? 300 : 440, D.light_ ? 225 : 330), rough = sheet(176, 132), far = sheet(136, 128);
-  const I = [4, 4, 4], M = { you: MODELS.houses(MAT.tile).map(v => mesh(v, I)), them: MODELS.houses(MAT.slate).map(v => mesh(v, I)), inn: mesh(MODELS.inn(), I), church: [0, 1, 2, 3].map(k => mesh(MODELS.church(k), I)), abbey: mesh(MODELS.abbey(), I), castle: mesh(MODELS.castle(), I), timber: mesh(MODELS.bridge(0), I), stone: mesh(MODELS.bridge(1), I), cart: mesh(MODELS.cart(), I), walker: mesh(MODELS.walker(), I), rider: mesh(MODELS.rider(), I), sheep: mesh(MODELS.sheep(), I), tree: [0, 1, 2].map(k => mesh(MODELS.tree(k), I)), oak: [0, 1, 2].map(k => mesh(MODELS.oak(k), I)), bird: mesh(MODELS.bird(), I), ruin: mesh(MODELS.ruin(), I), banner: mesh(MODELS.banner(), I), stake: mesh(MODELS.stake(), I), tuft: mesh(MODELS.tuft(), I), reed: mesh(MODELS.reed(), I), dot: mesh(MODELS.quad(), [4, 4]), puff: mesh(MODELS.quad(), [4, 4]), cap: mesh(MODELS.quad(), [4, 4]), quad: mesh(MODELS.quad()) };
+  const I = [4, 4, 4], M = { you: MODELS.houses(MAT.tile).map(v => mesh(v, I)), them: MODELS.houses(MAT.slate).map(v => mesh(v, I)), inn: mesh(MODELS.inn(), I), church: [0, 1, 2, 3].map(k => mesh(MODELS.church(k), I)), abbey: mesh(MODELS.abbey(), I), castle: mesh(MODELS.castle(), I), timber: mesh(MODELS.bridge(0), I), stone: mesh(MODELS.bridge(1), I), cart: mesh(MODELS.cart(), I), walker: mesh(MODELS.walker(), I), rider: mesh(MODELS.rider(), I), sheep: mesh(MODELS.sheep(), I), tree: [0, 1, 2].map(k => mesh(MODELS.tree(k), I)), bush: [0, 1, 2].map(k => mesh(MODELS.tree(k, 1), I)), oak: [0, 1, 2].map(k => mesh(MODELS.oak(k), I)), bird: mesh(MODELS.bird(), I), ruin: mesh(MODELS.ruin(), I), banner: mesh(MODELS.banner(), I), stake: mesh(MODELS.stake(), I), tuft: mesh(MODELS.tuft(), I), reed: mesh(MODELS.reed(), I), dot: mesh(MODELS.quad(), [4, 4]), puff: mesh(MODELS.quad(), [4, 4]), cap: mesh(MODELS.quad(), [4, 4]), quad: mesh(MODELS.quad()) };
   const bag = () => ({ a: new Float32Array(1200), n: 0, put(x, y, turn, size, r, born, kind, tone, sway, die, stretch, lift) { if (this.n + 12 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; } this.a.set([x, y, turn, size, r, born || 0, kind || 0, tone || 0, sway || 0, die || 0, stretch || 0, lift || 0], this.n); this.n += 12; }, send(m) { m.fill(this.a, this.n / 12); this.n = 0; } });
-  const copse = { all: [], on: false, r: 0 };                                // trees close to you are drawn with more care
+  const copse = { all: [], h: [], key: '', lod: [0, 1, 2].map(() => [bag(), bag(), bag()]) };
   const B = {}; const bagOf = k => B[k] || (B[k] = bag());
 
   // ---- parcels: what each furlong is used for, changing as the towns do
@@ -662,7 +693,7 @@ function Scene(canvas, D) {
       if (bk < 40 && r < .2) { put(q, w, r < .05 ? 2 : 1, .6 + R() * .6, 0, 2); continue; }
       if (r < (p && p.rem < 1.4 ? .012 : .0045)) { const n = 1 + (R() * 4 | 0); for (let i = 0; i < n; i++) put(q + (R() - .5) * .6, w + (R() - .5) * .6, R() < .7 ? 0 : 1, .5 + R() * .6, 0, 0); } }
     for (const v of S.villages.concat([S.them, S.sarum])) for (let i = 0; i < 22; i++) { const a = R() * 6.28, d = .5 + R() * 1.5, x = v.x + Math.cos(a) * d, y = v.y + Math.sin(a) * d; if (bankAt(x, y) > 24) put(x, y, R() < .75 ? 0 : 1, .4 + R() * .45, 0, 0); }
-    copse.all = b.map(q => q.a.slice(0, q.n)); b.forEach((q, i) => q.send(M.tree[i]));
+    copse.all = b.map(q => q.a.slice(0, q.n)); copse.h = copse.all.map(a => Float32Array.from({ length: a.length / 12 }, (_, i) => height(a[i * 12], a[i * 12 + 1]))); copse.key = '';
   }
 
   // ---- the road map: everything feet and wheels have done to the ground
@@ -691,12 +722,39 @@ function Scene(canvas, D) {
   Z.way = (P_, a, b) => { const p = chain(P_, a), q = chain(P_, b).reverse(); return p.concat(q.slice(1)); };
   function flows() { trips = []; VALLEY.PAIRS.forEach((p, i) => { const w = S.won[i] ? S.you : S.them, a = S.gates[p[0]].c, b = S.gates[p[1]].c, c = Z.way(w.P, a, b); trips.push({ w: p[2], mine: S.won[i], go: route(c), back: route(c.slice().reverse()), mid: 0, i }); }); S.villages.forEach((v, k) => { const i = VALLEY.PAIRS.length + k, w = S.won[i] ? S.you : S.them, c = chain(w.P, v.c); trips.push({ w: VALLEY.FOLK * 1.3, mine: S.won[i], go: route(c), back: route(c.slice().reverse()), i, local: true }); });
     // anyone still on the way to market looks at the new road and may turn round
-    for (const f of folk) if (!f.done && f.toward) { const t = trips[f.i]; if (!t) continue; const w = t.mine ? S.you : S.them, k = Math.min(f.r.cells.length - 1, f.k), c = f.r.cells[k], n = chain(w.P, c), town = n.length; let rest = []; if (!t.local) { const g = S.gates[VALLEY.PAIRS[f.i][f.dir ? 0 : 1]].c; rest = chain(w.P, g).reverse().slice(1); } if (t.mine !== f.mine) { f.turned = 1.1; f.mine = t.mine; } f.r = route(n.concat(rest)); f.d = 0; f.k = 0; f.town = town; } }
+    for (const f of folk) if (!f.done && f.toward && !(tide > .05 && (f.wade || f.flee))) { const t = trips[f.i]; if (!t) continue; const w = t.mine ? S.you : S.them, k = Math.min(f.r.cells.length - 1, f.k), c = f.r.cells[k], n = chain(w.P, c), town = n.length; let rest = []; if (!t.local) { const g = S.gates[VALLEY.PAIRS[f.i][f.dir ? 0 : 1]].c; rest = chain(w.P, g).reverse().slice(1); } if (t.mine !== f.mine) { f.turned = 1.1; f.mine = t.mine; } if (f.x !== undefined) f.hop = [f.x, f.y];
+      const past = f.r.cells.slice(Math.max(0, k - 40), k); f.r = route(past.concat(n, rest)); f.k = past.length; f.d = f.r.d[f.k]; f.town = town + past.length; } }      // they remember the way they came, in case they have to go back
+  Z.weigh = () => Object.fromEntries(Object.entries(M).map(([k, m]) => [k, [].concat(m).reduce((a, q) => a + (q.count || 0) / 3 * (q.n === undefined ? 1 : q.n), 0) | 0]).filter(e => e[1] > 500).sort((a, b) => b[1] - a[1]));
   Z.folk = () => folk; Z.trips = () => trips;
+  // how far each kind of road can be under before nobody will take it: the same rule the valley runs on, read from the finer survey
+  const DEEP = [.05, .12, .72, 2.5], drowned = Z.drowned = (x, y, c, care) => { if (S.level < .05) return false; if (c === undefined) c = S.cellOf(x, y); return bankAt(x, y) < 21 ? S.slow[c] > 6 : S.level - remAt(x, y) > DEEP[S.road[c]] - (care || 0); };
+  const along = (r, q) => { q = clamp(q, 0, r.len); let k = Math.min(r.d.length - 2, r.hint || 0); while (k > 0 && r.d[k] > q) k--; while (k < r.d.length - 2 && r.d[k + 1] < q) k++; const l = Math.max(1e-4, r.d[k + 1] - r.d[k]), t = clamp((q - r.d[k]) / l, 0, 1); return [lerp(r.p[k][0], r.p[k + 1][0], t), lerp(r.p[k][1], r.p[k + 1][1], t), r.cells[t < .5 ? k : k + 1]]; };
+  const shut = (r, q) => q >= 0 && q < r.len && risky(...along(r, q)); let tide = 0, lastLevel = 0;
+  // people here know the river: they judge by where the water will be, and are off the low ground before it comes
+  const risky = (x, y, c) => S.level > .05 && bankAt(x, y) < 21 ? S.slow[c] > 6 : bankAt(x, y) >= 21 && tide - remAt(x, y) > DEEP[S.road[c]] - .1;
+  // In a flood: 1 go on, 0 wait at the edge, -1 come back from the water. Each keeps their own distance, so a crowd gathers and does not stack.
+  function heed(f, dt) {
+    const r = f.r; r.hint = f.k; if (shut(r, f.d)) { let way = -1; for (let s = .1; s < 14; s += .12) { if (f.d - s > 0 && !shut(r, f.d - s)) break; if (f.d + s < r.len && !shut(r, f.d + s)) { way = 1; break; } } f.flee = way < 0; if (way < 0 && f.d < .06) f.done = f.lost = true; f.wade = true; return way * 4; } f.wade = false;      // caught on their own doorstep, they go back in
+    const gap = .12 + (f.v * 7.3 % 1) * .62; let near = 9; for (let s = .08; s < gap + .08; s += .1) if (shut(r, f.d + s)) { near = s; break; } if (near === 9) { f.flee = false; f.wait = 0; return 1; }
+    if (near < gap * .45) f.flee = true; if (f.flee && f.d > .1 && !shut(r, f.d - .16)) return -1; f.wait = (f.wait || 0) + dt;
+    if (f.toward && !f.lost && f.v * 13.7 % 1 < .4 && f.wait > .7 + f.v * 1.6 && f.k > 2) { f.hop = [f.x, f.y]; f.r = route(r.cells.slice(0, f.k + 1).reverse()); f.d = f.k = 0; f.toward = false; f.lost = true; f.town = 1e9; f.wait = 0; }       // some give it up and go home
+    return 0;
+  }
   function travel(dt) {
+    tide = S.level > .05 ? S.level + (S.level > lastLevel ? .9 : 0) : S.warn > .4 && S.warn < 1 ? (S.warn - .4) * 2.4 : 0; lastLevel = S.level;
     if (S.stamp !== stamp) { stamp = S.stamp; flows(); }
-    if (S.you || S.t === 0) for (const t of trips) if (R() < t.w * dt * (t.local ? .16 : .105) * (S.plague > 0 ? .3 : 1)) { const dir = R() < .5 ? 1 : 0, r = dir ? t.back : t.go; if (r.len < .5) continue; const c = r.cells, who = t.mine ? S.you : S.them; folk.push({ r: t.local ? t.go : r, d: 0, k: 0, i: t.i, dir, mine: t.mine, toward: true, town: t.local ? 1e9 : c.indexOf(who.c), kind: t.local ? (R() < .75 ? 1 : 0) : R() < .5 ? 0 : R() < .6 ? 1 : 2, s: .75 + R() * .5, o: (R() - .5) * .09, v: R(), turned: 0 }); }
-    for (const f of folk) { const { p, d } = f.r; while (f.k < d.length - 2 && d[f.k + 1] < f.d) f.k++; const c = f.r.cells[f.k], sp = 4.4 * f.s / Math.max(.75, S.slow[c] * 4.6 * .55 + .45); f.d += dt * Math.min(5, sp) * (f.turned > 0 ? .15 : 1); f.turned = Math.max(0, f.turned - dt); if (f.k >= f.town) f.toward = false; const a = p[f.k], b = p[Math.min(p.length - 1, f.k + 1)], l = Math.max(1e-4, d[Math.min(p.length - 1, f.k + 1)] - d[f.k]), t = clamp((f.d - d[f.k]) / l, 0, 1), an = Math.atan2(b[1] - a[1], b[0] - a[0]); if (f.a === undefined) f.a = an; let da = an - f.a; da = Math.atan2(Math.sin(da), Math.cos(da)); f.a += da * Math.min(1, dt * 9); f.x = lerp(a[0], b[0], t) - Math.sin(f.a) * (f.o + .035); f.y = lerp(a[1], b[1], t) + Math.cos(f.a) * (f.o + .035); if (f.d >= f.r.len - .02) { f.done = true; if (f.toward || (trips[f.i] && trips[f.i].local)) Z.arrived && Z.arrived(f); } }
+    if (S.you || S.t === 0) for (const t of trips) if (R() < t.w * dt * (t.local ? .16 : .105) * (S.plague > 0 ? .3 : 1)) { const dir = R() < .5 ? 1 : 0, r = dir ? t.back : t.go; if (r.len < .5 || (tide > .05 && (shut(r, .02) || shut(r, .3)))) continue; const c = r.cells, who = t.mine ? S.you : S.them; folk.push({ r: t.local ? t.go : r, d: 0, k: 0, i: t.i, dir, mine: t.mine, toward: true, town: t.local ? 1e9 : c.indexOf(who.c), kind: t.local ? (R() < .75 ? 1 : 0) : R() < .5 ? 0 : R() < .6 ? 1 : 2, s: .75 + R() * .5, o: (R() - .5) * .09, v: R(), turned: 0 }); }
+    for (const f of folk) {
+      const go = tide > .05 ? heed(f, dt) : 1; if (tide <= .05) { f.wait = 0; f.flee = f.wade = false; }
+      const { p, d } = f.r; while (f.k > 0 && d[f.k] > f.d) f.k--; while (f.k < d.length - 2 && d[f.k + 1] < f.d) f.k++;
+      const c = f.r.cells[f.k], sl = S.level > .05 && S.slow[c] > 6 ? .3 : S.slow[c], sp = 4.4 * f.s / Math.max(.75, sl * 4.6 * .55 + .45); f.d = Math.max(0, f.d + dt * (go === 1 ? Math.min(5, sp) * (f.turned > 0 ? .15 : 1) : go * 1.1)); f.turned = Math.max(0, f.turned - dt); if (f.k >= f.town) f.toward = false;
+      const a = p[f.k], b = p[Math.min(p.length - 1, f.k + 1)], l = Math.max(1e-4, d[Math.min(p.length - 1, f.k + 1)] - d[f.k]), t = clamp((f.d - d[f.k]) / l, 0, 1); f.c = f.r.cells[Math.min(p.length - 1, t < .5 ? f.k : f.k + 1)]; const an =Math.atan2(b[1] - a[1], b[0] - a[0]) + (go < 0 ? Math.PI : 0); if (f.a === undefined) f.a = an; let da = an - f.a; da = Math.atan2(Math.sin(da), Math.cos(da)); f.a += da * Math.min(1, dt * (go < 0 || f.wait ? 5 : 9));
+      // each keeps to one side of the way, unless that side is in the river
+      const mx = lerp(a[0], b[0], t), my = lerp(a[1], b[1], t), off = (f.o + .035) * (go < 0 ? -1 : 1), qx = -Math.sin(an) * off, qy = Math.cos(an) * off, dip = (bankAt(mx + qx, my + qy) < 22.5 && bankAt(mx, my) >= 22.5) || (S.level > .05 && drowned(mx + qx, my + qy, f.c) && !drowned(mx, my, f.c)); if (f.side === undefined) f.side = dip ? 0 : 1; f.side += ((dip ? 0 : 1) - f.side) * Math.min(1, dt * (dip ? 9 : 3));
+      const x = mx + qx * f.side, y = my + qy * f.side;
+      if (f.hop) { f.jx = f.hop[0] - x; f.jy = f.hop[1] - y; f.hop = null; } if (f.jx || f.jy) { const e = Math.exp(-dt * 3); f.jx *= e; f.jy *= e; if (Math.abs(f.jx) + Math.abs(f.jy) < 1e-3) f.jx = f.jy = 0; } f.x = x + (f.jx || 0); f.y = y + (f.jy || 0);
+      if (f.d >= f.r.len - .02) { f.done = true; if (!f.lost && (f.toward || (trips[f.i] && trips[f.i].local))) Z.arrived && Z.arrived(f); }
+    }
     if (folk.some(f => f.done)) folk = folk.filter(f => !f.done);
   }
 
@@ -741,7 +799,8 @@ function Scene(canvas, D) {
     const rise = (h, own) => { const v = h.v, big = own.houses.length > 40, k = h.first ? -1 : v < .22 ? 0 : v < (big ? .5 : .75) ? 1 : v < .74 ? 2 : v < .93 ? 3 : 4; return k; };
     for (const [who, name] of [[S.you, 'you'], [S.them, 'them']]) if (who) for (const h of who.houses) { const k = rise(h, who); if (k < 0) bagOf('inn').put(h.x, h.y, h.a, 1.12, h.v, h.t, 0, 1); else bagOf(name + k).put(h.x, h.y, h.a, .92 + (h.v * 7 % 1) * .2, h.v, h.t, 0, name === 'you' ? 1 : 0); }
     for (const g of ghosts) { const k = g.v < .22 ? 0 : g.v < .6 ? 1 : 3; bagOf((g.who === 1 ? 'you' : 'them') + k).put(g.x, g.y, g.a, 1, g.v, -99, 0, 0, 0, g.g); }
-    copse.on = Z.cam.d < 15; if (copse.on) { const r = 5 + Z.cam.d * .9; for (let k = 0; k < 3; k++) { const a = copse.all[k], b = bagOf('oak' + k); for (let i = 0; i < a.length; i += 12) if (Math.abs(a[i] - Z.cam.x) < r && Math.abs(a[i + 1] - Z.cam.y) < r && Math.hypot(a[i] - Z.cam.x, a[i + 1] - Z.cam.y) < r) b.put(...a.subarray(i, i + 12)); } copse.r = r; }
+    { // only the trees in view, or near enough to throw a shadow into it: careful ones near you, plain ones far off
+      const c = Z.cam, key = [c.x * 8 | 0, c.y * 8 | 0, c.d * 8 | 0, c.yaw * 60 | 0, W, Hh].join(), m = VP, near = c.d < 15 ? 5 + c.d * .9 : 0; if (key !== copse.key) { copse.key = key; for (let k = 0; k < 3; k++) { const a = copse.all[k], hs = copse.h[k], L = copse.lod[k]; L.forEach(q => { q.n = 0; }); for (let i = 0, j = 0; i < a.length; i += 12, j++) { const x = a[i], z = a[i + 1], y = hs[j], w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w < -3) continue; const u = m[0] * x + m[4] * y + m[8] * z + m[12], v = m[1] * x + m[5] * y + m[9] * z + m[13]; if (Math.abs(u) > w * 1.1 + 7 || Math.abs(v) > w * 1.1 + 9) continue; const q = L[near && Math.hypot(x - c.x, z - c.y) < near ? 0 : w < 26 ? 1 : 2]; if (q.n + 12 > q.a.length) { const g = new Float32Array(q.a.length * 2); g.set(q.a); q.a = g; } for (let e = 0; e < 12; e++) q.a[q.n + e] = a[i + e]; q.n += 12; } M.oak[k].fill(L[0].a, L[0].n / 12); M.tree[k].fill(L[1].a, L[1].n / 12); M.bush[k].fill(L[2].a, L[2].n / 12); } } }
     for (const v of S.villages) for (const h of v.homes) bagOf('them' + h[3]).put(h[0], h[1], h[2], .82, h[4], -99);
     const s = clamp(S.sarum.pop / 300, 0, 1); for (const h of S.sarum.homes) if (h[4] < s) bagOf('them' + h[3]).put(h[0], h[1], h[2], .8, h[4], -99, 0, 0, 0, clamp((h[4] - s + .1) * 10, 0, 1));
     bagOf('castle').put(S.sarum.x, S.sarum.y, .5, 1.05, .4, -99, 0, 0, 0, clamp(.5 - s, 0, .5)); bagOf('church2').put(S.sarum.x - 1.05, S.sarum.y - .72, .35, .72, .5, -99, 0, 0, 0, clamp(.9 - s * 1.6, 0, .82));
@@ -760,27 +819,29 @@ function Scene(canvas, D) {
     const seenAt = [S.you, S.them]; for (const r of ruins) bagOf('ruin').put(r.x, r.y, r.a, 1, r.v, -99, 0, 0, 0, ease(14, 55, r.t) * .96);
     S.villages.forEach((v, i) => { const k = VALLEY.PAIRS.length + i, w = Z.sides || S.won, mine = w[k]; v.lean = v.lean === undefined ? (mine ? 1 : 0) : v.lean + ((mine ? 1 : 0) - v.lean) * Math.min(1, dt * 9); const flip = 1 - .5 * Math.sin(Math.min(1, Math.abs(v.lean - (mine ? 1 : 0)) * 2) * Math.PI); bagOf('banner').put(v.x, v.y, -.25 + .22 * Math.sin(Z.now * 2.1 + i), clamp(Z.cam.d / 40, .42, 1.8) * flip, .5, -99, 0, mine ? 2 : 3); });
     if (S.plan) { const pl = S.plan, n = pl.pts.length, k = clamp((S.t - pl.from) / 1.4, 0, 1); for (let i = 0; i < n * k; i += 2) bagOf('stake').put(pl.pts[i][0], pl.pts[i][1], .3 + .3 * Math.sin(Z.now * 3 + i), clamp(Z.cam.d / 40, .3, 1.8), .5, -99, 0, 3); }
-    if (Z.cam.d < 45) for (const w of seenAt) if (w) w.houses.forEach((h, i) => { if (i % 2 || i > 160) return; const t = Z.now * (.12 + h.v * .16) + h.v * 40, u = Math.sin(t) * .5, c = Math.cos(h.a), s = Math.sin(h.a), f = .33 + (h.v * 5 % 1) * .12; bagOf('walker').put(h.x - s * f + c * u, h.y + c * f + s * u, h.a + (Math.cos(t) > 0 ? 0 : Math.PI), big, h.v, -99, 0, w === S.you ? 1 : 0, u * 95 / big, 0, 0, 0); });
+    if (Z.cam.d < 45) for (const w of seenAt) if (w) w.houses.forEach((h, i) => { if (i % 2 || i > 160 || (S.level > .05 && S.level - remAt(h.x, h.y) > -.1)) return; const t = Z.now * (.12 + h.v * .16) + h.v * 40, u = Math.sin(t) * .5, c = Math.cos(h.a), s = Math.sin(h.a), f = .33 + (h.v * 5 % 1) * .12; bagOf('walker').put(h.x - s * f + c * u, h.y + c * f + s * u, h.a + (Math.cos(t) > 0 ? 0 : Math.PI), big, h.v, -99, 0, w === S.you ? 1 : 0, u * 95 / big, 0, 0, 0); });
     for (const k in B) { const m = k.replace(/\d$/, ''), n = k.slice(m.length), q = n === '' ? M[m] : M[m][+n]; B[k].send(q); }
     const pa = new Float32Array(puffs.length * 8); puffs.forEach((p, i) => { const k = p.t / p.life; pa.set([p.x, height(clamp(p.x, 0, MW), clamp(p.y, 0, MH)) + p.h, p.y, p.s * (1 + k * 3.2), p.c[0], p.c[1], p.c[2], p.a * (1 - k) * Math.min(1, k * 8)], i * 8); }); M.puff.fill(pa);
   }
   function things(prog, u, depth) {
     const all = [].concat(M.you, M.them, M.inn, M.church, M.abbey, M.castle, M.ruin); prog.use(Object.assign({ uMode: 2, uNow: S.t }, u)); for (const m of all) m.draw();
-    prog.set({ uMode: 3 }); M.timber.draw(); M.stone.draw(); prog.set({ uMode: 4 }); M.cart.draw(); M.walker.draw(); M.rider.draw(); prog.set({ uMode: 5 }); if (turf.on && !depth) M.tuft.draw(); if (fen.on) M.reed.draw(); prog.set({ uMode: 0 }); M.sheep.draw(); M.banner.draw(); M.stake.draw(); if (!depth) M.bird.draw(); prog.set({ uMode: 1, uCopse: [Z.cam.x, Z.cam.y, copse.on ? copse.r : 0] }); M.tree.forEach(m => m.draw()); if (copse.on) { prog.set({ uCopse: [0, 0, 0] }); M.oak.forEach(m => m.draw()); }
+    prog.set({ uMode: 3 }); M.timber.draw(); M.stone.draw(); prog.set({ uMode: 4 }); M.cart.draw(); M.walker.draw(); M.rider.draw(); prog.set({ uMode: 5 }); if (turf.on && !depth) M.tuft.draw(); if (fen.on) M.reed.draw(); prog.set({ uMode: 0 }); M.sheep.draw(); M.banner.draw(); M.stake.draw(); if (!depth) M.bird.draw(); prog.set({ uMode: 1 }); for (const m of [].concat(M.tree, M.bush, M.oak)) m.draw();
   }
   Z.live = function (dt, walk) { Z.now += dt; farmT -= dt; if (farmT <= 0) { farm(.25); farmT = .25; } travel(walk === undefined ? dt : walk); for (const p of puffs) { p.t += dt; p.h += p.rise * dt; p.x += dt * (.1 + p.w * .05); } puffs = puffs.filter(p => p.t < p.life);
-    if (S.you) { const y = S.you, k = y.pop > 2350 ? 3 : y.pop > 1250 ? 2 : y.pop > 480 ? 1 : y.pop > 110 ? 0 : -1; if (k > (y.church === undefined ? -1 : y.church)) { y.church = k; y.churchT = S.t; Z.built && Z.built(k); } }
+    if (S.you && S.level < .05 && S.warn < .3) { const y = S.you, k = y.pop > 2350 ? 3 : y.pop > 1250 ? 2 : y.pop > 480 ? 1 : y.pop > 110 ? 0 : -1; if (k > (y.church === undefined ? -1 : y.church)) { y.church = k; y.churchT = S.t; Z.built && Z.built(k); } }
     for (const g of ghosts) g.g += dt / (g.drown ? 1.1 : 1.8); ghosts = ghosts.filter(g => g.g < 1); for (const r of ruins) r.t += dt; if (ruins.length) { const live = []; for (const w of [S.you, S.them]) if (w) for (const h of w.houses) if (S.t - h.t < .5) live.push(h); ruins = ruins.filter(r => r.t < 55 && !live.some(h => Math.hypot(h.x - r.x, h.y - r.y) < .3)); } const ask = Z.asking && S.mark ? 1 : 0; Z.ghost += (ask - Z.ghost) * Math.min(1, dt * 7); Z.mark += ((S.level > .05 ? 0 : S.mark ? (S.t - S.markT < 11 ? 1 : .5) : 0) - Z.mark) * Math.min(1, dt * .8); };   // what goes on whether or not it is drawn
   Z.draw = function (dt, day, o) {
-    o = o || {}; gather(dt); paint(); aim();
+    o = o || {}; aim(); gather(dt); paint();
     const c = Z.cam, L = light(day, Z.storm, Z.sick), span = clamp(c.d * .68, 7, 62), hub = [c.x, height(clamp(c.x, 0, MW), clamp(c.y, 0, MH)), c.y], lv = M4.look(V3.add(hub, V3.mul(L.sun, 90)), hub, [0, 1, 0]), LP = M4.mul(M4.ortho(-span, span, -span, span, 10, 170), lv);
-    const base = { uH: T.h, uState: T.state, uRoad: roadT.t, uTime: Z.now };
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.f); gl.viewport(0, 0, shadow.n, shadow.n); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2, 5); things(P.dThing, Object.assign({ uVP: LP }, base), true); gl.polygonOffset(5, 14); P.dTerrain.use({ uVP: LP, uH: T.h }); rough(); gl.disable(gl.POLYGON_OFFSET_FILL);
+    const base = { uH: T.h, uState: T.state, uRoad: roadT.t, uTime: Z.now, uLight: T.light, uLevel: S.level };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.f); gl.viewport(0, 0, shadow.n, shadow.n); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2, 5); things(P.dThing, Object.assign({ uVP: LP }, base), true); gl.polygonOffset(5, 14); P.dTerrain.use({ uVP: LP, uH: T.h, uLight: T.light, uLevel: 0 }); rough(); gl.disable(gl.POLYGON_OFFSET_FILL);
     const lit = Object.assign({ uVP: VP, uSun: L.sun, uSunC: L.c, uSky: L.sky, uGnd: L.gnd, uHaze: L.haze, uEye: eye, uStorm: Z.storm, uDusk: L.dusk, uFog: [c.d * 1.2, .34 / c.d], uShadow: shadow.t, uShadowM: LP, uNoise: T.noise }, base);
     gl.bindFramebuffer(gl.FRAMEBUFFER, msaa.f); gl.viewport(0, 0, W, Hh); gl.clearColor(...L.haze.map(v => { v *= .6; return Math.pow(clamp(v * (2.51 * v + .03) / (v * (2.43 * v + .59) + .14), 0, 1), 1 / 2.2); }), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     P.terrain.use(Object.assign({ uLight: T.light, uWater: T.water, uFlow: T.flow, uParcel: T.parcel, uLevel: S.level, uMark: [S.mark, Math.max(Z.mark, Z.ghost), Z.ghost], uZoom: c.d }, lit)); ground(); P.far.use(Object.assign({ uFar: T.far }, lit)); far();
     const w = o.watch; things(P.thing, Object.assign({ uTintA: [.50, .13, .10], uTintB: [.93, .84, .60], uGlow: 1, uPeek: w ? [w.x, height(w.x, w.y) + .06, w.y, 1] : [0, 0, 0, 0] }, lit));
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (S.level > .05 && c.d < 40) { P.mirror.use(Object.assign({ uTintA: [.50, .13, .10], uTintB: [.93, .84, .60], uGlow: 1.6, uPeek: [0, 0, 0, 0], uMode: 2, uNow: S.t }, lit)); for (const m of [].concat(M.you, M.them, M.inn, M.church, M.abbey)) m.draw(); P.mirror.set({ uMode: 1 }); for (const m of [].concat(M.tree, M.oak)) m.draw(); }
+    gl.depthMask(false);
     if (rv.length) { gl.bindVertexArray(rib.vao); gl.bindBuffer(gl.ARRAY_BUFFER, rib.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rv), gl.DYNAMIC_DRAW); P.ribbon.use({ uVP: VP, uTime: Z.now }); gl.drawArrays(gl.TRIANGLES, 0, rv.length / 9); rv = []; }
     P.puff.use({ uVP: VP, uRight: right, uUp: up }); M.puff.draw(); M.dot.draw(); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msaa.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, res.f); gl.blitFramebuffer(0, 0, W, Hh, 0, 0, W, Hh, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -867,7 +928,8 @@ function fresh() { S = VALLEY.Sim(land, { seed: seed + runs * 77, water: Z.water
 // ---------- words: one line at a time, only when it helps
 const lineEl = $('#line'); let queue = [], shown = 0, holdFor = 0;
 function tell(t, hold, now) { if (now) { queue = []; holdFor = 0; } if (queue.length > 1) return; queue.push([t, hold || 3.6]); }
-const once = (k, t, hold, now) => { if (!said[k]) { said[k] = 1; tell(t, hold, now); return true; } };
+const inFlood = () => mode === 'play' && S.level > .05, RIVER = { theirs: 1, drown: 1, cut: 1, raised: 1, short: 1 };       // while the water is up, the page talks of nothing else; the rest is said when it has gone down
+const once = (k, t, hold, now) => { if (!said[k] && (!inFlood() || RIVER[k])) { said[k] = 1; tell(t, hold, now); return true; } };
 function words(dt) { holdFor -= dt; if (holdFor > 0 && shown) return; if (queue.length) { const q = queue.shift(); lineEl.textContent = q[0]; lineEl.className = 'on'; holdFor = q[1]; shown = 1; } else if (shown) { lineEl.className = ''; shown = 0; } }
 const hush = () => { queue = []; holdFor = 0; };
 const pairName = i => { const p = VALLEY.PAIRS[i]; return `${VALLEY.GATES[p[0]].n} to ${VALLEY.GATES[p[1]].n}`; };
@@ -988,19 +1050,28 @@ const keys = {}; addEventListener('keydown', e => { if (mode === 'title') return
 Z.arrived = f => { if (f.mine) snd.coin(); }; Z.built = k => { if (mode !== 'play') return; snd.bell(k); after([.4, 1, 2, 4.5][k], () => { if (S.you && S.you.green) look({ now: k > 1, gap: k ? 4 : 13, x: S.you.green[0], y: S.you.green[1], d: [5, 6.5, 9, 13][k], hold: [3, 4, 4.5, 6][k], pace: k > 2 ? .55 : .35, yaw: base() + .35 }); }); if (k > 0) once('church' + k, ['', `${name} has a church of its own.`, 'Masons come. There will be a minster.', 'They are raising a spire. You will see it from Wilton.'][k], 4); };
 function hear() {
   for (const e of S.events) {
-    if (e.k === 'turn') turned(); if (e.k === 'turn' && S.t > 1) { if (e.up > e.down) { if (e.up > 2) snd.turn(e.up); if (!said.first && S.lines.some(l => l.who === 1 && l.done >= l.cells.length)) { said.first = 1; tell('Look at the carts. They are turning to you.', 3.6, true); once('second', 'Roads cost stone. Travellers bring you more.', 3.6); } } else if (e.down > 2) { snd.lose(); } }
+    if (e.k === 'turn') turned(); if (e.k === 'turn' && S.t > 1) { if (e.up > e.down) { if (e.up > 2) snd.turn(e.up); if (!said.first && !inFlood() && S.lines.some(l => l.who === 1 && l.done >= l.cells.length)) { said.first = 1; tell('Look at the carts. They are turning to you.', 3.6, true); once('second', 'Roads cost stone. Travellers bring you more.', 3.6); } } else if (e.down > 2) { snd.lose(); } }
     if (e.k === 'stake') { if (e.gain > 0) { snd.drum(); const p = S.plan, w = S.what(S.reach(p.cells, S.them.stone).cells); stakes = { turns: changes(w), plan: p }; once('stake', 'Red stakes: Wilton will dig there soon. Get in first, or make it useless.', 5, true); } }
     if (e.k === 'foiled') { snd.turn(6); tell(`Wilton pulls up its stakes. You have made that road useless.`, 3, true); }
     if (e.k === 'rival' && e.gain > 2.9) { snd.drum(); if (said.stake > 1) tell(`Wilton digs its road towards ${e.to}.`, 2.2); said.stake = 2; }
-    if (e.k === 'flood') snd.flood(e.peak);
+    if (e.k === 'flood') { snd.flood(e.peak); hush(); }
     if (e.k === 'swept') { snd.crash(); for (let i = 0; i < 12; i++) Z.puff(e.x + (Math.random() - .5) * .5, e.y + (Math.random() - .5) * .5, .05, .12, [.85, .88, .9], .6, 1.4, .3); if (e.who === 1) { said.swept = 1; tell('The river has taken your bridge. Draw it again.', 4, true); } else once('theirs', 'Their bridge is gone. For now the road is open to you.', 3.4); }
     if (e.k === 'drown') { Z.lost(Object.assign({ drown: 1 }, e)); if (e.who === 1) once('drown', 'Low ground drowns.', 2.6); } if (e.k === 'leave') { Z.lost(e); if (e.who === 2 && S.them.pop < 700) once('thin', 'Doors are shut in Wilton. Its fields are going back to grass.', 4); if (e.who === 1 && S.t > 20) once('thinyou', 'Families are leaving. The road is slipping away from you.', 3.4); }
     if (e.k === 'dry') { once('line', 'The flood has left its line on the ground. A road drawn below it shows blue.', 5) || once('stone', 'Draw along a road you have made to raise it in stone. The river cannot take stone.', 5); }
     if (e.k === 'wet') tell('1315. It rains all summer, and the next, and the next.', 4.5, true); if (e.k === 'plague') { tell('1348. The pestilence comes in with the carts.', 5, true); snd.toll(); } if (e.k === 'over') finish();
     if (e.k === 'open' && e.who === 1) snd.hammer(.6);
-  } S.events.length = 0; if (!S.you) return;
+  } S.events.length = 0; if (!S.you) return; if (S.flood && inFlood()) highWater(S.flood);
   if (S.warn > .25 && once('rain', 'Rain on the hills. The river will rise.', 3.6, true)) said.rain = 1; if (S.t > 6 && S.you.thirst < .9) once('dry', 'The wells are deep up here, and often dry.', 4);
   if (S.t > 34 && !queue.length && !shown && Z.folk().some(f => f.mine)) once('walk', 'Tap anyone on the road to walk with them.', 3.6);
+}
+
+// the river among your houses: go down and see it. Or else see who is left waiting at its edge.
+function highWater(f) {
+  if (!f.streets) { const h = S.you.houses.filter(h => S.level - Z.rem(h.x, h.y) > .12); if (h.length > 1 && h.length >= S.you.houses.length * .12) { f.streets = said.streets = (said.streets || 0) + 1; tell([`The river is in the streets of ${name}.`, 'The water is at the doors again.', 'Up come the floorboards. The river is back.'][(f.streets - 1) % 3], 4.5, true);
+    const m = h.reduce((a, q) => [a[0] + q.x / h.length, a[1] + q.y / h.length], [0, 0]); look({ now: f.streets === 1, x: (m[0] + S.you.x) / 2, y: (m[1] + S.you.y) / 2, d: 5.4, hold: 6, k: 1.7, pace: .42, yaw: base() + .35 }); } }
+  if (follow && follow.wait > .3 && !follow.stuck) { follow.stuck = 1; tell('The road goes under the water. They wait for it to drop.', 3.6, true); }
+  if (follow && follow.lost && !follow.gaveUp) { follow.gaveUp = 1; tell('They give it up, and turn for home.', 3.6, true); }
+  if (S.level > .6 && Z.folk().filter(q => q.mine && (q.wait > .2 || q.lost)).length > 1) once('cut', 'They wait at the water’s edge, and some turn for home.', 4);
 }
 
 // ---------- the end of a run, and what really happened
@@ -1011,7 +1082,7 @@ function ending(dt) {
   const was = endT; endT += dt; const cross = t => was < t && endT >= t;
   if (cross(.4)) { const gone = S.over === 'gone'; card.innerHTML = gone ? `<h2>${S.year | 0}</h2><p>The last of them shuts the door. ${name} goes back to grass.</p>` : `<h2>1377</h2><p>The king puts a tax on heads, so his men come to count them.</p><div class="tally"><span class="you"><b>${num(S.you.pop)}</b>${name}</span><span class="them"><b>${num(S.them.pop)}</b>Wilton</span></div><p>${S.over === 'won' ? 'The road is yours, and the valley with it.' : 'The road never quite left Wilton.'}</p>`; show(card, 'on'); }
   if (cross(6.4)) show(card, ''); if (cross(6.8)) dip = 1; if (cross(7.3)) reveal();
-  if (cross(10.2)) { card.innerHTML = `<h2>What really happened here</h2><p>In 1244 a bishop put a stone bridge across the river, just there. The road from London to the west swung over it and left Wilton behind. In 1377 the king’s men counted <b>3,226</b> taxpayers in Salisbury and fewer than 730 in Wilton.</p><p>${mine < 9000 ? `Your nearest bridge stood <b>${mine < 1000 ? Math.max(10, Math.round(mine / 10) * 10) + ' metres' : (mine / 1000).toFixed(1) + ' kilometres'}</b> from his. ` : ''}His is still in use.</p><p class="src">A History of the County of Wiltshire, volume 6, 1962. Ground: Environment Agency survey.</p><button id="again">Settle again</button>`; show(card, 'on low'); $('#again').onclick = again; }
+  if (cross(10.2)) { card.innerHTML = `<h2>What really happened here</h2><p>In 1244 a bishop put a stone bridge across the river, just there. The road from London to the west swung over it and left Wilton behind. In 1377 the king’s men counted <b>3,226</b> taxpayers in Salisbury and <b>639</b> in Wilton.</p><p>${mine < 9000 ? `Your nearest bridge stood <b>${mine < 1000 ? Math.max(10, Math.round(mine / 10) * 10) + ' metres' : (mine / 1000).toFixed(1) + ' kilometres'}</b> from his. ` : ''}His is still in use.</p><p class="src">A History of the County of Wiltshire, volumes 4 and 6. Ground: Environment Agency survey.</p><button id="again">Settle again</button>`; show(card, 'on low'); $('#again').onclick = again; }
 }
 // the same valley, with the city that people really built: first the bridge from the river bank, then what it did
 function reveal() { S = VALLEY.Sim(land, { seed: 3, water: Z.water }); S.truth({ city: TRUE.city, church: TRUE.church, bridge: [[64.05, 46.9], TRUE.bridge, [63.5, 49.6]], west: round([[64.3, 40.4], [64.2, 44.6], [64.05, 46.9], TRUE.bridge, [63.5, 49.6], [58, 53.6], [52, 57.9], [46, 61.2], [S.gates[3].x + 2, 64]]) }); mode = 'truth'; stakes = null; Z.begin(S); auto = null; Object.assign(Z.cam, { x: 63.7, y: tall() ? 50 : 49.2, d: tall() ? 19 : 12.5, yaw: 0 }); tilt(); auto = null; after(3.4, () => { if (mode === 'truth') auto = tall() ? { x: 62.5, y: 52, d: 46, k: .42, yaw: 0 } : { x: 62.4, y: 50.5, d: 27, k: .42 }; }); day = .3; snd.bell(3); }
@@ -1039,7 +1110,7 @@ let last = 0, slowT = 0, frames = 0, lastFrame = 0, drawn = 0; const bare = +opt
 function step(dt, draw) {
   words(dt); for (const q of later) q[0] -= dt; later.filter(q => q[0] <= 0).forEach(q => q[1]()); later = later.filter(q => q[0] > 0);
   if (hang > 0) hang -= dt; if (said.dive === -1 && hang <= .7) { said.diving = (said.diving || 0) + dt; if (dive() || said.diving > 6) { said.dive = 1; said.diving = 0; } } for (const w of waves) w.t += dt; waves = waves.filter(w => w.t < 2.4);
-  advise(); pace += ((follow ? .06 : visit ? visit.pace : hang > 0 && !draft ? .22 : mode === 'play' && S.t < 6 && !mineYet() ? .3 : 1) - pace) * (1 - Math.exp(-dt * (follow || hang > 0 ? 6 : 2.4)));               // walking beside someone, the years wait
+  advise(); pace += ((follow ? (follow.wait > 1 || S.level > .05 && follow.lost ? .7 : .06) : visit ? visit.pace : hang > 0 && !draft ? .22 : mode === 'play' && S.t < 6 && !mineYet() ? .3 : 1) - pace) * (1 - Math.exp(-dt * (follow || hang > 0 ? 6 : 2.4)));               // walking beside someone, the years wait
   if (mode === 'play') { S.tick(dt * pace); hear(); } else if (mode === 'end' || mode === 'truth') { ending(dt); if (mode === 'truth') { S.t += dt; S.events.length = 0; } }
   const want = mode === 'title' ? .035 + .02 * Math.sin(Z.now * .1) : mode === 'place' ? .05 : mode === 'truth' ? .36 : clamp((S.year - 1220) / 157, 0, 1) * .95 + .05; day += (want - day) * Math.min(1, dt * (mode === 'place' ? 1.5 : mode === 'truth' ? .3 : 4));
   const st = mode === 'play' ? Math.max(S.warn * .8, S.level > .05 ? 1 : 0) : 0; Z.storm += (st - Z.storm) * Math.min(1, dt * .9); const sk = mode === 'play' && S.plague > 0 ? Math.min(1, S.plague * 2.2) : 0; Z.sick += (sk - Z.sick) * Math.min(1, dt * 1.2); fade = Math.min(1, fade + dt * .7); dip = Math.max(0, dip - dt * (dip > .5 ? 1 : 1.4)); Z.sides = draft && draft.what ? draft.what.won : null; Z.asking = !!draft;

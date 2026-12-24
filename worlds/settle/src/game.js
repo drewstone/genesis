@@ -15,7 +15,8 @@ function fresh() { S = VALLEY.Sim(land, { seed: seed + runs * 77, water: Z.water
 // ---------- words: one line at a time, only when it helps
 const lineEl = $('#line'); let queue = [], shown = 0, holdFor = 0;
 function tell(t, hold, now) { if (now) { queue = []; holdFor = 0; } if (queue.length > 1) return; queue.push([t, hold || 3.6]); }
-const once = (k, t, hold, now) => { if (!said[k]) { said[k] = 1; tell(t, hold, now); return true; } };
+const inFlood = () => mode === 'play' && S.level > .05, RIVER = { theirs: 1, drown: 1, cut: 1, raised: 1, short: 1 };       // while the water is up, the page talks of nothing else; the rest is said when it has gone down
+const once = (k, t, hold, now) => { if (!said[k] && (!inFlood() || RIVER[k])) { said[k] = 1; tell(t, hold, now); return true; } };
 function words(dt) { holdFor -= dt; if (holdFor > 0 && shown) return; if (queue.length) { const q = queue.shift(); lineEl.textContent = q[0]; lineEl.className = 'on'; holdFor = q[1]; shown = 1; } else if (shown) { lineEl.className = ''; shown = 0; } }
 const hush = () => { queue = []; holdFor = 0; };
 const pairName = i => { const p = VALLEY.PAIRS[i]; return `${VALLEY.GATES[p[0]].n} to ${VALLEY.GATES[p[1]].n}`; };
@@ -136,19 +137,28 @@ const keys = {}; addEventListener('keydown', e => { if (mode === 'title') return
 Z.arrived = f => { if (f.mine) snd.coin(); }; Z.built = k => { if (mode !== 'play') return; snd.bell(k); after([.4, 1, 2, 4.5][k], () => { if (S.you && S.you.green) look({ now: k > 1, gap: k ? 4 : 13, x: S.you.green[0], y: S.you.green[1], d: [5, 6.5, 9, 13][k], hold: [3, 4, 4.5, 6][k], pace: k > 2 ? .55 : .35, yaw: base() + .35 }); }); if (k > 0) once('church' + k, ['', `${name} has a church of its own.`, 'Masons come. There will be a minster.', 'They are raising a spire. You will see it from Wilton.'][k], 4); };
 function hear() {
   for (const e of S.events) {
-    if (e.k === 'turn') turned(); if (e.k === 'turn' && S.t > 1) { if (e.up > e.down) { if (e.up > 2) snd.turn(e.up); if (!said.first && S.lines.some(l => l.who === 1 && l.done >= l.cells.length)) { said.first = 1; tell('Look at the carts. They are turning to you.', 3.6, true); once('second', 'Roads cost stone. Travellers bring you more.', 3.6); } } else if (e.down > 2) { snd.lose(); } }
+    if (e.k === 'turn') turned(); if (e.k === 'turn' && S.t > 1) { if (e.up > e.down) { if (e.up > 2) snd.turn(e.up); if (!said.first && !inFlood() && S.lines.some(l => l.who === 1 && l.done >= l.cells.length)) { said.first = 1; tell('Look at the carts. They are turning to you.', 3.6, true); once('second', 'Roads cost stone. Travellers bring you more.', 3.6); } } else if (e.down > 2) { snd.lose(); } }
     if (e.k === 'stake') { if (e.gain > 0) { snd.drum(); const p = S.plan, w = S.what(S.reach(p.cells, S.them.stone).cells); stakes = { turns: changes(w), plan: p }; once('stake', 'Red stakes: Wilton will dig there soon. Get in first, or make it useless.', 5, true); } }
     if (e.k === 'foiled') { snd.turn(6); tell(`Wilton pulls up its stakes. You have made that road useless.`, 3, true); }
     if (e.k === 'rival' && e.gain > 2.9) { snd.drum(); if (said.stake > 1) tell(`Wilton digs its road towards ${e.to}.`, 2.2); said.stake = 2; }
-    if (e.k === 'flood') snd.flood(e.peak);
+    if (e.k === 'flood') { snd.flood(e.peak); hush(); }
     if (e.k === 'swept') { snd.crash(); for (let i = 0; i < 12; i++) Z.puff(e.x + (Math.random() - .5) * .5, e.y + (Math.random() - .5) * .5, .05, .12, [.85, .88, .9], .6, 1.4, .3); if (e.who === 1) { said.swept = 1; tell('The river has taken your bridge. Draw it again.', 4, true); } else once('theirs', 'Their bridge is gone. For now the road is open to you.', 3.4); }
     if (e.k === 'drown') { Z.lost(Object.assign({ drown: 1 }, e)); if (e.who === 1) once('drown', 'Low ground drowns.', 2.6); } if (e.k === 'leave') { Z.lost(e); if (e.who === 2 && S.them.pop < 700) once('thin', 'Doors are shut in Wilton. Its fields are going back to grass.', 4); if (e.who === 1 && S.t > 20) once('thinyou', 'Families are leaving. The road is slipping away from you.', 3.4); }
     if (e.k === 'dry') { once('line', 'The flood has left its line on the ground. A road drawn below it shows blue.', 5) || once('stone', 'Draw along a road you have made to raise it in stone. The river cannot take stone.', 5); }
     if (e.k === 'wet') tell('1315. It rains all summer, and the next, and the next.', 4.5, true); if (e.k === 'plague') { tell('1348. The pestilence comes in with the carts.', 5, true); snd.toll(); } if (e.k === 'over') finish();
     if (e.k === 'open' && e.who === 1) snd.hammer(.6);
-  } S.events.length = 0; if (!S.you) return;
+  } S.events.length = 0; if (!S.you) return; if (S.flood && inFlood()) highWater(S.flood);
   if (S.warn > .25 && once('rain', 'Rain on the hills. The river will rise.', 3.6, true)) said.rain = 1; if (S.t > 6 && S.you.thirst < .9) once('dry', 'The wells are deep up here, and often dry.', 4);
   if (S.t > 34 && !queue.length && !shown && Z.folk().some(f => f.mine)) once('walk', 'Tap anyone on the road to walk with them.', 3.6);
+}
+
+// the river among your houses: go down and see it. Or else see who is left waiting at its edge.
+function highWater(f) {
+  if (!f.streets) { const h = S.you.houses.filter(h => S.level - Z.rem(h.x, h.y) > .12); if (h.length > 1 && h.length >= S.you.houses.length * .12) { f.streets = said.streets = (said.streets || 0) + 1; tell([`The river is in the streets of ${name}.`, 'The water is at the doors again.', 'Up come the floorboards. The river is back.'][(f.streets - 1) % 3], 4.5, true);
+    const m = h.reduce((a, q) => [a[0] + q.x / h.length, a[1] + q.y / h.length], [0, 0]); look({ now: f.streets === 1, x: (m[0] + S.you.x) / 2, y: (m[1] + S.you.y) / 2, d: 5.4, hold: 6, k: 1.7, pace: .42, yaw: base() + .35 }); } }
+  if (follow && follow.wait > .3 && !follow.stuck) { follow.stuck = 1; tell('The road goes under the water. They wait for it to drop.', 3.6, true); }
+  if (follow && follow.lost && !follow.gaveUp) { follow.gaveUp = 1; tell('They give it up, and turn for home.', 3.6, true); }
+  if (S.level > .6 && Z.folk().filter(q => q.mine && (q.wait > .2 || q.lost)).length > 1) once('cut', 'They wait at the water’s edge, and some turn for home.', 4);
 }
 
 // ---------- the end of a run, and what really happened
@@ -159,7 +169,7 @@ function ending(dt) {
   const was = endT; endT += dt; const cross = t => was < t && endT >= t;
   if (cross(.4)) { const gone = S.over === 'gone'; card.innerHTML = gone ? `<h2>${S.year | 0}</h2><p>The last of them shuts the door. ${name} goes back to grass.</p>` : `<h2>1377</h2><p>The king puts a tax on heads, so his men come to count them.</p><div class="tally"><span class="you"><b>${num(S.you.pop)}</b>${name}</span><span class="them"><b>${num(S.them.pop)}</b>Wilton</span></div><p>${S.over === 'won' ? 'The road is yours, and the valley with it.' : 'The road never quite left Wilton.'}</p>`; show(card, 'on'); }
   if (cross(6.4)) show(card, ''); if (cross(6.8)) dip = 1; if (cross(7.3)) reveal();
-  if (cross(10.2)) { card.innerHTML = `<h2>What really happened here</h2><p>In 1244 a bishop put a stone bridge across the river, just there. The road from London to the west swung over it and left Wilton behind. In 1377 the king’s men counted <b>3,226</b> taxpayers in Salisbury and fewer than 730 in Wilton.</p><p>${mine < 9000 ? `Your nearest bridge stood <b>${mine < 1000 ? Math.max(10, Math.round(mine / 10) * 10) + ' metres' : (mine / 1000).toFixed(1) + ' kilometres'}</b> from his. ` : ''}His is still in use.</p><p class="src">A History of the County of Wiltshire, volume 6, 1962. Ground: Environment Agency survey.</p><button id="again">Settle again</button>`; show(card, 'on low'); $('#again').onclick = again; }
+  if (cross(10.2)) { card.innerHTML = `<h2>What really happened here</h2><p>In 1244 a bishop put a stone bridge across the river, just there. The road from London to the west swung over it and left Wilton behind. In 1377 the king’s men counted <b>3,226</b> taxpayers in Salisbury and <b>639</b> in Wilton.</p><p>${mine < 9000 ? `Your nearest bridge stood <b>${mine < 1000 ? Math.max(10, Math.round(mine / 10) * 10) + ' metres' : (mine / 1000).toFixed(1) + ' kilometres'}</b> from his. ` : ''}His is still in use.</p><p class="src">A History of the County of Wiltshire, volumes 4 and 6. Ground: Environment Agency survey.</p><button id="again">Settle again</button>`; show(card, 'on low'); $('#again').onclick = again; }
 }
 // the same valley, with the city that people really built: first the bridge from the river bank, then what it did
 function reveal() { S = VALLEY.Sim(land, { seed: 3, water: Z.water }); S.truth({ city: TRUE.city, church: TRUE.church, bridge: [[64.05, 46.9], TRUE.bridge, [63.5, 49.6]], west: round([[64.3, 40.4], [64.2, 44.6], [64.05, 46.9], TRUE.bridge, [63.5, 49.6], [58, 53.6], [52, 57.9], [46, 61.2], [S.gates[3].x + 2, 64]]) }); mode = 'truth'; stakes = null; Z.begin(S); auto = null; Object.assign(Z.cam, { x: 63.7, y: tall() ? 50 : 49.2, d: tall() ? 19 : 12.5, yaw: 0 }); tilt(); auto = null; after(3.4, () => { if (mode === 'truth') auto = tall() ? { x: 62.5, y: 52, d: 46, k: .42, yaw: 0 } : { x: 62.4, y: 50.5, d: 27, k: .42 }; }); day = .3; snd.bell(3); }
@@ -187,7 +197,7 @@ let last = 0, slowT = 0, frames = 0, lastFrame = 0, drawn = 0; const bare = +opt
 function step(dt, draw) {
   words(dt); for (const q of later) q[0] -= dt; later.filter(q => q[0] <= 0).forEach(q => q[1]()); later = later.filter(q => q[0] > 0);
   if (hang > 0) hang -= dt; if (said.dive === -1 && hang <= .7) { said.diving = (said.diving || 0) + dt; if (dive() || said.diving > 6) { said.dive = 1; said.diving = 0; } } for (const w of waves) w.t += dt; waves = waves.filter(w => w.t < 2.4);
-  advise(); pace += ((follow ? .06 : visit ? visit.pace : hang > 0 && !draft ? .22 : mode === 'play' && S.t < 6 && !mineYet() ? .3 : 1) - pace) * (1 - Math.exp(-dt * (follow || hang > 0 ? 6 : 2.4)));               // walking beside someone, the years wait
+  advise(); pace += ((follow ? (follow.wait > 1 || S.level > .05 && follow.lost ? .7 : .06) : visit ? visit.pace : hang > 0 && !draft ? .22 : mode === 'play' && S.t < 6 && !mineYet() ? .3 : 1) - pace) * (1 - Math.exp(-dt * (follow || hang > 0 ? 6 : 2.4)));               // walking beside someone, the years wait
   if (mode === 'play') { S.tick(dt * pace); hear(); } else if (mode === 'end' || mode === 'truth') { ending(dt); if (mode === 'truth') { S.t += dt; S.events.length = 0; } }
   const want = mode === 'title' ? .035 + .02 * Math.sin(Z.now * .1) : mode === 'place' ? .05 : mode === 'truth' ? .36 : clamp((S.year - 1220) / 157, 0, 1) * .95 + .05; day += (want - day) * Math.min(1, dt * (mode === 'place' ? 1.5 : mode === 'truth' ? .3 : 4));
   const st = mode === 'play' ? Math.max(S.warn * .8, S.level > .05 ? 1 : 0) : 0; Z.storm += (st - Z.storm) * Math.min(1, dt * .9); const sk = mode === 'play' && S.plague > 0 ? Math.min(1, S.plague * 2.2) : 0; Z.sick += (sk - Z.sick) * Math.min(1, dt * 1.2); fade = Math.min(1, fade + dt * .7); dip = Math.max(0, dip - dt * (dip > .5 ? 1 : 1.4)); Z.sides = draft && draft.what ? draft.what.won : null; Z.asking = !!draft;

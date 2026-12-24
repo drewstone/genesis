@@ -12,8 +12,8 @@ vec3 finish(vec3 c,vec3 p){ float d=length(p-uEye); float f=1.-exp(-max(0.,d-uFo
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 `;
 GLSL.terrainV = `
-layout(location=0) in vec3 aP; uniform mat4 uVP; uniform sampler2D uH; out vec3 vP;
-void main(){ vec2 p=aP.xy*vec2(88.,66.); float h=textureLod(uH,aP.xy,0.).r; vP=vec3(p.x,h-aP.z*1.6,p.y); gl_Position=uVP*vec4(vP,1.); }`;
+layout(location=0) in vec3 aP; uniform mat4 uVP; uniform sampler2D uH,uLight; uniform float uLevel; out vec3 vP;
+void main(){ vec2 p=aP.xy*vec2(88.,66.); float h=textureLod(uH,aP.xy,0.).r; if(uLevel>.02){ float b=textureLod(uLight,aP.xy,1.).b; h+=clamp(uLevel-b*b*6.5,0.,3.)*.026; } vP=vec3(p.x,h-aP.z*1.6,p.y); gl_Position=uVP*vec4(vP,1.); }`;
 GLSL.terrainF = GLSL.common + `
 in vec3 vP; out vec4 o; uniform sampler2D uH,uLight,uWater,uFlow,uParcel,uState,uRoad; uniform float uLevel,uZoom; uniform vec3 uMark;
 void main(){
@@ -48,21 +48,29 @@ void main(){
   float made=smoothstep(.3,.55,rd.r+nf.g*.2-.1), rut=smoothstep(.86,.96,rd.r); c=mix(c,vec3(.17,.16,.07),smoothstep(.02,.3,rd.r)*(1.-made)*.45); c=mix(c,chalk*(1.-.16*rut),made);
   float stone=smoothstep(.4,.6,rd.b); c=mix(c,mix(vec3(.40,.385,.34),vec3(.60,.575,.50),step(.5,fract(nd.b*7.))),stone*.85); n=normalize(n+vec3(0,1.,0)*made*.5);
   // chalk streams, and the flood over real low ground
-  float deep=uLevel-rem+(nf.r-.5)*.1, bank=smoothstep(22.5,19.,riv), fl=smoothstep(.0,.09,deep)*step(.02,uLevel), w=max(bank,fl); float road=max(made,stone); w*=1.-road*smoothstep(1.2,.4,deep-stone*1.8)*(1.-bank);
+  float up=step(.02,uLevel), deep=uLevel-rem+(nf.r-.5)*.16+(nd.g-.5)*.08, gd=fwidth(deep), bank=smoothstep(22.5,19.,riv), fl=smoothstep(.0,max(.12,gd*1.5),deep)*up, w=max(bank,fl), mud=smoothstep(.05,.7,uLevel);
+  { float soak=smoothstep(-max(.5,gd*7.),0.,deep)*up*(1.-w); soak*=soak; c*=mix(vec3(1.),vec3(.40,.35,.30),soak); }
+  float road=max(made,stone); w*=1.-road*smoothstep(1.2,.4,deep-stone*1.8)*(1.-bank);
   { float lip=smoothstep(24.5,22.4,riv+nf.r*2.-1.)*(1.-w), wetlip=smoothstep(22.6,21.2,riv)*(1.-w); c=mix(c,mix(vec3(.15,.115,.07),vec3(.24,.19,.12),nd.r),lip*.8*(1.-road)); c*=1.-.5*wetlip; n=normalize(n+vec3(0.,-.35,0.)*lip); }   // an earth bank, wet at its foot
   float sh=shade(vP+n0*.05);
-  c*=1.-.42*(1.-w)*max(smoothstep(32.,21.,riv)*.45,smoothstep(-.25,0.,deep)*step(.02,uLevel)*.8); vec3 col=lit(c*(1.-.28*uStorm),n,vP,ao,sh);
+  c*=1.-.42*(1.-w)*smoothstep(32.,21.,riv)*.45; vec3 col=lit(c*(1.-.28*uStorm),n,vP,ao,sh);
   if(w>.01){
     // the surface is carried along the river in two overlapping stretches, so it never smears
     vec2 fd=texture(uFlow,uv).rg*2.-1.; float fa=length(fd); fd/=max(fa,.05); float ph=fract(uTime*.31+nz.b*.7), p2=fract(ph+.5), mixw=abs(1.-2.*ph); vec2 side=vec2(-fd.y,fd.x), al=vec2(dot(px,side),dot(px,fd));
     vec2 q1=px-fd*(ph-.5)*.62, q2=px-fd*(p2-.5)*.62+3.7; float fine=1.-smoothstep(.02,.09,pix);
     vec2 r1=texture(uNoise,q1*1.7).rg+(texture(uNoise,q1*5.3).gb-.5)*fine*.9, r2=texture(uNoise,q2*1.7).rg+(texture(uNoise,q2*5.3).gb-.5)*fine*.9; vec2 rip=mix(r1,r2,mixw)-.5; rip+=(texture(uNoise,px*4.1-uTime*vec2(.05,.03)).br-.5)*.4;
     float glide=mix(texture(uNoise,vec2(al.x*3.1,(al.y-(ph-.5)*.62)*.55)).g,texture(uNoise,vec2(al.x*3.1+.4,(al.y-(p2-.5)*.62)*.55)).g,mixw);
-    vec3 wn=normalize(vec3(rip.x*(.24+uStorm*.6),1.,rip.y*(.24+uStorm*.6))), v=normalize(uEye-vP), rf=reflect(-v,wn); float fr=.055+.945*pow(1.-max(dot(v,wn),0.),4.);
+    // in flood: threads of current drawn out along the way it runs, breaking round whatever stands in it
+    float thread=0., wake=0., ring=0.; if(mud>.01){
+      vec2 s1=px-fd*(ph-.5)*.5, s2=px-fd*(p2-.5)*.5+1.9; float a1=0., a2=0.; for(int i=0;i<5;i++){ vec2 k=fd*(float(i)-2.)*.075; a1+=texture(uNoise,(s1+k)*3.4).g; a2+=texture(uNoise,(s2+k)*3.4).g; } thread=mix(.5,mix(a1,a2,mixw)*.2,1.-smoothstep(.008,.035,pix)); glide=mix(.5,glide,bank);
+      for(int i=1;i<5;i++){ float f=float(i); wake=max(wake,smoothstep(.80,.96,texture(uRoad,uv-fd*f*.085/MAP).a)*(1.15-f*.22)); } wake*=1.-smoothstep(.8,.96,rd.a)*.6;
+      if(pix<.012&&uStorm>.1){ for(int i=0;i<2;i++){ vec2 g=px/(.052+float(i)*.027)+float(i)*7.3, ci=floor(g); float h=fract(sin(dot(ci,vec2(12.9898,78.233)))*43758.5453), t=fract(uTime*1.25+h); vec2 o2=(vec2(fract(h*57.3),fract(h*131.7))-.5)*.4; ring+=smoothstep(.09,.0,abs(length(fract(g)-.5-o2)-t*.32))*(1.-t); } ring*=uStorm*(1.-smoothstep(.005,.012,pix)); } }
+    float chop=(.24+uStorm*.12)*(1.-.62*mud); vec3 wn=normalize(vec3(rip.x*chop+(thread-.5)*mud*.22,1.,rip.y*chop+(thread-.5)*mud*.22)), v=normalize(uEye-vP), rf=reflect(-v,wn); float fr=.055+.945*pow(1.-max(dot(v,wn),0.),4.);
     float weed=smoothstep(.5,.72,texture(uNoise,vec2(dot(px,fd)*.25,dot(px,vec2(-fd.y,fd.x))*1.6)).r); vec3 bed=mix(vec3(.10,.17,.13),vec3(.03,.10,.04),weed*.7); bed=mix(bed,vec3(.012,.062,.068),smoothstep(19.,5.,riv)*.85);
-    vec3 silt=mix(vec3(.17,.155,.095),vec3(.08,.105,.085),smoothstep(0.,1.6,deep)); bed=mix(bed,vec3(.20,.18,.105),smoothstep(15.5,20.5,riv)*.75*(1.-fl)); bed*=.82+.36*glide; bed=mix(bed,silt,max(fl*.92,uStorm*.5)); vec3 sky=mix(uHaze*1.05,uSky*1.35,clamp(rf.y*1.15,0.,1.)); float cl=smoothstep(.46,.66,texture(uNoise,vP.xz*.012+rf.xz/max(rf.y,.25)*.09+uTime*vec2(.0016,.0005)).r); sky=mix(sky,uSunC*.2+uSky*.6,cl*.34*(1.-uStorm)); sky*=.8;
-    vec3 wc=lit(bed,vec3(0,1,0),vP,1.,mix(sh,1.,.3))+sky*fr*1.15; wc=mix(wc,sky*.75,fl*.26); wc+=uSunC*pow(max(dot(rf,uSun),0.),220.)*2.2*sh*(1.-uStorm); wc+=uSunC*pow(max(dot(rf,uSun),0.),18.)*.09*sh;
-    float foam=smoothstep(.1,.0,abs(deep-.05))*step(.02,uLevel)*(1.-bank)*.35*nd.r+smoothstep(2.2,.0,abs(riv-20.2))*.14*nd.g; col=mix(col,wc+foam*uSky,w); }
+    vec3 silt=mix(vec3(.140,.094,.046),vec3(.072,.050,.026),smoothstep(0.,.9,deep))*(.86+.28*smoothstep(.36,.64,thread)); bed=mix(bed,vec3(.20,.18,.105),smoothstep(15.5,20.5,riv)*.75*(1.-fl)); bed*=.82+.36*glide; bed=mix(bed,silt,max(mud*.94,uStorm*.35)); vec3 sky=mix(uHaze*1.05,uSky*1.35,clamp(rf.y*1.15,0.,1.)); float cl=smoothstep(.46,.66,texture(uNoise,vP.xz*.012+rf.xz/max(rf.y,.25)*.09+uTime*vec2(.0016,.0005)).r); sky=mix(sky,uSunC*.2+uSky*.6,cl*.34*(1.-uStorm)); sky*=mix(vec3(.8),vec3(.76,.64,.48)*(.92+.16*smoothstep(.34,.66,texture(uNoise,px*.23-fd*uTime*.004).g)),mud); fr=mix(fr,.05+.88*pow(1.-max(dot(v,wn),0.),3.),mud);
+    vec3 wc=lit(bed,vec3(0,1,0),vP,1.,mix(sh,1.,.3))+sky*fr*1.15; wc+=uSunC*pow(max(dot(rf,uSun),0.),220.)*2.2*sh*(1.-uStorm); wc+=uSunC*pow(max(dot(rf,uSun),0.),18.)*.09*sh;
+    float foam=smoothstep(.12,.0,abs(deep-.06))*up*(1.-bank)*.16*smoothstep(.5,.75,nd.r)+smoothstep(2.2,.0,abs(riv-20.2))*.14*nd.g*(1.-mud); foam+=mud*(smoothstep(.54,.68,thread)*(.05+1.3*wake)+wake*.09)+ring*.22;
+    float thin=(1.-smoothstep(.0,.5,deep))*fl*(1.-bank); col=mix(col,wc+foam*(uSky+uSunC*.25)*vec3(1.,.93,.80),w*(1.-.5*thin)); }
   col=mix(col,vec3(.10,.34,.62)*(.6+.4*sh),ghost*.55*(1.-w)); o=vec4(finish(col,vP),1.);
 }`;
 GLSL.farV = `
@@ -76,18 +84,31 @@ void main(){ vec2 p=vP.xz; if(p.x>.15&&p.y>.15&&p.x<87.85&&p.y<65.85) discard; v
 /* things that stand on the ground. iA: x, z, turn, size. iB: material tint, birth, kind of motion, extra */
 GLSL.thingV = `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aM; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; layout(location=5) in vec4 iC;
-uniform mat4 uVP; uniform sampler2D uH,uState,uRoad; uniform float uTime,uNow; uniform vec3 uCopse; uniform int uMode; out vec3 vP,vN,vM,vL; flat out vec4 vB; out float vY;
+uniform mat4 uVP; uniform sampler2D uH,uState,uRoad,uLight; uniform float uTime,uNow,uLevel; uniform int uMode; out vec3 vP,vN,vM,vL; flat out vec4 vB; out float vY; flat out float vW;
 void main(){ vec3 p=aP; float s=iA.w; vec2 at=iA.xz*0.+vec2(iA.x,iA.y); float a=iA.z;
-  if(uMode==1){ if(uCopse.z>0.&&distance(at,uCopse.xy)<uCopse.z) s=0.; vec4 st=texelFetch(uState,ivec2(int(iB.y)%40,int(iB.y)/40),0); float k=floor(st.r*8.+.5); if(iB.z>0.) s*=k==1.?st.g:0.; float t=textureLod(uRoad,at/vec2(88.,66.),0.).a+textureLod(uRoad,at/vec2(88.,66.),0.).r*1.3; s*=1.-smoothstep(.12,.3,t); p.xz+=sin(uTime*1.3+at.x*3.+at.y*2.)*p.y*.035*(1.+iC.x); }
+  if(uMode==1){ vec4 st=texelFetch(uState,ivec2(int(iB.y)%40,int(iB.y)/40),0); float k=floor(st.r*8.+.5); if(iB.z>0.) s*=k==1.?st.g:0.; float t=textureLod(uRoad,at/vec2(88.,66.),0.).a+textureLod(uRoad,at/vec2(88.,66.),0.).r*1.3; s*=1.-smoothstep(.12,.3,t); p.xz+=sin(uTime*1.3+at.x*3.+at.y*2.)*p.y*.035*(1.+iC.x); }
   if(uMode==2){ float g=clamp((uNow-iB.y)/.5,0.,1.); float q=1.-pow(1.-g,3.)*cos(g*7.); p*=vec3(.7+.3*g,max(.001,q),.7+.3*g); if(iC.y>0.){ float d=clamp(iC.y,0.,1.); p.y*=1.-d; p.xz*=1.+d*.12; } }
   if(uMode==4&&aM.x>13.5&&aM.x<15.5){ float k=max(0.,.034-p.y); p.x+=sin(iC.x+(p.z>0.?0.:3.1416)+(aM.x<14.5&&p.x>0.?1.7:0.))*k*.62; }
   if(uMode==5) p.x+=sin(uTime*1.9+at.x*5.+at.y*3.)*p.y*.22;
   p*=s*vec3(iC.z>0.?iC.z:1.,1.,1.); float c=cos(a),sn=sin(a); vec3 w=vec3(p.x*c-p.z*sn,p.y,p.x*sn+p.z*c); vN=vec3(aN.x*c-aN.z*sn,aN.y,aN.x*sn+aN.z*c);
-  float h=uMode==3?iC.w:textureLod(uH,at/vec2(88.,66.),0.).r; vP=vec3(at.x+w.x,h+w.y+iC.w*(uMode==3?0.:1.),at.y+w.z); vM=aM; vL=aP; vB=iB; vY=p.y; gl_Position=uVP*vec4(vP,1.); }`;
+  float h=uMode==3?iC.w:textureLod(uH,at/vec2(88.,66.),0.).r; vW=-9.; if(uLevel>.02){ vec2 q=at/vec2(88.,66.); float b=textureLod(uLight,q,1.).b, l=clamp(uLevel-b*b*6.5,0.,3.)*.026; if(uMode==3) h+=clamp(uLevel-.3,0.,3.)*.026; else if(uMode==4){ vec4 r=textureLod(uRoad,q,0.); h+=l*smoothstep(.3,.55,max(r.r,r.b)); } else if(l>0.) vW=h+l; }   // the flood stands this high against it
+  vP=vec3(at.x+w.x,h+w.y+iC.w*(uMode==3?0.:1.),at.y+w.z);
+#ifdef MIRROR
+  vP.y=2.*vW-vP.y; if(vW<-5.) vP=vec3(0.,-99.,0.);
+#endif
+ vM=aM; vL=aP; vB=iB; vY=p.y; gl_Position=uVP*vec4(vP,1.); }`;
 GLSL.thingF = GLSL.common + `
-in vec3 vP,vN,vM,vL; flat in vec4 vB; in float vY; out vec4 o; uniform vec3 uTintA,uTintB; uniform float uGlow; uniform vec4 uPeek;
+in vec3 vP,vN,vM,vL; flat in vec4 vB; in float vY; flat in float vW; out vec4 o; uniform vec3 uTintA,uTintB; uniform float uGlow; uniform vec4 uPeek;
+#ifdef MIRROR
+uniform sampler2D uLight,uRoad; uniform float uLevel; uniform mat4 uVP;
+#endif
 float line(float x,float w,float px){ return 1.-smoothstep(w,w+px,abs(fract(x-.5)-.5)); }
 void main(){ if(uPeek.w>0.){ vec3 a=uPeek.xyz-uEye,q=vP-uEye; float t=dot(q,a)/dot(a,a); if(t<.9){ float k=length(q-a*t)/(.12+.2*t); if(k<.75+.5*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)) discard; } }   // nothing may stand between you and whoever you walk with
+#ifdef MIRROR
+  // the same thing upside down under the water it stands in, seen only where that water is really open to the eye
+  if(vP.y>vW-.0004||vW<-5.) discard; float tw=(vW-uEye.y)/(vP.y-uEye.y); vec3 on=uEye+(vP-uEye)*tw; vec2 ou=on.xz/MAP; float ob=texture(uLight,ou).b, od=uLevel-ob*ob*6.5; vec4 orr=texture(uRoad,ou); if(od<.06||(max(orr.r,orr.b)>.45&&od<.8)) discard;
+  float ol=length(on-uEye), under=vW-vP.y; vec4 oq=uVP*vec4(uEye+(on-uEye)*(1.-(.045-.03*clamp((length(vP-uEye)-ol)/2.,0.,1.))/ol),1.); gl_FragDepth=oq.z/oq.w*.5+.5;
+#endif
   int m=int(vM.x+.5); vec2 u=vM.yz; float px=length(fwidth(u)); vec3 v=normalize(uEye-vP),n=normalize(vN); if(m!=5&&dot(n,v)<0.) n=-n; float r=vB.x; vec3 c=vec3(.5); float ao=.55+.45*smoothstep(0.,.12,vY), glow=0.; vec4 nz=texture(uNoise,vP.xz*1.7+vP.y*2.1), nf=texture(uNoise,u*3.1+r*7.);
   if(m==0){ vec3 pl=mix(vec3(.80,.72,.56),vec3(.66,.52,.36),smoothstep(.55,.95,h1(r*31.))); pl*=.86+.22*nf.r; float w=.011, k=1.-smoothstep(.03,.1,px); float b=max(line(u.x/.075,w/.075,px/.075),line(u.y/.095,w/.095,px/.095)); float q=fract(u.x/.15)*.15,d=abs(q-.075-(fract(u.y/.095)*.095-.045)*.8); b=max(b,(1.-smoothstep(.006,.006+px,d))*step(.5,h1(floor(u.x/.15)+r*9.))); c=mix(pl,vec3(.115,.075,.048),b*k*.92+(1.-k)*.22); vec2 g=abs(fract(u/vec2(.075,.095)+vec2(0.,.0))-.5); float win=step(g.x,.2)*step(g.y,.24)*step(.62,h1(floor(u.x/.075)*3.+floor(u.y/.095)*7.+r*53.)); c=mix(c,vec3(.05,.045,.04),win*k); glow=win*step(.25,h1(r*77.+floor(u.x/.075))); }
   else if(m==1){ c=mix(vec3(.44,.33,.165),vec3(.60,.48,.26),nf.r)*(.8+.35*h1(r*17.)); c*=.86+.2*texture(uNoise,vec2(u.x*9.,u.y*.8)).g; c=mix(c,vec3(.23,.25,.1),smoothstep(.62,.8,nf.g)*.35); }
@@ -104,7 +125,14 @@ void main(){ if(uPeek.w>0.){ vec3 a=uPeek.xyz-uEye,q=vP-uEye; float t=dot(q,a)/d
   else if(m==16){ float q=h1(r*61.); c=(q<.3?vec3(.38,.30,.20):q<.5?vec3(.16,.20,.30):q<.7?vec3(.20,.25,.12):q<.85?vec3(.40,.17,.09):vec3(.50,.44,.34))*(.85+.3*nz.r); ao=.75+.25*smoothstep(0.,.05,vY); }
   else if(m==18){ c=mix(vec3(.10,.14,.045),vec3(.36,.34,.15),vM.z)*(.75+.5*r); ao=.55+.45*vM.z; }
   else if(m==17){ float q=h1(r*7.3); c=mix(vec3(.07,.11,.025),vec3(.20,.24,.075),vM.z)*(.75+.5*r); if(vB.w>.5) c=mix(c,vec3(.55,.42,.15),.75); else if(q>.93&&vM.z>.55) c=q>.965?vec3(.75,.72,.62):vec3(.72,.55,.10); ao=.6+.4*vM.z; }
-  vec3 col=lit(c*(1.-.22*uStorm),n,vP,ao,shade(vP+n*.03)); if(m==5) col+=c*uSunC*.12*max(0.,dot(-v,uSun)); col+=glow*uDusk*uGlow*vec3(6.4,3.1,.85)*(.8+.2*sin(uTime*3.+r*40.)); o=vec4(finish(col,vP),1.); }`;
+  float lap=0.; if(vW>-5.){ float d=vP.y-vW; c*=mix(vec3(.42,.37,.31),vec3(1.),smoothstep(.0,.034,d)); lap=(1.-smoothstep(.001,.007+.005*sin(uTime*3.+vP.x*60.+vP.z*47.),d))*(.35+.65*smoothstep(.35,.7,texture(uNoise,vP.xz*6.+uTime*vec2(.35,.22)).r)); }   // wet to a line, with the water breaking against it
+  vec3 col=lit(c*(1.-.22*uStorm),n,vP,ao,shade(vP+n*.03)); col=mix(col,(uSky+uSunC*.25)*vec3(.62,.56,.46),lap*.75); if(m==5) col+=c*uSunC*.12*max(0.,dot(-v,uSun)); col+=glow*uDusk*uGlow*vec3(6.4,3.1,.85)*(.8+.2*sin(uTime*3.+r*40.)); o=vec4(finish(col,vP),1.);
+#ifdef MIRROR
+  float slope=1.-abs(uEye.y-vW)/ol, stir=texture(uNoise,on.xz*vec2(5.,5.)+uTime*vec2(.10,.07)).r*.6+texture(uNoise,on.xz*17.-uTime*vec2(.16,.21)).g*.4, ok=(.46+.40*slope*slope)*smoothstep(.30,.60,stir+.22-under*.55)*(1.-smoothstep(.15,.75,under)*.6)*smoothstep(.06,.22,od); o=vec4(o.rgb*vec3(.86,.80,.70)*ok,ok);
+#endif
+ }`;
+for (const k of ['V', 'F']) GLSL['mirror' + k] = `#define MIRROR
+` + GLSL['thing' + k];
 GLSL.depthF = `out vec4 o; void main(){ o=vec4(1.); }`;
 /* capsules painted into the road map: x0 y0 x1 y1, width, channel */
 GLSL.roadV = `layout(location=0) in vec3 aP; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; out vec2 vQ; flat out vec4 vA; flat out vec4 vB;

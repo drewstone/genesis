@@ -26,8 +26,8 @@ There is no sound until you press Begin.
 - **The villages, Wilton and Old Sarum** stand where they stand.
 - **The ending.** In 1244 Bishop Bingham built a stone bridge at Ayleswade, just south of the new
   city, where the river had kept flooding the crossing. Traffic that had gone through Wilton went
-  over it, and Wilton declined. The poll tax of 1377 counted 3,226 people in Salisbury, over 2,500
-  more than in Wilton. The bridge still stands and is still in use.
+  over it, and Wilton declined. The poll tax of 1377 counted 3,226 people in Salisbury and 639 in
+  Wilton. The bridge still stands and is still in use.
 - **The pestilence** reached this valley in the winter of 1348 to 1349. At Ivychurch priory, a few
   kilometres to the east, it killed all but one of thirteen canons.
 - **The wet years** from 1315 are the years of the Great Famine across northern Europe.
@@ -54,7 +54,8 @@ There is no sound until you press Begin.
 | Height of the ground | Environment Agency LIDAR, through the open Terrain Tiles on AWS (`terrarium` tiles, zoom 15 and 12) | Open Government Licence v3.0. © Environment Agency copyright and database right. |
 | Hills beyond the survey's edge | The same tiles at zoom 12 | As above |
 | Rivers | OS Open Rivers, Ordnance Survey | Open Government Licence v3.0. Contains OS data © Crown copyright and database right. |
-| The history | *A History of the County of Wiltshire*, volume 6 (Victoria County History, 1962), read on British History Online | Facts only. No text was copied. |
+| The bridge, the road and the two towns | *A History of the County of Wiltshire*, volume 6 (Victoria County History, 1962), read on British History Online | Facts only. No text was copied. |
+| The poll tax of 1377 | The same history, volume 4 (1959), the table "Poll-Tax Payers of 1377", page 306, read on British History Online | Facts only. No text was copied. |
 | The pestilence | F. A. Gasquet, *The Great Pestilence* (1893), Project Gutenberg 45815 | Public domain |
 | The tune | *Sumer is icumen in*, an English round of the 1200s | Public domain. The playing and the bass are mine. |
 
@@ -88,6 +89,9 @@ To check it, with a folder that holds Chrome and `playwright-core`:
 - Travellers do not make room for each other, so carts can pass through one another at a bridge.
 - Someone you are walking with may go straight through the corner of a house. What stands in your
   way is made see-through instead.
+- In the largest floods a few travellers are caught half way over the widest meadows, and wade for
+  some seconds before they are out.
+- Reflections are drawn only in a flood, and only for buildings and trees.
 - A traveller takes one of two towns. Nobody in the game ever goes round both.
 - The page has been watched on a desktop graphics card and in a software renderer at phone size.
   It has not been run on an old phone.

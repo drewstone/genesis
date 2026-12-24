@@ -180,7 +180,7 @@ function Sim(land, opt) {
     S.you = town(o.city[0], o.city[1], 3226, .1, o.church); S.you.houses.push({ x: o.city[0], y: o.city[1], a: .1, c: S.you.c, t: S.t, v: .1, first: true }); S.recount();
     const pave = (pts, level) => { const cells = S.cells(pts); for (const c of cells) road[c] = Math.max(road[c], level); centre(pts, cells); S.lines.push({ pts, cells, level, who: 1, t: S.t, done: cells.length, whole: true }); };
     const walks = [0, 1, 2, 5, 6].map(i => { const cs = []; let c = S.gates[i].c; while (c >= 0) { cs.push(c); c = S.you.P[c]; } return smooth(cs); }); walks.forEach(p => pave(p, 2)); pave(o.west, 2); pave(o.bridge, 3); S.recount();
-    S.them.pop = 720; S.them.houses.length = 33; const want = Math.ceil(3226 / HOUSE); while (S.you.houses.length < want) { const l = S.you.lots.find(q => !q.used && q.z < 1e8); l.used = true; S.you.houses.push({ x: l.x, y: l.y, a: l.a, c: l.c, t: S.t + .4 + S.you.houses.length * .022, v: l.v, lot: l }); } S.sarum.pop = 12; S.over = 'truth'; S.year = END;
+    S.them.pop = 639; S.them.houses.length = 30; const want = Math.ceil(3226 / HOUSE); while (S.you.houses.length < want) { const l = S.you.lots.find(q => !q.used && q.z < 1e8); l.used = true; S.you.houses.push({ x: l.x, y: l.y, a: l.a, c: l.c, t: S.t + .4 + S.you.houses.length * .022, v: l.v, lot: l }); } S.sarum.pop = 12; S.over = 'truth'; S.year = END;
   };
 
   // what a line would win you, before you let go
@@ -215,6 +215,7 @@ function Sim(land, opt) {
 
   let nextFlood = 17 + R() * 7, fT = -1, peak = 0, wetYears = false, mind = null, thinkAt = 7;
   S.nextFlood = () => nextFlood;
+  const plagueAt = (1348 - START) / opt.pace, clear = t => t > plagueAt - 9.5 && t < plagueAt + 5 ? plagueAt + 5 : t;    // one calamity at a time
   function water(dt) {
     if (fT < 0) { S.warn = Math.max(0, 1 - (nextFlood - S.t) / 7); if (S.t >= nextFlood) { fT = 0; peak = .7 + Math.pow(R(), 1.6) * 2 + Math.min(.5, S.t / 220); if (wetYears) peak = Math.max(peak, 1.7); S.flood = { peak }; say('flood', { peak }); } return; }
     fT += dt; const was = S.level; S.level = peak * Math.max(0, Math.min(1, fT / 3, (9 - fT) / 3.5)); if (fT < 3) S.mark = Math.max(S.level, S.rose === S.flood ? S.mark : 0), S.rose = S.flood, S.markT = S.t;   // the line the last flood left
@@ -225,7 +226,7 @@ function Sim(land, opt) {
       }
       S.recount();
     }
-    if (fT > 9) { fT = -1; S.level = 0; S.warn = 0; S.flood = null; nextFlood = S.t + (wetYears ? 8 : 21) + R() * (wetYears ? 8 : 13); S.recount(); say('dry', {}); }
+    if (fT > 9) { fT = -1; S.level = 0; S.warn = 0; S.flood = null; nextFlood = clear(S.t + (wetYears ? 8 : 21) + R() * (wetYears ? 8 : 13)); S.recount(); say('dry', {}); }
   }
   function grow(who, dt) {
     const hill = land.rem[who.c], thirst = hill < 14 ? 1 : Math.max(.62, 1 - (hill - 14) * .011), sick = S.plague > 0 ? .55 : 1;
@@ -243,7 +244,7 @@ function Sim(land, opt) {
     // Wilton stakes a road out in the open, then digs it a few seconds later, unless you have made it pointless
     if (S.plan) { if (S.t >= S.plan.at && fT < 0) { const p = S.plan; S.plan = null; thinkAt = S.t + opt.rival * (.7 + R() * .5); const r = S.reach(p.cells, S.them.stone), now = S.share(S.you.D, S.them.D), w = p.raise ? null : S.what(r.cells), gain = p.raise ? 1 : w.it - now.it;
       if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
-    else if (mind) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const v = s.value; S.plan = { cells: v.cells, pts: smooth(v.cells), to: v.to, gain: v.gain, raise: v.raise, from: S.t, at: S.t + (v.gain > 0 ? 5.5 : 1.5) }; say('stake', { to: v.to, gain: v.gain, raise: !!v.raise }); } } }
+    else if (mind && fT < 0) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const v = s.value; S.plan = { cells: v.cells, pts: smooth(v.cells), to: v.to, gain: v.gain, raise: v.raise, from: S.t, at: S.t + (v.gain > 0 ? 5.5 : 1.5) }; say('stake', { to: v.to, gain: v.gain, raise: !!v.raise }); } } }
     else if (S.t > thinkAt && fT < 0) { thinkAt = S.t + 4; mind = S.thinking(S.them); }
     if (S.t > 35 && S.you.pop < 14) { S.over = 'gone'; say('over', {}); }
     if (S.year >= END) { S.over = S.you.pop > S.them.pop ? 'won' : 'lost'; say('over', {}); }
