@@ -13,11 +13,11 @@ const after = (t, f) => later.push([t, f]), PN = VALLEY.PAIRS.length;
 function fresh() { S = VALLEY.Sim(land, { seed: seed + runs * 77, water: Z.water, rival: Math.max(4.5, 6.8 - wins * .8), stone: 30 }); Z.begin(S); draft = null; day = 0; endT = 0; said = {}; name = ''; stakes = null; follow = null; guide = asking = foe = asked = null; askAt = idle = quiet = strolls = 0; aside = false; lost = []; given = []; visit = null; hang = 0; waves = []; wonWas = []; later = []; Z.storm = Z.sick = 0; }
 
 // ---------- words: one line at a time, only when it helps
-const lineEl = $('#line'); let queue = [], shown = 0, holdFor = 0;
+const lineEl = $('#line'); let queue = [], shown = 0, holdFor = 0, seat = [0, 0, 0];      // seat: where the sentence lies, so no name is printed under it
 function tell(t, hold, now) { if (now) { queue = []; holdFor = 0; } if (queue.length > 1) return; queue.push([t, hold || 3.6]); }
 const inFlood = () => mode === 'play' && S.level > .05, RIVER = { theirs: 1, drown: 1, cut: 1, raised: 1, short: 1 };       // while the water is up, the page talks of nothing else; the rest is said when it has gone down
 const once = (k, t, hold, now) => { if (!said[k] && (!inFlood() || RIVER[k])) { said[k] = 1; tell(t, hold, now); return true; } };
-function words(dt) { holdFor -= dt; if (holdFor > 0 && shown) return; if (queue.length) { const q = queue.shift(); lineEl.textContent = q[0]; lineEl.className = 'on'; holdFor = q[1]; shown = 1; } else if (shown) { lineEl.className = ''; shown = 0; } }
+function words(dt) { holdFor -= dt; if (holdFor > 0 && shown) return; if (queue.length) { const q = queue.shift(); lineEl.textContent = q[0]; lineEl.className = 'on'; holdFor = q[1]; shown = 1; const g = document.createRange(); g.selectNodeContents(lineEl); const r = g.getBoundingClientRect(), o = cv.getBoundingClientRect(); seat = [r.top - o.top, r.bottom - o.top, r.width / 2]; } else if (shown) { lineEl.className = ''; shown = 0; } }
 const hush = () => { queue = []; holdFor = 0; };
 const pairName = i => { const p = VALLEY.PAIRS[i]; return `${VALLEY.GATES[p[0]].n} to ${VALLEY.GATES[p[1]].n}`; };
 
@@ -40,6 +40,7 @@ const tags = {}; function tag(id, x, y, lift, text, cls, show, size) {
   if (!e.half) e.half = e.offsetWidth / 2; const w = cv.clientWidth, half = e.half; let px = p[0] * w; px = Math.min(w - half - (small && p[1] * cv.clientHeight < 122 ? 58 : 8), Math.max(half + 8, px)); let py = p[1] * cv.clientHeight; if (cls === 'gate' && px > w - 120) py = Math.min(py, cv.clientHeight - 46); const tall_ = e.fs || (cls && cls.startsWith('town') ? 20 : 15); if (foot && py - tall_ < foot && Math.abs(px - w / 2) < half + footW) py = foot + tall_ + 4; e.X = px; e.Y = py;
   // a far place gives way to the town it runs into
   if (cls === 'gate' && !e.classList.contains('hot')) { const t = tags.wilton; if (t && t.on && Math.abs(t.X - px) < half + t.half + 5 && py > t.Y - (t.fs || 20) - 6 && py < t.Y + 18) { e.style.opacity = 0; e.on = false; } }
+  const mid = Math.abs(px - w / 2) - half; if ((shown && py > seat[0] - 2 && py - tall_ < seat[1] + 2 && mid < seat[2] + 4) || (mode === 'play' && py - tall_ < 50 && mid < 36)) { e.style.opacity = 0; e.on = false; }
   e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;
 }
 const num = v => Math.round(v).toLocaleString('en-GB'), letters = p => 14 + 18 * Math.sqrt(clamp(p, 0, 3400) / 3400);
