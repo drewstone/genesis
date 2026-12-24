@@ -37,7 +37,7 @@ Made up so that it can be played: where the gun points and why, what each job co
 
 - Three plans win often: moving your guns with the attack, drawing them to one strong place, and a net of crossbows, which is the weakest. There may be better ones that nobody has found.
 - Carts and Greek fire are not needed to win.
-- Nobody who worked on it has heard the sound through speakers. It was only measured.
+- The sounds are real recordings ([Every recording and who made it](../common/recordings/README.md)). The agent that mixed them cannot hear. A person chose the main ones by ear, but has not yet heard them mixed in play.
 
 ## How it was made
 

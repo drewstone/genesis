@@ -15,6 +15,36 @@ const Sounds = (() => {
   const buzz = (ctx, n = 14, fall = 1.15) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let i = 1; i <= n; i++) { const a = 1 / i ** fall, p = i * i * 2.399; re[i] = a * Math.cos(p); im[i] = a * Math.sin(p); } return ctx.createPeriodicWave(re, im); };
   /* What is below 120 is lost on a phone or a laptop. The ear rebuilds a low note from its overtones, so make a few of those and mix them in: `body`. */
   const overtones = () => Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 4; return .6 * Math.tanh(1.6 * x) + .4 * (1 - 1 / (1 + x * x)); });
+  /* Recordings. One mp3 holds every sound of a game; `cut` says where each begins and how long it is (see recordings.py).
+     Decoded once, when the page is first drawn: a game nobody scrolls to takes no memory for it. Until then, and if it fails, the game is silent and goes on. */
+  function recordings({ mp3, cut, notes = {} }) {
+    let buf = null, lag = 0; const A = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ready = new Promise(seen => requestAnimationFrame(seen)).then(() => new Promise((ok, no) => { const s = atob(mp3), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); const q = new A(1, 1, 48000).decodeAudioData(a.buffer, ok, no); if (q && q.catch) q.catch(no); }))
+      .then(b => { const d = b.getChannelData(0), n = b.sampleRate * .2 | 0; let m = 0; for (let i = 0; i < n; i++) if (Math.abs(d[i]) > Math.abs(d[m])) m = i; lag = m / b.sampleRate - .05; buf = b; }).catch(e => console.warn('recordings', e));   // the tick near the start says how much silence this browser put in front
+    const kit = (ctx, dry, wet) => {
+      const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; }, side = (x, to) => { if (!ctx.createStereoPanner) return { node: G(1, to), pan: { setTargetAtTime() { } } }; const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, x || 0)); p.connect(to); return { node: p, pan: p.pan }; };
+      const chain = (pan, send) => { const s = side(pan, dry), g = G(0, s.node); if (send && wet) s.node.connect(G(send, wet)); return { g, pan: s.pan }; };
+      return {
+        get on() { return !!buf; },
+        play(name, { t = ctx.currentTime, v = 1, pan = 0, rate = 1, send = 0, from = 0, len, in: a = .002, out = .05 } = {}) {
+          if (!buf || !cut[name]) return; const [at, whole] = cut[name], secs = Math.min(len || 1e9, whole - from) / rate, { g } = chain(pan, send), s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; s.connect(g); t = Math.max(t, ctx.currentTime);
+          g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v, Math.max(t + a, t + secs - out)); g.gain.linearRampToValueAtTime(0, t + secs); s.start(t, lag + at + from, (secs + .02) * rate); return g;
+        },
+        // the nearest note that was really played, moved the rest of the way
+        note(kind, midi, o = {}) { const n = notes[kind]; if (!n) return; const b = n.reduce((a, q) => Math.abs(q[0] - midi) < Math.abs(a[0] - midi) ? q : a); const rate = 2 ** ((midi - b[0]) / 12); return this.play(b[1], { ...o, rate, len: o.secs ? o.secs * rate : o.len }); },
+        loop(name, { rate = 1, send = 0, pan = 0, from = 0 } = {}) {
+          if (!buf || !cut[name]) return null; const [at, whole] = cut[name], q = chain(pan, send), s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = lag + at; s.loopEnd = lag + at + whole; s.playbackRate.value = rate; s.connect(q.g); s.start(ctx.currentTime, lag + at + from % whole);
+          return { gain: q.g.gain, pan: q.pan, rate: s.playbackRate, out: q.g, stop(d = .3) { const t = ctx.currentTime; q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, t, d / 4); s.stop(t + d * 2); } };
+        }
+      };
+    };
+    return { ready, kit, get on() { return !!buf; } };
+  }
+  // one echo for everything in the scene
+  function room(ctx, to, secs = 1.5, wet = .2, dark = 3500) {
+    const n = ctx.sampleRate * secs | 0, b = ctx.createBuffer(2, n, ctx.sampleRate), step = 1 - Math.exp(-6.283 * dark / ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0, e = 0; for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; l += ((Math.random() * 2 - 1) - l) * step; d[i] = l * Math.exp(-6.9 * t / secs) * Math.min(1, t / .012); e += d[i] * d[i]; } e = 1 / Math.sqrt(e); for (let i = 0; i < n; i++) d[i] *= e; }
+    const v = ctx.createConvolver(), g = ctx.createGain(); v.normalize = false; v.buffer = b; g.gain.value = wet; const send = ctx.createGain(); send.connect(v); v.connect(g); g.connect(to); return send;
+  }
   function open(ctx, trim = 1, body = .4) {
     const live = !(window.OfflineAudioContext && ctx instanceof OfflineAudioContext), G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     const top = G(trim), rumble = ctx.createBiquadFilter(), quarter = G(.25), round = ctx.createWaveShaper(), level = G(live ? gain(v) : 1), door = G(live ? 0 : 1);
@@ -53,5 +83,5 @@ const Sounds = (() => {
     addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { keep(); set(v ? 0 : back); } });
     return { open: open_, get on() { return on; } };
   }
-  return { context, open, buzz, bar, set, get level() { return v; } };
+  return { context, open, buzz, recordings, room, bar, set, get level() { return v; } };
 })();

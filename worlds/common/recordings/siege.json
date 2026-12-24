@@ -1,0 +1,180 @@
+{
+ "cut": {
+  "gun": [
+   0.3,
+   4.5
+  ],
+  "great": [
+   4.86,
+   6.5
+  ],
+  "wall0": [
+   11.42,
+   4.4
+  ],
+  "wall1": [
+   15.88,
+   4.4
+  ],
+  "davul": [
+   20.49,
+   17.18,
+   1
+  ],
+  "crowd": [
+   38.03,
+   9.0,
+   1
+  ],
+  "burn": [
+   47.24,
+   6.4
+  ],
+  "steel0": [
+   53.7,
+   0.8
+  ],
+  "steel1": [
+   54.56,
+   0.8
+  ],
+  "steel2": [
+   55.42,
+   0.8
+  ],
+  "steel3": [
+   56.28,
+   0.8
+  ],
+  "steel4": [
+   57.14,
+   0.8
+  ],
+  "steel5": [
+   58.0,
+   0.8
+  ],
+  "step0": [
+   58.86,
+   1.5
+  ],
+  "step1": [
+   60.42,
+   1.5
+  ],
+  "step2": [
+   61.98,
+   1.5
+  ],
+  "cry0": [
+   63.54,
+   1.0
+  ],
+  "cry1": [
+   64.6,
+   1.0
+  ],
+  "cry2": [
+   65.66,
+   1.0
+  ],
+  "bell": [
+   66.72,
+   1.95
+  ],
+  "bow": [
+   68.73,
+   0.5
+  ],
+  "dig0": [
+   69.29,
+   1.0
+  ],
+  "dig1": [
+   70.35,
+   1.0
+  ],
+  "dig2": [
+   71.41,
+   1.0
+  ]
+ },
+ "notes": {},
+ "sources": [
+  {
+   "by": "samararaine",
+   "at": "https://freesound.org/s/186374/",
+   "licence": "CC0"
+  },
+  {
+   "by": "LookIMadeAThing",
+   "at": "https://freesound.org/s/260555/",
+   "licence": "CC0"
+  },
+  {
+   "by": "dr19",
+   "at": "https://freesound.org/s/353907/",
+   "licence": "CC0"
+  },
+  {
+   "by": "Ali_6868",
+   "at": "https://freesound.org/s/384919/",
+   "licence": "CC0"
+  },
+  {
+   "by": "ethanchase7744",
+   "at": "https://freesound.org/s/440069/",
+   "licence": "CC0"
+  },
+  {
+   "by": "RedVulpus",
+   "at": "https://freesound.org/s/457209/",
+   "licence": "CC0"
+  },
+  {
+   "by": "Astounded",
+   "at": "https://freesound.org/s/481969/",
+   "licence": "CC0"
+  },
+  {
+   "by": "t-man95",
+   "at": "https://freesound.org/s/553240/",
+   "licence": "CC0"
+  },
+  {
+   "by": "Nox_Sound",
+   "at": "https://freesound.org/s/554148/",
+   "licence": "CC0"
+  },
+  {
+   "by": "florianreichelt",
+   "at": "https://freesound.org/s/563011/",
+   "licence": "CC0"
+  },
+  {
+   "by": "Fenodyrie",
+   "at": "https://freesound.org/s/568790/",
+   "licence": "CC0"
+  },
+  {
+   "by": "Vrymaa",
+   "at": "https://freesound.org/s/770083/",
+   "licence": "CC0"
+  },
+  {
+   "by": "sounds_from_palestine",
+   "at": "https://freesound.org/s/812197/",
+   "licence": "CC0"
+  },
+  {
+   "by": "Simonus18",
+   "at": "https://freesound.org/s/866009/",
+   "licence": "CC0"
+  },
+  {
+   "by": "raphavpires",
+   "at": "https://freesound.org/s/867030/",
+   "licence": "CC0"
+  }
+ ]
+}

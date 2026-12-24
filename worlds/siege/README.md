@@ -32,4 +32,4 @@ One agent made it in an afternoon, starting with [four rough games](making/sketc
 
 ## Credits
 
-Wall line © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Heights from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS ([sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)). Everything else was made here and is MIT licensed.
+Wall line © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Heights from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS ([sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)). Every sound is a real recording, all CC0: [Every recording and who made it](../common/recordings/README.md). Everything else was made here and is MIT licensed.

@@ -57,11 +57,11 @@ There is no sound until you press Begin.
 | The bridge, the road and the two towns | *A History of the County of Wiltshire*, volume 6 (Victoria County History, 1962), read on British History Online | Facts only. No text was copied. |
 | The poll tax of 1377 | The same history, volume 4 (1959), the table "Poll-Tax Payers of 1377", page 306, read on British History Online | Facts only. No text was copied. |
 | The pestilence | F. A. Gasquet, *The Great Pestilence* (1893), Project Gutenberg 45815 | Public domain |
-| The tune | *Sumer is icumen in*, an English round of the 1200s | Public domain. The playing and the bass are mine. |
+| The tune | *Sumer is icumen in*, an English round of the 1200s | Public domain. The arrangement and the bass are mine, played on recorded instruments. |
 
 Everything else was made for this piece in code: houses, bridges, churches, trees, carts, people,
-sheep, water, light, and every sound. There are no photographs, recordings, fonts or outside
-pictures in it. `poster.png` is a picture of the game itself, so the same credits cover it.
+sheep, water and light. Every sound is a real recording: [Every recording and who made it](../common/recordings/README.md).
+There are no photographs, fonts or outside pictures in it. `poster.png` is a picture of the game itself, so the same credits cover it.
 
 ## Build it again
 

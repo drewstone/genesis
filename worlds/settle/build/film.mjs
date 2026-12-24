@@ -11,7 +11,7 @@ const cuts = []; let shot = 0, now = 0;
 try {
   const p = await b.newPage({ viewport: { width: +W, height: +HH }, deviceScaleFactor: 1 }); p.setDefaultTimeout(120000); p.on('pageerror', e => say('ERROR', e.message));
   await p.goto(page + `#step=33&seed=${seed}&` + (draft ? 'light=1&msaa=1&scale=0.4' : 'msaa=4&scale=1')); await p.waitForFunction(() => window.ready);
-  await p.evaluate(seed => { window.HAND = { seed, steady: true }; }, seed); await p.evaluate(fs.readFileSync(path.join(here, 'hand.js'), 'utf8')); await p.evaluate(() => { GAME.snd.offline(300); });
+  await p.evaluate(seed => { window.HAND = { seed, steady: true }; }, seed); await p.evaluate(fs.readFileSync(path.join(here, 'hand.js'), 'utf8')); await p.evaluate(async () => { await GAME.snd.ready(); GAME.snd.offline(300); });
   // draw a part: window.part.f moves the hand before every step of the clock
   const roll = async (name, most) => { const from = now; for (let k = 0; k < most * fps; k++) { const draw = !draft || k % 10 === 0; await p.evaluate(([dt, draw]) => { part.t += dt; GAME.Z.aim(); part.f(part.t, dt); note(); H.clock += dt; advance(1, draw ? 'all' : 'none', dt * 1000); }, [dt, draw]); now += dt; if (draw) await p.screenshot({ path: path.join(out, `f-${String(shot++).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 93 }); } cuts.push([from, now]); say('kept', name, (now - from).toFixed(1) + 's', JSON.stringify(await p.evaluate(() => [GAME.S.year | 0, GAME.state().line]))); };
   // play on undrawn until something is true

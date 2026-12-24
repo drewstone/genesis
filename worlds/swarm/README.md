@@ -60,11 +60,10 @@ node making/feed.js <tools>         # a finger on a phone, inside a long page: s
 
 ## Sources and licences
 
-Everything not listed here (the insects, the hollow, the music, every sound but the hive) is made by the code in `src/`.
+Every sound is a real recording: a hornet, a swarm, a davul, a harp. [Every recording and who made it](../common/recordings/README.md). Everything else not listed here (the insects, the hollow, the tune) is made by the code in `src/`.
 
 - Bark: *Japanese Camphor Bark* by Charlotte Baglioni, Poly Haven, CC0. https://polyhaven.com/a/japanese_camphor_bark
 - Light and background: *Autumn Forest 01* by Andreas Mischok, Poly Haven, CC0. https://polyhaven.com/a/autumn_forest_01
-- The hive: *A swarm of bees buzzing among the flowers, Apis mellifera*, Yle Archives, CC BY 3.0, cut to a ten-second loop and filtered. These are European honeybees; I found no open recording of the Japanese ones. https://commons.wikimedia.org/wiki/File:263673_ylearkisto_mehilainen-tarhamehilainen-parvi-bees-honeybees-a-swarm-of-bees-buzzing-among-the-flowers-apis-mellifera.wav
 
 ## Known faults
 

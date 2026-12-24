@@ -7,11 +7,13 @@ description: Build or repair the sound of a game or an interactive page. Use whe
 
 Sound is its own craft. Work on one part at a time, on one moment of one game, and let a person's ears decide. Numbers find faults. They cannot say a sound is good.
 
-**Start from recordings of the real thing.** Our first four games made every cannon, drum, harp and hornet out of tones and noise. A listener rejected all six moments blind. We then removed the crackle, the clipping and the missing overtones, and the same listener rejected all six again. Cleaner synthesis was still not a cannon. Use tones and noise only for what has no real sound, or to thicken a recording.
+**Start from recordings of the real thing.** Our first four games made every cannon, drum, harp and hornet out of tones and noise. A listener rejected all six moments blind. We then removed the crackle, the clipping and the missing overtones, and the same listener rejected all six again. Cleaner synthesis was still not a cannon. The third time every moment was made from recordings, two versions each, and the listener found one to keep in all six. One listener, six moments: strong enough to start there, not a law. Use tones and noise only for what has no real sound, or to thicken a recording.
 
 Where to find recordings that may be used in a public page (check the licence on each sound's own page, and keep the name and number of every file):
 - Instruments: [VCSL](https://github.com/sgossner/VCSL) and [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), both CC0, note by note.
 - Everything else: [Freesound](https://freesound.org), with the licence filter set to Creative Commons 0.
+- To put them in a page: `worlds/common/recordings.py` cuts them into one small mp3 with a list of where each begins, `worlds/common/sound.js` plays it (`Sounds.recordings`), and `worlds/common/siege-sound.js` is a short example.
+- One recording played the same way twice sounds like a machine. Cut three to six takes of anything that repeats, and vary pitch and level a little each time.
 - Look for the exact thing first: the davul and not "war drum", a hornet and not "buzz".
 
 ## The parts
