@@ -9,6 +9,7 @@ function loft(M, rings, seg, col, meta, f) {
     const row = [], q = k / (rings.length - 1); if (r.ry < 1e-4) { const id = M.v(r.x, r.y || 0, r.z, col(q, 0, r), meta(q, 0)); for (let s = 0; s < seg; s++) row.push(id) }
     else for (let s = 0; s < seg; s++) { const a = s / seg * TAU, e = r.e || 1; let cy = Math.cos(a), cz = Math.sin(a); cy = Math.sign(cy) * Math.pow(Math.abs(cy), e); cz = Math.sign(cz) * Math.pow(Math.abs(cz), e); let P = r.B ? [r.x + r.B[0] * cy * r.ry + r.C[0] * cz * r.rz, r.y + r.B[1] * cy * r.ry + r.C[1] * cz * r.rz, r.z + r.B[2] * cy * r.ry + r.C[2] * cz * r.rz] : [r.x, (r.y || 0) + cy * r.ry, r.z + cz * r.rz]; if (f) P = f(P, q, a); row.push(M.v(P[0], P[1], P[2], col(q, a, r), meta(q, a))) } ids.push(row)
   });
+  if (!rings[1].B && rings[rings.length - 1].x < rings[0].x) ids.reverse(); // built from front to back: turn it round, or the surface faces inwards and is lit from the wrong side
   for (let k = 0; k < ids.length - 1; k++) for (let s = 0; s < seg; s++) { const a = ids[k][s], b = ids[k][(s + 1) % seg], c = ids[k + 1][s], d = ids[k + 1][(s + 1) % seg]; if (a != b) M.i.push(a, b, c); if (c != d) M.i.push(b, d, c) }
 }
 // A jointed limb: straight pieces that thin out towards each joint.
@@ -65,13 +66,13 @@ function hornetModel() {
 
 // ---------------------------------------------------------------- the bee, twelve millimetres, seen by the thousand
 function beeModel(lod) {
-  const M = Mesh(), R = rng(9), HI = lod < 1, DK = [.02, .01, .006], AM = [.66, .25, .03], HR = [.40, .245, .10], PALE = [.66, .47, .24]; const sg = [9, 6, 5][lod];
+  const M = Mesh(), R = rng(9), HI = lod < 1, DK = [.018, .01, .007], AM = [.40, .15, .03], HR = [.34, .22, .11], PALE = [.62, .43, .22]; const sg = [9, 6, 5][lod];
   loft(M, [[.3, .05, .05, .0], [.34, .155, .14, 0], [.41, .19, .155, -.02], [.49, .15, .14, -.05], [.54, .07, .08, -.09], [.55, 0, 0, -.1]].map(h => ({ x: h[0], ry: h[1], rz: h[2], z: h[3] })), sg, () => [.05, .025, .013], () => [PART.head, 0, .4, .35]);
   if (HI) for (const s of [1, -1]) { ball(M, [.42, s * .15, .02], [.075, .055, .11], 6, 4, () => [.01, .006, .005], () => [PART.head, 0, 1, 0]); tube(M, [[.52, s * .04, .06], [.58, s * .1, .15], [.74, s * .17, .13], [.86, s * .21, .04]], () => .016, 3, () => [.03, .014, .008], t => [s > 0 ? PART.antL : PART.antR, t, .3, 0]) }
   const th = [[.3, .06, .07, .02], [.26, .17, .17, .03], [.13, .225, .22, .04], [-.02, .215, .215, .04], [-.12, .13, .14, 0], [-.16, .05, .05, -.02]].map(h => ({ x: h[0], ry: h[1], rz: h[2], z: h[3] }));
-  loft(M, th, sg, (q, a) => mix3([.12, .06, .022], [.30, .165, .055], .5 + .5 * Math.sin(a)), () => [PART.body, 1, .12, .6]);
+  loft(M, th, sg, (q, a) => mix3([.09, .05, .025], [.23, .14, .06], .5 + .5 * Math.sin(a)), () => [PART.body, 1, .12, .6]);
   if (HI) fur(M, R, 150, R => { const a = R() * TAU, x = -.1 + R() * .36, r = .21 * Math.sqrt(1 - Math.pow((x - .08) / .26, 2) * .5), c = Math.cos(a), s = Math.sin(a); return { p: [x, c * r, .04 + s * r], d: [-.5 + R() * .5, c + R() * .5 - .25, s + R() * .5 - .25] } }, .055, .0065, () => HR, PART.body);
-  const g = [], rows = [13, 6, 4][lod]; for (let k = 0; k <= rows; k++) { const t = k / rows, r = .21 * Math.pow(Math.sin(Math.PI * Math.pow(t * .95 + .05, .7)), .6); g.push({ x: -.17 - t * .66, ry: k == rows ? 0 : Math.max(.03, r), rz: k == rows ? 0 : Math.max(.03, r * .93), z: .0 + .03 * Math.sin(t * 3) - t * t * .1, t }) }
+  const g = [], ts = lod == 1 ? [0, ...[0, 1, 2, 3, 4].flatMap(m => [(m + .2) / 5.2, (m + .86) / 5.2]), 1] /* few rings, so each one sits on a band, or the simple bee has no stripes */ : Array.from({ length: [14, 0, 5][lod] }, (_, k, n = [13, 0, 4][lod]) => k / n), rows = ts.length - 1; for (let k = 0; k <= rows; k++) { const t = ts[k], r = .21 * Math.pow(Math.sin(Math.PI * Math.pow(t * .95 + .05, .7)), .6); g.push({ x: -.17 - t * .66, ry: k == rows ? 0 : Math.max(.03, r), rz: k == rows ? 0 : Math.max(.03, r * .93), z: .0 + .03 * Math.sin(t * 3) - t * t * .1, t }) }
   loft(M, g, sg, (q, a, r) => { const b = (r.t * 5.2) % 1, up = Math.sin(a); let c = r.t < .42 ? mix3(DK, AM, .85) : mix3(DK, AM, .22); c = mix3(c, b < .34 ? PALE : c, .75 * (r.t > .1 && r.t < .9 ? 1 : 0)); if (b > .72) c = mix3(c, DK, .85); return up < -.3 ? mix3(c, AM, .25) : c }, q => [PART.gaster, q, .55, .15]);
   const L = [[[.2, .1, -.1], [.36, .27, .02], [.46, .36, -.22], [.54, .4, -.27]], [[.06, .11, -.12], [.06, .33, .04], [.03, .46, -.22], [-.02, .54, -.27]], [[-.06, .11, -.12], [-.2, .3, .06], [-.38, .42, -.2], [-.5, .47, -.27]]], hips = L.map(l => l[0]);
   if (lod < 2) L.forEach((c, k) => { for (const s of [1, -1]) tube(M, c.map(p => [p[0], p[1] * s, p[2]]), t => (k == 2 && t > .4 && t < .8 ? .036 : .026) - t * .012, 3, t => k == 2 && t > .3 ? [.12, .055, .02] : [.045, .02, .01], t => [PART.leg + k * 2 + (s > 0 ? 0 : 1), t, .4, 0]) });

@@ -46,16 +46,22 @@ function Sim(o) {
 
   // ---- the day's attackers: [seconds, who]
   const DAYS = [null,
-    [[.2, 'raider'], [14, 'scout'], [18.5, 'raider'], [32, 'butcher']], // each one a new kind of trouble
+    [[.2, 'raider'], [4.8, 'raider', -1], [6, 'scout', 1], [21, 'butcher']], // one to learn on; then, once she is dealt with, two at once from opposite sides, slowly; then a big one
     [[1.5, 'raider'], [3.2, 'raider'], [18, 'butcher'], [21, 'raider'], [36, 'scout'], [38, 'raider']],
     [[1.5, 'raider'], [3, 'butcher'], [20, 'scout'], [21.6, 'raider'], [40, 'raider'], [41.2, 'raider'], [43.5, 'butcher']],
     [[1.5, 'raider'], [2.8, 'raider'], [5.5, 'butcher'], [24, 'scout'], [25.4, 'butcher'], [27.6, 'raider'], [47, 'raider'], [48.4, 'raider'], [51.5, 'butcher']],
     [[1.5, 'raider'], [2.6, 'raider'], [4.2, 'butcher'], [23, 'scout'], [24.2, 'butcher'], [26, 'raider'], [27.4, 'raider'], [48, 'raider'], [49.2, 'raider'], [50.4, 'raider'], [53, 'butcher']]];
   function nextDay() {
-    S.day++; S.tDay = 0; S.phase = 'day'; S.phaseT = 0; S.plan = DAYS[Math.min(5, S.day)].map(([t, k]) => ({ t, k, side: R() * TAU })); S.marks.length = 0; const p = S.hornets.find(h => h.st == 'pose'); if (p) { p.st = 'walk'; p.t = 0; S.plan.shift(); S.ev.push({ k: 'land', u: p.u, v: p.v, kind: p.kind }) } S.ev.push({ k: 'day', d: S.day }) }
+    S.day++; S.tDay = 0; S.phase = 'day'; S.phaseT = 0; S.plan = DAYS[Math.min(5, S.day)].map(([t, k, s]) => ({ t, k, side: s ? s > 0 ? 0 : Math.PI : R() * TAU, slow: s ? .68 : 1 })); S.marks.length = 0; const p = S.hornets.find(h => h.st == 'pose'); if (p) { p.st = 'walk'; p.t = 0; S.plan.shift(); S.ev.push({ k: 'land', u: p.u, v: p.v, kind: p.kind }) } S.ev.push({ k: 'day', d: S.day }) }
   S.start = () => { if (S.phase == 'wait') nextDay() };
   // face a lost day again, with what you had that morning
   S.resume = o => { S.day = o.day - 1; S.grubs = Math.max(5, o.grubs); S.cooked = o.cooked; let gone = N - Math.max(N * .75, o.alive); for (let i = N - 1; i >= 0 && gone >= 1; i--) if (S.st[i] == IN) { S.st[i] = GONE; S.alive--; gone-- } nextDay() };
+  // the window changed shape: the same day goes on. The nest stays where it is, and only what would now be off the edge moves in
+  S.fit = (W, H) => {
+    const a = S.W, b = S.H, m = (x, o, from, to) => { const s = x > o ? 1 : -1, k = (to - s * o) / (from - s * o); return k < 1 ? o + (x - o) * k : x }, X = x => m(x, hole.u, a, W), Y = y => m(y, hole.v, b, H); S.W = W; S.H = H; for (const f of S.fingers) f.tr = []; if (W >= a && H >= b) return;
+    for (const [q, f] of [[S.u, X], [S.u0, X], [S.u1, X], [S.v, Y], [S.v0, Y], [S.v1, Y]]) for (let i = 0; i < N; i++) q[i] = f(q[i]);
+    for (const o of [...S.hornets, ...S.posts, ...S.home, ...S.marks]) for (const [k, f] of [['u', X], ['tu', X], ['u0', X], ['airU', X], ['v', Y], ['tv', Y], ['v0', Y], ['airV', Y]]) if (o[k] !== undefined) o[k] = f(o[k]); for (const h of S.hornets) h.base = undefined
+  };
   // the first one is already here when you arrive, waiting for you to press
   S.pose = () => { spawn({ k: 'raider', side: 0 }); const h = S.hornets[0]; h.st = 'pose'; h.u = h.tu; h.v = h.tv; h.z = 0; h.wing = 0; S.ev.length = 0 };
 
@@ -63,7 +69,7 @@ function Sim(o) {
     const s = Math.cos(p.side) >= 0 ? 1 : -1, first = S.day < 2 && S.cooked == 0 && !S.nid, K = KIND[p.k];
     const tu = first ? clamp(hole.u - 11, -S.W + 2.2, S.W - 2.5) /* on the sunlit side, where you can see her */ : clamp(hole.u + s * (S.W * .5 + R() * S.W * .4), -S.W + 2, S.W - 2), tv = first ? hole.v - Math.max(3.5, Math.sqrt(Math.max(0, 150 - (tu - hole.u) ** 2))) /* on a narrow screen she lands lower, so the walk is as long */ : clamp(hole.v + (R() - .5) * S.H * 1.5, -S.H + 3, S.H - 3);
     const lim = S.W * .5 /* near to us, so not too far to the side */, wait = Math.max(0, (p.t || 0) - S.tDay);
-    S.hornets.push({ id: S.nid = (S.nid || 0) + 1, kind: p.k, s: K.s, speed: K.speed * (first ? .55 : 1), pinN: RULE.pin * K.s * K.s, need: RULE.dose * K.s ** 3, st: wait > .4 ? 'hover' : 'in', t: 0, wait, airU: clamp(tu * .8 + s * 1.5, -lim, lim), airV: clamp(tv + 3, -S.H * .6, S.H * .5), u: tu + (first ? -1 : s) * 26, v: tv + 9, z: 26, u0: tu + (first ? -1 : s) * 30, v0: tv + 10 + R() * 6, z0: 30, tu, tv, a: Math.atan2(hole.v - tv, hole.u - tu), T: RULE.air, dose: 0, n: 0, sl: new Int32Array(SLOTS.length).fill(-1), bite: .6, shake: .8, walk: 0, wing: 1, ph: R() * 9, jaw: 0, sh: 0, idle: 9, grub: 0, look: 0, flex: 0, curl: 0, roll: 0, pitch: 0 });
+    S.hornets.push({ id: S.nid = (S.nid || 0) + 1, kind: p.k, s: K.s, speed: K.speed * (first ? .55 : p.slow || 1), pinN: RULE.pin * K.s * K.s, need: RULE.dose * K.s ** 3, st: wait > .4 ? 'hover' : 'in', t: 0, wait, airU: clamp(tu * .8 + s * 1.5, -lim, lim), airV: clamp(tv + 3, -S.H * .6, S.H * .5), u: tu + (first ? -1 : s) * 26, v: tv + 9, z: 26, u0: tu + (first ? -1 : s) * 30, v0: tv + 10 + R() * 6, z0: 30, tu, tv, a: Math.atan2(hole.v - tv, hole.u - tu), T: RULE.air, dose: 0, n: 0, sl: new Int32Array(SLOTS.length).fill(-1), bite: .6, shake: .8, walk: 0, wing: 1, ph: R() * 9, jaw: 0, sh: 0, idle: 9, grub: 0, look: 0, flex: 0, curl: 0, roll: 0, pitch: 0 });
     S.ev.push({ k: 'come', u: tu, v: tv, kind: p.k })
   }
 
@@ -161,7 +167,7 @@ function Sim(o) {
 
   // ---- bees
   function bees(dt) {
-    const F = S.fingers, H = S.hornets.filter(landed), L = [null, F[0], F[1], who(3), who(4)], raid = S.hornets.some(h => h.st == 'inside'); let out = 0; grid();
+    const F = S.fingers, H = S.hornets.filter(landed), L = [null, F[0], F[1], who(3), who(4)], raid = S.hornets.some(h => h.st == 'inside'), calling = F.some(f => f.on && !f.work); let out = 0; grid();
     for (let i = 0; i < N; i++) {
       const st = S.st[i]; if (S.tire[i] > 0) S.tire[i] -= dt; if (st == IN || st == GONE) continue; if (st != FALL) out++;
       if (st == FALL) { S.t[i] += dt; S.u[i] += S.vu[i] * dt; S.v[i] += S.vv[i] * dt; S.vv[i] -= 62 * dt; S.z[i] += S.arc[i] * dt; S.a[i] += S.sd[i] * 14 * dt; S.wing[i] = 0; S.hot[i] *= 1 - dt * 2; if (S.t[i] > 1.6) S.st[i] = GONE; continue }
@@ -175,7 +181,7 @@ function Sim(o) {
       // joining: the hand's scent, or a neighbour that already smells of it
       let near = null, nd = 1e9; for (const q of F) if (q.on || q.hover) { const d = Math.hypot(q.u - u, q.v - v); if (d < nd) { nd = d; near = q } }
       if (!own && !tired && near && near.on && near.n < 40 + 85 * (near.scent || 0)) { /* the longer you hold still, the more will come */ if (nd < near.reach && R() < dt * 9 * (1 + S.vet[i])) own = near.id; else if (kin && nd < near.reach * 1.35 && R() < dt * 2.5) own = kin; S.own[i] = own; if (own) near.n++ }
-      if (!own && !tired) for (const p of S.posts) if (!p.go && p.n < 170 && Math.hypot(p.u - u, p.v - v) < 5.5 && R() < dt * 1.6) { own = S.own[i] = p.id; p.n++; break } // the scent goes on calling after you have left it
+      if (!own && !tired) for (const p of S.posts) if (!p.go && p.n < 170 && Math.hypot(p.u - u, p.v - v) < 5.5 && R() < dt * (calling ? .5 : 1.6)) /* but a hand calls louder */ { own = S.own[i] = p.id; p.n++; break } // the scent goes on calling after you have left it
       const f = own ? L[own] : null, fd = f ? Math.hypot(f.u - u, f.v - v) : 1e9; ex += ((f ? 1 : near && !near.on && nd < near.reach && !tired ? .3 : 0) - ex) * Math.min(1, dt * (f ? 7 : 1.6));
       const lay = Math.min(5, below) * .36; S.lay[i] += (lay - S.lay[i]) * Math.min(1, dt * 7); S.z[i] = S.lay[i];
       let sp = 0, ta = S.a[i]; if (f) {
@@ -206,7 +212,8 @@ function Sim(o) {
 
   S.step = dt => {
     S.time += dt; hands(dt); if (S.phase == 'day') {
-      S.tDay += dt; for (let k = S.plan.length - 1; k >= 0; k--) if (S.plan[k].t - RULE.hover <= S.tDay && S.hornets.length < 10) { spawn(S.plan[k]); S.plan.splice(k, 1) }
+      S.tDay += dt; if (S.day == 1 && S.plan.length > 2 && S.tDay < 40 && S.hornets.some(h => h.id == 1 && h.st != 'dead' && h.st != 'leave')) for (const p of S.plan) p.t += dt; // the rest wait until you are through with the first
+      for (let k = S.plan.length - 1; k >= 0; k--) if (S.plan[k].t - RULE.hover <= S.tDay && S.hornets.length < 10) { spawn(S.plan[k]); S.plan.splice(k, 1) }
       if (!S.plan.length && !S.hornets.length) { S.phase = 'dusk'; S.phaseT = 0; S.ev.push({ k: 'dusk', d: S.day }) } else if (S.plan.length && !S.hornets.length) S.tDay = Math.max(S.tDay, Math.min(...S.plan.map(p => p.t)) - RULE.hover - .3); // a quick finish earns a short breath, not a wait
       for (const g of S.home) { g.t += dt; if (g.t > 1.5) { g.gone = 1; S.ev.push({ k: 'home', u: hole.u, v: hole.v }) } } S.home = S.home.filter(g => !g.gone);
       if (S.grubs <= 0 || S.alive < N * .1) { S.phase = 'lost'; S.phaseT = 0; S.ev.push({ k: 'lost' }) }

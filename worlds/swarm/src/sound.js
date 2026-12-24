@@ -49,7 +49,7 @@ function Sound(given) {
     }
   }
   const S = {
-    ctx, ready, at(t) { clock = t },
+    ctx, ready, at(t) { clock = t }, mute(q) { set(out.gain, q ? 0 : .62, .03) },
     event(e, x) {
       const t = now(), u = clamp((e.u || 0) / 19, -1, 1); switch (e.k) {
         case 'snap': if (t - last > .055) { last = t; burst('bandpass', 1900 + R() * 1400, 2.2, .045, .5, u, .15); burst('highpass', 5000, 1, .02, .2, u, .1) } break;
