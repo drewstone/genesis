@@ -29,4 +29,20 @@ A line whenever something turned.
 - **Ice, then mud, then snow, then water.** The flood looked like cloudy ice. Brown made it a ploughed field. More sky made it snow. Colour was never the trouble. What makes water look like water is the things standing in it, upside down. Once every house, lit window and tree had its reflection, it was a flooded town.
 - **Five times the same slip.** A remark dropped into the middle of a long line of code silently took the rest of the line with it. After the fourth I stopped promising to be careful and made the build refuse it. It refused the fifth within the hour.
 - **Most of the drawing was behind you.** Trees were five parts in six of everything drawn, every one of them, every frame, whichever way you faced. Drawing only those in view more than halved the work and changed nothing you can see.
+- **What a stranger did.** Someone who had never seen it played from the first screen to 1377. They built in the water meadow, the flood took half the town, and they loved that. They won, read how far their bridge stood from the real one, and wanted another go, nearer to his. They also pressed their own door and were sent off walking with a passer-by nine times in ten, because a busy door has a crowd at it. I had tested pressing a person and pressing a town, never a town with people in it.
+- **Praise for nothing.** "You have made that road useless" came up in games where the player had not drawn a line. The rule only asked whether Wilton's road had stopped paying, not why. Now it has to be your road that did it.
+- **The size I never looked at.** I had tried a wide screen and a phone. A feed on a laptop shows a square between the two, and in that square the suggested road ran off the edge and Wilton was hidden. The camera now works out how far back to stand so that both towns and every dot are in sight, and a test tries seventeen places at three sizes.
+- **The second road.** After the first road nothing told you why you would want another, so people watched. When stone lies idle the dots now come back with a road that pays, and when Wilton stakes a road, sometimes with one that would beat it.
 - **The dead end I did not take.** I half remembered a great flood in 1309 and wanted it as a fixed event. I could not find a source, so it is not in the game.
+
+## Did the advice help?
+
+The advice was to write the repeated decision in one sentence before any picture, and prove it in plain blocks.
+
+It helped more than anything else I was told. The sentence showed that a house placed once was not a game, and the blocks killed the sketch with the best first shot, a bow drawn on the hilltop, which I would have built. It also got in the way once. In blocks the decision felt complete, so I was slow to see that a player needs a reason for the second road as well as the first, and that needed a stranger. Blocks also could not tell me that walking beside a cart would be the part people talk about. They prove the choice. They say nothing about the place.
+
+## The eight questions
+
+- *If every label were covered, would you still know what is going on?* and *Can you get inside it?* both describe changes that made this better: ways that glow and people who turn round in place of numbers, and going down to the road. I made them because of notes from people who had played, and saw afterwards that the questions had already asked.
+- *What is careless?* changed a build directly. Asked at the size a feed really shows, it found words lying across the town, two place names run together, and a button on top of a third.
+- The other five changed nothing that I can point to.

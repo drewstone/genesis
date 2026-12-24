@@ -164,7 +164,7 @@ function Sim(land, opt) {
   };
   function builders(dt) {
     for (let i = S.busy.length - 1; i >= 0; i--) { const l = S.busy[i], was = l.done | 0; l.done = Math.min(l.cells.length, l.done + dt * 16); for (let k = was; k < (l.done | 0); k++) { const c = l.cells[k]; if (road[c] < l.level) { road[c] = l.level; owner[c] = l.who; } }
-      if (l.done >= l.cells.length) { S.busy.splice(i, 1); S.recount(); say('open', { line: l, who: l.who }); } }
+      if (l.done >= l.cells.length) { S.busy.splice(i, 1); if (l.who === 1) S.opened = S.t; S.recount(); say('open', { line: l, who: l.who }); } }
   }
   S.deck = lv => DECK[lv];
   S.settle = function (x, y) {
@@ -193,21 +193,24 @@ function Sim(land, opt) {
   };
   // the best road a town can think of, one destination a step so the page never stalls
   const bD = new Float32Array(N), bP = new Int32Array(N), bS = new Float32Array(N);
-  S.thinking = function* (who, thrift) {
+  // with `foe`, a road the other town has staked: one that leaves theirs with nothing to win comes first
+  // and with `roads`, a road that pays comes before raising an old one in stone
+  S.thinking = function* (who, thrift, foe, roads) {
     const mine = who === S.you, own = mine ? 1 : 2; for (let c = 0; c < N; c++) bS[c] = pace(c, Math.max(2, road[c])) + S.price(c) * (thrift || .12);
     S.field(who.c, bD, bP, bS); const goals = S.gates.concat(S.villages), jobs = []; let best = null;
     for (const g of goals) { const cs = []; let c = g.c; while (c >= 0) { cs.push(c); c = bP[c]; } jobs.push({ g, cs: cs.reverse() }); }
     for (const { g, cs } of jobs) {
       const r = S.reach(cs, who.stone); if (r.raise || r.cost < .5) continue;
       const now = S.share(S.you.D, S.them.D), w = S.what(r.cells), gain = mine ? w.iy - now.iy : w.it - now.it, k = mine ? 0 : 1, quicker = .015 * (((mine ? S.you : S.them).D)[g.c] - w.D[k][g.c]);
-      const score = (gain + quicker) / (r.cost + 6); if (gain + quicker > .05 && (!best || score > best.score)) best = { score, gain, cells: r.cells, cost: r.cost, to: g.n };
+      let beats = false; if (foe && r.whole) { const it = w.it, both = S.what(r.cells.concat(foe)); beats = both.it <= it + 1e-6; }
+      const score = (gain + quicker) / (r.cost + 6) + (beats ? 5 : 0); if ((beats || gain + quicker > .05) && (!best || score > best.score)) best = { score, gain, beats, cells: r.cells, cost: r.cost, to: g.n };
       yield null;
     }
     // or raise in stone what the river threatens: worth it in proportion to who walks on it
     if (who.hurt > 0 || who.stone > 40) for (const { g, cs } of jobs) {
       const at = cs.filter(c => road[c] === 2 && (land.river[c] === 2 || land.rem[c] < 1.6)); if (at.length < 1) continue; let a = cs.indexOf(at[0]), b = cs.indexOf(at[at.length - 1]); a = Math.max(0, a - 1); b = Math.min(cs.length - 1, b + 1);
       const run = cs.slice(a, b + 1); if (!S.raising(run)) continue; const r = S.reach(run, who.stone); if (r.cost < .3) continue; let use = 0; PAIRS.forEach((p, i) => { if (S.won[i] === mine && (S.gates[p[0]] === g || S.gates[p[1]] === g)) use += p[2]; });
-      const score = use * .3 / (r.cost + 6) * (1 + (who.hurt || 0)); if (score > .02 && (!best || score > best.score)) best = { score, gain: 0, cells: r.cells, cost: r.cost, to: g.n, raise: true };
+      const score = use * .3 / (r.cost + 6) * (1 + (who.hurt || 0)) * (roads ? .25 : 1); if (score > .02 && (!best || score > best.score)) best = { score, gain: 0, cells: r.cells, cost: r.cost, to: g.n, raise: true };
     }
     return best;
   };
@@ -243,7 +246,8 @@ function Sim(land, opt) {
     if (S.year >= 1348 && !S.sick) { S.sick = true; S.plague = 1; say('plague', {}); } if (S.plague > 0) S.plague = Math.max(0, S.plague - dt / 4.5);
     // Wilton stakes a road out in the open, then digs it a few seconds later, unless you have made it pointless
     if (S.plan) { if (S.t >= S.plan.at && fT < 0) { const p = S.plan; S.plan = null; thinkAt = S.t + opt.rival * (.7 + R() * .5); const r = S.reach(p.cells, S.them.stone), now = S.share(S.you.D, S.them.D), w = p.raise ? null : S.what(r.cells), gain = p.raise ? 1 : w.it - now.it;
-      if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
+      // only a road of yours, opened since they staked it, can take the credit
+      if (p.gain > 0 && gain <= 0) say('foiled', { to: p.to, yours: S.opened >= p.from }); else { const l = S.lay(S.them, p.pts); if (l) say('rival', { to: p.to, gain, raise: !!p.raise, line: l }); } } }
     else if (mind && fT < 0) { const s = mind.next(); if (s.done) { mind = null; if (s.value) { const v = s.value; S.plan = { cells: v.cells, pts: smooth(v.cells), to: v.to, gain: v.gain, raise: v.raise, from: S.t, at: S.t + (v.gain > 0 ? 5.5 : 1.5) }; say('stake', { to: v.to, gain: v.gain, raise: !!v.raise }); } } }
     else if (S.t > thinkAt && fT < 0) { thinkAt = S.t + 4; mind = S.thinking(S.them); }
     if (S.t > 35 && S.you.pop < 14) { S.over = 'gone'; say('over', {}); }
