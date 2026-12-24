@@ -39,7 +39,7 @@ button:hover{background:linear-gradient(#fff0c4,#f6c56a)}button:active{transform
 #card h2{font-size:clamp(28px,4.4vw,44px);font-weight:600;color:#ffe9ba;line-height:1.05}#card p{font-size:clamp(16px,1.9vw,20px);line-height:1.38;margin:9px 0;text-wrap:balance}
 #card button{margin-top:9px;text-shadow:none}
 .tally{display:flex;justify-content:center;gap:54px;margin:10px 0 4px;font-size:20px}.tally b{display:block;font-size:clamp(40px,6vw,60px);line-height:1;font-variant-numeric:tabular-nums}.tally .you{color:#ffe3a0}.tally .them{color:#ffc2ab}
-#mute{position:fixed;right:10px;bottom:10px;background:none;color:#fbf3df;box-shadow:none;font-size:14px;font-weight:400;font-style:italic;padding:8px 10px;opacity:.8;text-shadow:0 1px 3px #000}
+#mute{position:fixed;right:10px;bottom:10px;background:none;color:#fbf3df;box-shadow:none;padding:9px;line-height:0;opacity:.85;filter:drop-shadow(0 1px 3px #000)}
 #mute:hover{background:none;opacity:1}
 #zoom{position:fixed;left:12px;bottom:12px;display:flex;gap:6px;opacity:0;visibility:hidden;transition:opacity .5s}#zoom.on{opacity:.85;visibility:visible}#zoom:hover{opacity:1}
 #zoom button{width:38px;height:38px;padding:0;font-size:22px;line-height:1;color:#fbf3df;background:rgba(30,20,10,.45);box-shadow:none;border-radius:4px;text-shadow:0 1px 2px #000}#zoom button:hover{background:rgba(30,20,10,.7)}
@@ -56,7 +56,7 @@ button:hover{background:linear-gradient(#fff0c4,#f6c56a)}button:active{transform
 <div id="card"></div>
 <div id="title"><h1>Turn the Road</h1><p>Everyone crossing this valley goes through somebody else's town. Put down one house, draw a road to its door, and see if you can turn the country your way.</p><button id="begin">Begin, 1220</button></div>
 <div id="zoom" inert><button id="nearer" aria-label="Closer">+</button><button id="further" aria-label="Further away">−</button></div>
-<button id="mute">Sound on</button>
+<button id="mute"></button>
 <div id="wait">Walking the valley</div>
 <script>/*CODE*/</script>
 </body>

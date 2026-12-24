@@ -223,7 +223,7 @@ function reveal() { S = VALLEY.Sim(land, { seed: 3, water: Z.water }); S.truth({
 function again() { show(card, ''); card.textContent = ''; runs++; fresh(); mode = 'place'; dip = 1; home(1); hush(); tell('Put down the first house. Somewhere else, this time?', 90, true); snd.start(); }
 function home(k) { const h = frame(S.villages.concat([S.them, S.sarum]).map(v => [v.x, v.y]), k, 60); if (k) auto = Object.assign({ k }, h); else Object.assign(Z.cam, h); tilt(); }
 $('#begin').onclick = () => { show($('#title'), 'off'); mode = 'place'; home(.9); tell('It is 1220. Put down the first house.', 90, true); snd.wake(); snd.start(); };   // the game first, then the sound
-const mute = $('#mute'); mute.onclick = () => { mute.textContent = snd.mute() ? 'Sound off' : 'Sound on'; };
+Sounds.bar($('#mute'), { up: true, calm: true });
 
 // ---------- the marks your hand makes, and theirs
 const GOLD = [1, .78, .3], RED = [.95, .2, .12];
@@ -270,7 +270,7 @@ askHeight(); addEventListener('resize', askHeight);
 window.GAME = { get S() { return S; }, Z, get mode() { return mode; }, get name() { return name; }, get draft() { return draft; }, get guide() { return guide; }, get follow() { return follow; }, get visiting() { return !!visit; }, rest: () => { if (visit) rise(); if (auto) { Object.assign(Z.cam, { x: auto.x, y: auto.y, d: auto.d, yaw: auto.yaw === undefined ? base() : auto.yaw }); auto = null; tilt(); } Z.aim(); }, get gliding() { return !!auto || !!visit || Math.hypot(...vel) > .05; }, begin: () => $('#begin').onclick(), place: (x, y) => place([x, y]), walk, again, snd, finish: k => { S.over = k; S.events.push({ k: 'over' }); }, cam: o => { Object.assign(Z.cam, o); auto = null; if (o.pitch === undefined) tilt(); }, set day(v) { day = v; }, get scale() { return scale; }, set scale(v) { scale = v; }, state: () => ({ mode, name, t: +S.t.toFixed(2), year: S.year | 0, you: S.you && S.you.pop | 0, them: S.them.pop | 0, stone: S.you && +S.you.stone.toFixed(1), share: S.you && S.you.income, level: +S.level.toFixed(2), over: S.over, folk: Z.folk().length, line: lineEl.className ? lineEl.textContent : '' }) };
 if (stepMs) { window.advance = (n, draw, ms) => { for (let i = 0; i < n; i++) step((ms || stepMs) / 1000, draw === 'all' || (draw !== 'none' && i === n - 1)); return GAME.state(); }; fade = 1; step(.001); $('#wait').remove(); window.ready = true; }
 else {
-  const f = t => { const raw = (t - last) / 1000; last = t; lastFrame = performance.now(); snd.rise(); if (raw < 1) { slowT += raw; frames++; if (frames === 50) { const fps = frames / slowT; if (fps < 42 && scale > .7) scale = Math.max(.7, scale * .82); else if (fps < 25 && D.samples > 0) D.samples = 0; frames = slowT = 0; } } step(clamp(raw, .001, bare ? .3 : .05)); requestAnimationFrame(f); };
-  requestAnimationFrame(t => { last = t; $('#wait').remove(); f(t); window.ready = true; }); setInterval(() => { if (performance.now() - lastFrame > 400) snd.sleep(); }, 200);
+  const f = t => { const raw = (t - last) / 1000; last = t; lastFrame = performance.now(); if (raw < 1) { slowT += raw; frames++; if (frames === 50) { const fps = frames / slowT; if (fps < 42 && scale > .7) scale = Math.max(.7, scale * .82); else if (fps < 25 && D.samples > 0) D.samples = 0; frames = slowT = 0; } } step(clamp(raw, .001, bare ? .3 : .05)); requestAnimationFrame(f); };
+  requestAnimationFrame(t => { last = t; $('#wait').remove(); f(t); window.ready = true; });
 }
 })().catch(e => { const w = document.querySelector('#wait'); if (w) w.textContent = e.message.includes('WebGL2') ? e.message : 'Something went wrong: ' + e.message; console.error(e); });

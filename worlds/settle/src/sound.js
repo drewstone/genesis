@@ -4,7 +4,7 @@
    while this story was happening. A small town hums it alone. As the town grows, a second, third
    and fourth voice join two bars apart, as the manuscript asks. The bass is my own plain one. */
 function Sound() {
-  let ctx = null, out, dry, wet, amb = {}, muted = false, off = false, T = 0, cap = 0, on = false, bar = 0, nextBar = 0, voices = 0, lastCoin = 0, lastLark = 0, ps = {}, st = {};
+  let ctx = null, desk, dry, wet, amb = {}, off = false, T = 0, cap = 0, on = false, bar = 0, nextBar = 0, voices = 0, lastCoin = 0, lastLark = 0, ps = {}, st = {};
   const now = () => off ? T : ctx.currentTime, R = Math.random;
   // scale degrees over the tonic, with lengths in eighths; 0 is a rest
   const TUNE = [[8, 2, 7, 1, 6, 2, 7, 1], [8, 2, 8, 1, 7, 1, 6, 1, 5, 1], [3, 2, 3, 1, 4, 2, 2, 1], [3, 3, 0, 3], [1, 2, 3, 1, 2, 2, 4, 1], [3, 2, 3, 1, 2, 2, 1, 1], [3, 2, 5, 1, 6, 2, 6, 1], [5, 3, 0, 3], [8, 3, 6, 3], [8, 3, 0, 3], [5, 2, 3, 1, 4, 2, 2, 1], [3, 2, 5, 1, 4, 2, 3, 1], [1, 2, 3, 1, 2, 2, -1, 1], [1, 3, 0, 3], [3, 2, 3, 1, 2, 2, 4, 1], [5, 2, 5, 1, 6, 2, 7, 1], [8, 2, 7, 1, 6, 2, 7, 1], [8, 3, 0, 3], [5, 3, 6, 3], [5, 3, 4, 2, 3, 1], [1, 2, 3, 1, 4, 2, 2, 1], [3, 2, 5, 1, 4, 2, 5, 1], [3, 2, 5, 1, 2, 2, -1, 1], [1, 3, 0, 3]];
@@ -20,7 +20,7 @@ function Sound() {
   function fiddle(t, m, v, len) { const f = hz(m), g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .09); g.gain.linearRampToValueAtTime(v * .7, t + len * .85); g.gain.linearRampToValueAtTime(.0001, t + len + .08); const lp = filt('lowpass', 1500, .8, filt('peaking', 900, 1, g)); g.connect(mus); for (const d of [-3, 3]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; const q = ctx.createGain(); q.gain.value = .35; o.connect(q); q.connect(lp); o.start(t); o.stop(t + len + .12); } }
   let white, brown, mus, fx;
   function build() {
-    const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 3.5; out = ctx.createGain(); out.gain.value = muted ? 0 : .9; c.connect(out); out.connect(ctx.destination); dry = ctx.createGain(); dry.connect(c);
+    const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 3.5; desk = Sounds.open(ctx, 1.6); c.connect(desk.in); dry = ctx.createGain(); dry.connect(c);
     const n = ctx.sampleRate * 2.4 | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let v = 0; for (let i = 0; i < n; i++) { const k = i / n; v = v * (.3 + .5 * k) + (R() * 2 - 1) * (.7 - .5 * k); d[i] = v * Math.pow(1 - k, 3.2) * .5; } } const cv = ctx.createConvolver(); cv.buffer = ir; cv.connect(c); wet = ctx.createGain(); wet.gain.value = .5; wet.connect(cv);
     mus = ctx.createGain(); mus.gain.value = .5; mus.connect(dry); const mw = ctx.createGain(); mw.gain.value = .8; mus.connect(mw); mw.connect(wet); fx = ctx.createGain(); fx.gain.value = .8; fx.connect(dry); const fw = ctx.createGain(); fw.gain.value = .35; fx.connect(fw); fw.connect(wet);
     white = noise(3); brown = noise(5, true);
@@ -31,12 +31,11 @@ function Sound() {
     // with `seconds`, time is stepped by the page and the whole sound can be rendered to a file
     offline(seconds) { off = true; cap = seconds; T = lastCoin = lastLark = 0; nextBar = .1; ctx = new OfflineAudioContext(2, seconds * 44100, 44100); build(); },
     async render() { return ctx.startRendering(); },
-    wake() { if (off || ctx) { if (!off && ctx.state === 'suspended') ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); build(); } catch (e) { ctx = null; } },
-    // a page that has scrolled away stops being drawn but would go on being heard
-    sleep() { if (!off && ctx && ctx.state === 'running') { ctx.suspend(); A.slept = true; } }, rise() { if (A.slept && ctx) { A.slept = false; ctx.resume(); } }, about: () => ctx && { state: ctx.state, rate: ctx.sampleRate },
-    start() { on = true; bar = 0; if (ctx) nextBar = now() + .6; }, mute() { muted = !muted; if (out) out.gain.setTargetAtTime(muted ? 0 : .9, now(), .05); return muted; },
+    wake() { if (off || ctx) { if (!off && ctx.state === 'suspended') ctx.resume(); return; } try { ctx = Sounds.context(); build(); } catch (e) { ctx = null; } },
+    about: () => ctx && { state: ctx.state, rate: ctx.sampleRate },
+    start() { on = true; bar = 0; if (ctx) nextBar = now() + .6; },
     state(s) {
-      if (off) T += s.dt; if (!ctx || (off && T > cap - 3)) return; st = s; const t = now(), set = (p, v, k) => p.setTargetAtTime(v, t, k || .4);
+      if (off) T += s.dt; if (!ctx || (off && T > cap - 3)) return; desk.frame(); st = s; const t = now(), set = (p, v, k) => p.setTargetAtTime(v, t, k || .4);
       set(amb.wind.g.gain, .1 + .22 * s.storm + .05 * Math.sin(t * .4)); set(amb.wind.b.frequency, 320 + 240 * s.storm + 90 * Math.sin(t * .23)); set(amb.river.g.gain, .006 + .012 * s.close + .05 * Math.min(1, s.level)); set(amb.rain.g.gain, .055 * Math.max(0, s.storm - .3)); set(amb.roar.g.gain, .7 * Math.min(1, s.level * .6)); set(amb.crowd.g.gain, .035 * Math.min(1, s.people / 2000) * (.6 + s.close)); set(mus.gain, on ? (.5 - .22 * s.storm - .3 * s.sick) * (s.mode === 'title' ? 0 : 1) : 0, .8);
       if (s.storm < .35 && s.day < .85 && t - lastLark > 2.6 && R() < s.dt * .35) { lastLark = t; let q = t; const base = 2700 + R() * 900, n = 9 + R() * 16 | 0; const g = gain(.05 * (.5 + s.close), wet); for (let i = 0; i < n; i++) { const d = .035 + R() * .05; tone(q, base * (1 + (R() - .5) * .5), 'sine', .008, .25, d, g, .75 + R() * .6); q += d * 1.15; } }
       if (!on) return; const want = s.mode === 'title' ? 0 : s.people < 25 ? 0 : s.people < 420 ? 1 : s.people < 1050 ? 2 : s.people < 2000 ? 3 : 4;

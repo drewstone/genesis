@@ -51,8 +51,8 @@
   const at = (e) => { const r = canvas.getBoundingClientRect(); P.x = (e.clientX - r.left) / r.width * 2 - 1; P.y = 1 - (e.clientY - r.top) / r.height * 2; };
   canvas.addEventListener('pointerdown', (e) => { if (P.id !== null && P.down) return; at(e); P.id = e.pointerId; P.down = true; try { canvas.setPointerCapture(e.pointerId); } catch { } sound.start(); if (!live) { live = true; say(''); } });
   canvas.addEventListener('pointermove', (e) => { if (P.id === null || e.pointerId === P.id) at(e); });
-  const off = (e) => { if (e.pointerId !== P.id) return; P.down = false; P.id = null; SIM.touch(g, false, g.hand.s); }; canvas.addEventListener('pointerup', off); canvas.addEventListener('pointercancel', off); canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  $('#again').addEventListener('click', () => { fresh(); live = true; }); $('#sound').addEventListener('click', () => { sound.start(); sound.mute(!sound.muted); $('#waves').style.opacity = sound.muted ? .15 : 1; });
+  const off = (e) => { if (e.pointerId !== P.id) return; P.down = false; P.id = null; sound.start(); SIM.touch(g, false, g.hand.s); }; canvas.addEventListener('pointerup', off); canvas.addEventListener('pointercancel', off); canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  $('#again').addEventListener('click', () => { fresh(); live = true; }); Sounds.bar($('#sound'));
   say('Drag along the wall. They will run to your hand.', 1e9);
 
   // Keep it smooth: draw fewer pixels when frames run long, more when there is room.

@@ -116,10 +116,10 @@
   over.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { if (e.button) return; sound.start(); if (!g.over) press(...local(e)); } else down = e.isPrimary ? [e.clientX, e.clientY] : null; });
   over.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { if (cam.vp && !g.over) hover = where(...local(e)); } else if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) down = null; });
   over.addEventListener('pointerup', (e) => { if (!down || e.pointerType === 'mouse') return; down = null; sound.start(); if (!g.over) press(...local(e)); }); over.addEventListener('pointercancel', () => { down = null; }); over.addEventListener('pointerleave', () => { hover = -1; });
-  document.addEventListener('visibilitychange', () => sound.sleep(document.hidden)); over.addEventListener('contextmenu', (e) => e.preventDefault());
+  over.addEventListener('contextmenu', (e) => e.preventDefault());
   $('#undo').onclick = () => { const q = g.jobs[g.jobs.length - 1]; if (q && G.undo(g, ...q)) changed(); };
   $('#go').onclick = () => { if (g.phase !== 'work') return; sound.start(); sound.match(0); { const most = g.groups.reduce((a, q) => (q.n > a.n ? q : a)), all = g.groups.map((q) => q.at); side = most.at * 2 > Math.min(...all) + Math.max(...all) || (all.length < 2 && most.at > 3) ? -1 : 1; } G.go(g); noteTill = 0; tool = 'men'; dress(); };
-  $('#again').onclick = () => fresh(); $('#sound').onclick = () => { sound.start(); sound.mute(!sound.muted); $('#waves').style.opacity = sound.muted ? .15 : 1; };
+  $('#again').onclick = () => fresh(); Sounds.bar($('#sound'), { calm: true });
   function fresh() { if (nights++) seed = seed * 7 % 999983 + 1; g = G.make(seed); tool = 'men'; tip = ''; fires = []; air.rocks.length = 0; endAt = 0; focus = null; rested = t; noteTill = 0; S.hour = 1.5; $('#end').classList.remove('on'); $('#again').disabled = true; stage.reset(g); changed(); }
 
   function advance(dt) {

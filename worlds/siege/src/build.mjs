@@ -1,7 +1,7 @@
 // Put the page together: node worlds/siege/src/build.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 const here = new URL('.', import.meta.url), read = (f) => readFileSync(new URL(f, here), 'utf8');
-const js = ['ground.js', 'gl.js', 'sim.js', 'world.js', 'people.js', 'sound.js', 'render.js', 'main.js'].map((f) => read(f).replace(/^if \(typeof module.*$/m, '')).join('\n');
+const js = ['ground.js', 'gl.js', 'sim.js', 'world.js', 'people.js', '../../common/sound.js', 'sound.js', 'render.js', 'main.js'].map((f) => read(f).replace(/^if \(typeof module.*$/m, '')).join('\n');
 if (/<\/script/i.test(js)) throw new Error('a script file closes the script tag');
 const html = read('page.html').replace('/*SCRIPT*/', () => js);
 writeFileSync(new URL('../index.html', here), html);

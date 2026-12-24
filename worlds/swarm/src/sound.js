@@ -17,10 +17,10 @@ Sound.make = () => {
   return Sound.bank = { noise, ir, string, hive }
 };
 function Sound(given) {
-  const ctx = given || new (window.AudioContext || window.webkitAudioContext)(), live = !given, R = rng(3), bank = Sound.make(), noise = bank.noise; let clock = 0; const now = () => live ? ctx.currentTime : clock;
-  const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g }, F = (type, f, q, to) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .7; if (to) b.connect(to); return b }, P = (x, to) => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1); if (p.pan) p.pan.value = x || 0; p.connect(to); return p }, O = (type, f, to) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(); return o };
+  const ctx = given || Sounds.context(), live = !given, R = rng(3), bank = Sound.make(), noise = bank.noise; let clock = 0; const now = () => live ? ctx.currentTime : clock;
+  const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g }, F = (type, f, q, to) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .7; if (to) b.connect(to); return b }, P = (x, to) => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1); if (p.pan) p.pan.value = x || 0; p.connect(to); return p }, soft = Sounds.buzz(ctx), hollow = Sounds.buzz(ctx, 9, 1.5), shape = (o, type) => type == 'sawtooth' ? o.setPeriodicWave(soft) : type == 'square' ? o.setPeriodicWave(hollow) : o.type = type, O = (type, f, to) => { const o = ctx.createOscillator(); shape(o, type); o.frequency.value = f; o.connect(to); o.start(); return o };
   const set = (p, v, k = .06) => p.setTargetAtTime(v, now(), k);
-  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -13; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .18; const soft = ctx.createWaveShaper(); soft.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1; return .94 * Math.tanh(x * 1.25) }); soft.connect(ctx.destination); const out = G(.62, soft); lim.connect(out); const bus = G(1, lim); // nothing leaves here louder than full scale
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -13; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .18; const desk = Sounds.open(ctx, 1, .3); lim.connect(desk.in); const bus = G(1, lim);
   const wet = ctx.createConvolver(); wet.buffer = bank.ir(ctx); wet.connect(G(.55, bus)); const send = G(1, wet);
 
   // ---- the hive
@@ -34,7 +34,7 @@ function Sound(given) {
 
   // ---- one-off sounds
   const env = (g, t, a, v, d) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d) };
-  const tone = (type, f0, f1, d, v, x = 0, w = .3, t = now(), a = .004) => { const p = P(x, bus), g = G(0, p), o = ctx.createOscillator(); g.connect(G(w, send)); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); o.connect(g); env(g, t, a, v, d); o.start(t); o.stop(t + d + a + .05) };
+  const tone = (type, f0, f1, d, v, x = 0, w = .3, t = now(), a = .004) => { const p = P(x, bus), g = G(0, p), o = ctx.createOscillator(); g.connect(G(w, send)); shape(o, type); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); o.connect(g); env(g, t, a, v, d); o.start(t); o.stop(t + d + a + .05) };
   const burst = (type, f, q, d, v, x = 0, w = .2, t = now(), a = .002, f1) => { const p = P(x, bus), g = G(0, p), b = F(type, f, q, g), n = ctx.createBufferSource(); g.connect(G(w, send)); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + d); n.buffer = noise; n.connect(b); env(g, t, a, v, d); n.start(t, R() * 1.5); n.stop(t + d + a + .05) };
   const drum = (v, f = 58, x = 0, t = now()) => { tone('sine', f * 2.3, f, .5 + v * .35, v, x, .5, t, .002); tone('triangle', f * 4.1, f * 1.6, .09, v * .35, x, .3, t, .001); burst('lowpass', 900, .7, .06, v * .5, x, .4, t, .001) };
   const wood = (v, f, x, t = now()) => { tone('sine', f, f * .97, .07, v, x, .3, t, .001); tone('sine', f * 2.7, f * 2.6, .03, v * .4, x, .2, t, .001) };
@@ -49,11 +49,11 @@ function Sound(given) {
     }
   }
   const S = {
-    ctx, ready, at(t) { clock = t }, mute(q) { set(out.gain, q ? 0 : .62, .03) },
+    ctx, ready, awake: desk.frame, at(t) { clock = t },
     event(e, x) {
       const t = now(), u = clamp((e.u || 0) / 19, -1, 1); switch (e.k) {
-        case 'snap': if (t - last > .055) { last = t; burst('bandpass', 1900 + R() * 1400, 2.2, .045, .5, u, .15); burst('highpass', 5000, 1, .02, .2, u, .1) } break;
-        case 'cook': if (t - last > .05) { last = t; burst('bandpass', 5600, 1.4, .07, .22, u, .1) } break;
+        case 'snap': if (t - last > .085) { last = t; burst('bandpass', 900 + R() * 900, 1.3, .07, .3, u, .25, t, .012); tone('sine', 210 + R() * 90, 150, .06, .12, u, .2, t, .008) } break;
+        case 'cook': if (t - last > .11) { last = t; burst('bandpass', 2600 + R() * 900, .8, .16, .12, u, .2, t, .03) } break;
         case 'come': tone('sawtooth', 62, 96, 1.3, .1, u, .6, t, .7); break;
         case 'land': drum(.5, 44, u); burst('bandpass', 700, 1, .16, .35, u, .3); wood(.2, 340, u, t + .05); break;
         // her struggle inside the ball: a low muffled kick and a rattle of legs
