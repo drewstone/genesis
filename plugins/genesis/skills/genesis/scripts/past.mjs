@@ -176,7 +176,7 @@ function slice(turns, p, ids, to) {
   let on = p.resumed || ids.has(turns.find(t => t.id)?.id)
   for (const t of turns) {
     if (t.start >= to) break
-    if (t.id) on = ids.has(t.id)
+    if (t.id && t.start >= p.from) on = ids.has(t.id)
     if (t.start >= p.from && on) inside.push(t)
     else if (!inside.length && t.id) before.person = t
     else if (!inside.length && t.who === 'agent') before.agent = t
@@ -420,6 +420,8 @@ export default async function past(argv) {
   const db = new DatabaseSync(saveFile(r.slug(args.world, 'world')))
   try {
     prepare(db)
+    // Several readers may share a save, and one can hold it while it opens a very large session.
+    db.exec('PRAGMA busy_timeout=120000')
     db.exec('CREATE TABLE IF NOT EXISTS reading (seq INTEGER PRIMARY KEY, version INTEGER NOT NULL, data TEXT NOT NULL)')
     db.exec('CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, stamp TEXT NOT NULL, data TEXT NOT NULL)')
     const load = () => replay(db.prepare('SELECT version, data FROM reading ORDER BY seq').all().map(row => {
